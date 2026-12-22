@@ -21,7 +21,7 @@ test('doors are on their walls, one to each neighbour, and none overlap', () => 
     const W = wallsOf(r), name = `seed ${seed} ${r.name}`; assert.equal(new Set(r.doors.map(d => d.to)).size, r.doors.length, name);
     W.forEach((w, i) => { const on = r.doors.filter(d => d.wall === i).sort((a, b) => a.at - b.at);
       on.forEach((d, k) => { assert(d.at - d.width / 2 >= 0 && d.at + d.width / 2 <= w.L && d.height < r.height, name); if (k) assert(d.at - on[k - 1].at > d.width, name + ' overlap'); });
-      assert(Math.abs(stretches(r, w, i).reduce((n, [a, b]) => n + b - a, 0) + on.length * 0.9 - w.L) < 1e-6, name); });
+      assert(Math.abs(stretches(r, w, i).reduce((n, [a, b]) => n + b - a, 0) + on.reduce((n, d) => n + d.width, 0) - w.L) < 1e-6, name); });
   }
 });
 test('walls face in, and keepIn keeps a body clear of every one of them', () => {

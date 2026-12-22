@@ -86,7 +86,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       }
       walls.push({ g, s });
     });
-    const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; });
+    const far = room.radius + 2; Object.assign(sun.shadow.camera, room.long ? { left:-15, right:15, top:8, bottom:-6, far:30 } : { left:-far, right:far, top:far, bottom:-far, far:40 }); sun.shadow.camera.updateProjectionMatrix();
+    const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; });
     lamps.forEach(l => (l.tone ? l.color.set(l.tone) : l.color.copy(lamp)).lerp(new THREE.Color('#fff'), 0.25)); ambient.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.55); ambient.groundColor.copy(lamp).multiplyScalar(0.3); sun.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.6);
     if (F.molten) ambient.groundColor.set('#a03a10');
   }
