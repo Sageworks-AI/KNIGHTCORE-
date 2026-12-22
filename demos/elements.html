@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KnightCore code effects</title>
+<meta name="description" content="Eight elements, each running its own rule and growing its own way. Night Core engine demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#0a0a0f;--navy:#0d1a2e;--gold:#c9a84c;--parch:#f5f0e8;--mut:#b3aa98;--c:#a8d8f0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:var(--parch);font:17px/1.5 'IM Fell English',Georgia,serif;overflow-x:clip}
+h1,h2,h3,button,label,output,th,b{font-family:'Cinzel',Georgia,serif}
+h1{font-size:clamp(24px,3.4vw,36px);line-height:1.05;margin:0;color:var(--gold)}
+h2{font-size:clamp(23px,3vw,34px);line-height:1.1;margin:0 0 8px;color:var(--gold)}
+h3{font-size:22px;line-height:1.15;margin:0 0 6px;color:var(--c)}
+p{margin:0 0 12px;max-width:66ch}
+.band{padding:22px max(4vw,16px)}.in{max-width:1240px;margin:0 auto}
+.top{background:var(--navy)}
+.head{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin-bottom:14px}.head p{margin:0;color:var(--mut)}
+#stage{display:block;width:100%;background:#080b14;border:1px solid #c9a84c44;cursor:crosshair;touch-action:manipulation}
+button{font-weight:600;font-size:14px;color:var(--parch);background:#0f1726;border:1px solid #38405a;min-height:44px;padding:0 14px;cursor:pointer;border-radius:3px}
+button:hover{border-color:var(--gold)}:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#pick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:12px 0}
+#pick button{display:flex;align-items:center;justify-content:center;gap:7px;padding:0 6px;color:var(--c)}
+#pick svg{width:20px;height:20px;flex:none}
+#pick [aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,#0f1726)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.ctl label{display:flex;align-items:center;gap:10px;flex:1 1 250px;font-size:14px;font-weight:600}
+input{flex:1;min-width:90px;height:44px;accent-color:var(--gold)}output{min-width:6.5em;font-size:14px;color:var(--gold)}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 44px}
+.big{font-size:19px}
+pre{margin:0;max-height:330px;overflow:auto;background:#060810;border:1px solid #2a3046;padding:14px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#cfe3f5}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 8px}.row span{color:var(--mut)}
+#curve{display:block;width:100%;height:240px}
+#gates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+#gates b{display:block;font-size:clamp(17px,2.2vw,24px);color:var(--c)}#gates span{font-size:13px;color:var(--mut)}
+.all{background:var(--navy)}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th{text-align:left;font-size:14px;color:var(--gold);padding:8px 12px 8px 0}td{border-top:1px solid #c9a84c2e;padding:11px 12px 11px 0;vertical-align:top}
+td b{color:var(--c)}
+@media(max-width:820px){.duo{grid-template-columns:minmax(0,1fr)}#pick{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){#pick button{flex-direction:column;gap:2px;padding:6px 2px;font-size:13px}thead{display:none}tr{display:block;padding:10px 0;border-top:1px solid #c9a84c2e}td{display:block;border:0;padding:2px 0}td[data-l]::before{content:attr(data-l) ": ";color:var(--mut)}}
+</style></head><body>
+<div class="band top"><div class="in">
+  <div class="head"><h1>KnightCore code effects</h1><p>Eight elements, each running its own rule and growing its own way.</p></div>
+  <svg id="stage" role="img" aria-label="Live field of roaming elements"></svg>
+  <div id="pick"></div>
+  <div class="ctl">
+    <label for="level"><span id="lvName">Level</span><input id="level" type="range" min="1" max="84" value="1"><output id="lvOut"></output></label>
+    <label for="chaos">Chaos<input id="chaos" type="range" min="0" max="100" value="30"><output id="chOut"></output></label>
+    <button id="play">Pause</button><button id="drop">Drop one in</button><button id="reset">Reset</button>
+  </div>
+</div></div>
+<div class="band"><div class="in duo">
+  <section><h2>Code effect</h2><h3 id="cName"></h3><p id="cSays" class="big"></p>
+    <div class="row"><span>The code it is running above</span><button id="copy">Copy</button></div><pre id="code" tabindex="0"></pre></section>
+  <section><h2>Scaling effect</h2><h3 id="sName"></h3><p id="sSays" class="big"></p><p id="sFeeds"></p>
+    <div class="row"><span id="sLabel"></span></div><svg id="curve" role="img" aria-label="Growth across the seven gates"></svg><div id="gates"></div></section>
+</div></div>
+<div class="band all"><div class="in"><h2>All eight</h2>
+  <p>Colours, symbols, gates, who overcomes whom and the skill formulas come from your codex and constellation. The code effects, growth curves and tuning are new.</p>
+  <table><thead><tr><th>Element</th><th>Code effect</th><th>Scaling effect</th><th>Grows from</th><th>Draws on</th></tr></thead><tbody id="all"></tbody></table></div></div>
+<script type="module">
+import { ELEMENTS, GATES, gateOf } from '../core/elements.js';
+import { createWorld } from '../core/world.js';
+import { elementsView } from '../view-svg/elements.js';
+
+const E = ELEMENTS, $ = id => document.getElementById(id), ids = Object.keys(E);
+const NAMES = { STR: 'Strength', AGI: 'Agility', VIT: 'Vitality', AUR: 'Aura', INT: 'Insight' };
+const ico = e => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${e.glyph}" fill="none" stroke="${e.color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const draws = e => e.scale.skill + ' (' + Object.keys(e.scale.draws).map(k => NAMES[k]).join(', ') + ')';
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let world, view, sel = 'lightning', playing = !calm, last = 0;
+
+function start() {
+  if (view) view.destroy();
+  const slim = innerWidth < 600;
+  world = createWorld({ w: slim ? 560 : 1100, h: slim ? 560 : 480, chaos: $('chaos').value / 100, seed: Date.now() % 1e6 });
+  ids.forEach((id, i) => { for (let k = 0; k < (slim ? 1 : 2); k++) world.add(id, { level: 1 + (i * 17 + k * 31) % 60 }); });
+  view = elementsView(world, $('stage')); view.focus = sel;
+  for (let i = 0; i < 150; i++) world.step(1 / 60);
+  view.draw(); syncLevel();
+}
+const mine = () => world.bodies.filter(b => b.el === sel);
+function lvText(L) { return `${GATES[gateOf(L) - 1]} ${L}`; }
+function syncLevel() {
+  const m = mine(); if (!m.length || document.activeElement === $('level') && $('level').matches(':active')) return;
+  const L = Math.max(...m.map(b => b.level)); $('level').value = L; $('lvOut').textContent = lvText(L); marker(L);
+}
+let mk = null;
+function marker(L) { if (mk) { mk.setAttribute('cx', mk.X(L)); mk.setAttribute('cy', mk.Y(E[sel].scale.show.at(L))); } }
+function curve() {
+  const s = $('curve'), W = s.clientWidth, H = 240, f = E[sel].scale.show.at, max = f(84) * 1.12, c = E[sel].color;
+  const X = L => 6 + (L - 1) / 83 * (W - 12), Y = v => H - 8 - v / max * (H - 20);
+  let d = ''; for (let L = 1; L <= 84; L++) d += (L > 1 ? 'L' : 'M') + X(L).toFixed(1) + ' ' + Y(f(L)).toFixed(1);
+  let g = ''; for (let i = 0; i <= 7; i++) { const x = 6 + i / 7 * (W - 12); g += `<line x1="${x}" y1="4" x2="${x}" y2="${H - 8}" stroke="#c9a84c" stroke-opacity=".18"/>`; }
+  s.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  s.innerHTML = g + `<path d="${d}L${X(84)} ${H - 8}L6 ${H - 8}Z" fill="${c}" opacity=".16"/><path d="${d}" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><circle r="7" fill="#0a0a0f" stroke="${c}" stroke-width="3"/>`;
+  mk = s.querySelector('circle'); mk.X = X; mk.Y = Y; marker(+$('level').value);
+}
+function choose(id) {
+  sel = id; const e = E[id]; document.documentElement.style.setProperty('--c', e.color);
+  if (view) view.focus = id;
+  $('pick').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === id));
+  $('cName').textContent = e.name + ': ' + e.code.name; $('cSays').textContent = e.code.says;
+  $('code').textContent = String(e.code.run).replace(/\n {6}/g, '\n');
+  $('sName').textContent = e.scale.name; $('sSays').textContent = e.scale.says;
+  $('sFeeds').textContent = `Grows from ${e.scale.feeds}. How fast depends on ${draws(e)}.`;
+  $('sLabel').textContent = 'At each gate: ' + e.scale.show.label;
+  $('gates').innerHTML = GATES.map((g, i) => `<div><b>${+e.scale.show.at((i + 1) * 12).toFixed(1)}</b><span>${g}</span></div>`).join('');
+  $('lvName').textContent = e.name + ' level'; if (world) syncLevel(); curve(); if (view) view.draw();
+}
+$('pick').innerHTML = ids.map(id => `<button data-id="${id}" style="--c:${E[id].color}">${ico(E[id])}${E[id].name}</button>`).join('');
+$('all').innerHTML = ids.map(id => { const e = E[id]; return `<tr style="--c:${e.color}"><td><b>${e.name}</b></td><td data-l="Code effect"><b>${e.code.name}</b></td><td data-l="Scaling effect"><b>${e.scale.name}</b></td><td data-l="Grows from">${e.scale.feeds}</td><td data-l="Draws on">${draws(e)}</td></tr>`; }).join('');
+$('pick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) choose(b.dataset.id); });
+$('level').addEventListener('input', e => { const L = +e.target.value; mine().forEach(b => { b.level = L; b.fuel = 0; b.stats = E[sel].scale.at(L, b, world); }); $('lvOut').textContent = lvText(L); marker(L); view.draw(); });
+const chaos = () => { const v = +$('chaos').value; world.chaos = v / 100; $('chOut').textContent = v + '%'; };
+$('chaos').addEventListener('input', chaos);
+const label = () => $('play').textContent = playing ? 'Pause' : 'Play';
+$('play').addEventListener('click', () => { playing = !playing; label(); });
+const drop = p => { if (world.bodies.length < 60) world.add(sel, { ...p, level: +$('level').value }); view.draw(); };
+$('drop').addEventListener('click', () => drop({}));
+$('stage').addEventListener('click', e => { const r = $('stage').getBoundingClientRect(); drop({ x: (e.clientX - r.left) / r.width * world.w, y: (e.clientY - r.top) / r.height * world.h }); });
+$('reset').addEventListener('click', start);
+$('copy').addEventListener('click', async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText($('code').textContent); b.textContent = 'Copied'; } catch (_) { b.textContent = 'Select the text to copy'; } setTimeout(() => b.textContent = 'Copy', 1600); });
+start(); chaos(); label(); choose(sel);
+const ro = new ResizeObserver(curve); ro.observe($('curve'));
+let n = 0;
+requestAnimationFrame(function tick(t) {
+  const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  if (playing) { world.step(dt); view.draw(); if (++n % 20 === 0) syncLevel(); }
+  requestAnimationFrame(tick);
+});
+</script></body></html>

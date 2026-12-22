@@ -1,0 +1,270 @@
+{
+ "lights": {
+  "torch": {
+   "label": "Torch",
+   "color": "#ff8a3c"
+  },
+  "gold": {
+   "label": "Gold",
+   "color": "#ffd060"
+  },
+  "ice": {
+   "label": "Ice",
+   "color": "#58c4ff"
+  },
+  "arcane": {
+   "label": "Arcane",
+   "color": "#a06bff"
+  },
+  "poison": {
+   "label": "Poison",
+   "color": "#6dff5a"
+  },
+  "blood": {
+   "label": "Blood",
+   "color": "#ff3a30"
+  },
+  "moon": {
+   "label": "Moon",
+   "color": "#cfdcff"
+  },
+  "mixed": {
+   "label": "Mixed",
+   "color": null
+  }
+ },
+ "walls": {
+  "brick": {
+   "label": "Brick",
+   "color": 10111538,
+   "back": 4866104,
+   "rough": 0.92
+  },
+  "stone": {
+   "label": "Stone blocks",
+   "color": 8157824,
+   "back": 2894384,
+   "rough": 0.96
+  },
+  "wood": {
+   "label": "Timber",
+   "color": 8015402,
+   "back": 1839626,
+   "rough": 0.85
+  },
+  "basalt": {
+   "label": "Basalt columns",
+   "color": 5923440,
+   "back": 1316378,
+   "rough": 0.7,
+   "shape": "column"
+  },
+  "crystal": {
+   "label": "Crystal",
+   "color": 10466524,
+   "back": 1843252,
+   "rough": 0.18,
+   "glow": 0.16,
+   "shape": "shard"
+  },
+  "plain": {
+   "label": "Flat",
+   "color": 3353924,
+   "flat": true
+  }
+ },
+ "grounds": {
+  "flag": {
+   "label": "Flagstone",
+   "color": 7236198,
+   "back": 2104604,
+   "rough": 0.95
+  },
+  "paver": {
+   "label": "Brick",
+   "color": 9062966,
+   "back": 3813932,
+   "rough": 0.95
+  },
+  "plank": {
+   "label": "Planks",
+   "color": 7622702,
+   "back": 1182470,
+   "rough": 0.8
+  },
+  "tile": {
+   "label": "Checker tile",
+   "color": 16777215,
+   "back": 1381146,
+   "rough": 0.3
+  },
+  "earth": {
+   "label": "Earth",
+   "color": 6178354,
+   "back": 3811868,
+   "rough": 1,
+   "bumpy": true,
+   "shape": "pebble"
+  },
+  "lava": {
+   "label": "Lava cracks",
+   "color": 3025452,
+   "back": 16734736,
+   "molten": true,
+   "rough": 0.9
+  },
+  "plain": {
+   "label": "Flat",
+   "color": 3813958,
+   "flat": true
+  }
+ },
+ "presets": [
+  {
+   "name": "Torchlit keep",
+   "look": {
+    "light": "torch",
+    "bright": 1,
+    "walls": "brick",
+    "ground": "flag"
+   }
+  },
+  {
+   "name": "Frozen vault",
+   "look": {
+    "light": "ice",
+    "bright": 1,
+    "walls": "stone",
+    "ground": "tile"
+   }
+  },
+  {
+   "name": "Violet geode",
+   "look": {
+    "light": "arcane",
+    "bright": 1,
+    "walls": "crystal",
+    "ground": "earth"
+   }
+  },
+  {
+   "name": "Lava forge",
+   "look": {
+    "light": "blood",
+    "bright": 1,
+    "walls": "basalt",
+    "ground": "lava"
+   }
+  },
+  {
+   "name": "Poison pit",
+   "look": {
+    "light": "poison",
+    "bright": 1,
+    "walls": "stone",
+    "ground": "earth"
+   }
+  },
+  {
+   "name": "Moonlit crypt",
+   "look": {
+    "light": "moon",
+    "bright": 1,
+    "walls": "stone",
+    "ground": "paver"
+   }
+  },
+  {
+   "name": "Golden hall",
+   "look": {
+    "light": "gold",
+    "bright": 1,
+    "walls": "brick",
+    "ground": "tile"
+   }
+  },
+  {
+   "name": "Timber lodge",
+   "look": {
+    "light": "torch",
+    "bright": 1,
+    "walls": "wood",
+    "ground": "plank"
+   }
+  },
+  {
+   "name": "Ice caves",
+   "look": {
+    "light": "ice",
+    "bright": 1,
+    "walls": "crystal",
+    "ground": "flag"
+   }
+  },
+  {
+   "name": "Rainbow gate",
+   "look": {
+    "light": "mixed",
+    "bright": 1,
+    "walls": "stone",
+    "ground": "tile"
+   }
+  },
+  {
+   "name": "Toxic mine",
+   "look": {
+    "light": "poison",
+    "bright": 1,
+    "walls": "basalt",
+    "ground": "plank"
+   }
+  },
+  {
+   "name": "Red chapel",
+   "look": {
+    "light": "blood",
+    "bright": 1,
+    "walls": "brick",
+    "ground": "tile"
+   }
+  }
+ ],
+ "sides": [
+  {
+   "sides": 3,
+   "insideAngle": 60,
+   "scale": 2.2,
+   "feels": "EXPANDED"
+  },
+  {
+   "sides": 4,
+   "insideAngle": 90,
+   "scale": 1.75,
+   "feels": "NEUTRAL"
+  },
+  {
+   "sides": 5,
+   "insideAngle": 108,
+   "scale": 1.48,
+   "feels": "COMPRESSED"
+  },
+  {
+   "sides": 6,
+   "insideAngle": 120,
+   "scale": 1.3,
+   "feels": "COMPRESSED"
+  },
+  {
+   "sides": 7,
+   "insideAngle": 128.57142857142858,
+   "scale": 1.1714285714285713,
+   "feels": "COMPRESSED"
+  },
+  {
+   "sides": 8,
+   "insideAngle": 135,
+   "scale": 1.0750000000000002,
+   "feels": "COMPRESSED"
+  }
+ ]
+}

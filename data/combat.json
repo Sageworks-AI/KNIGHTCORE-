@@ -1,0 +1,379 @@
+{
+ "hall": {
+  "long": 26,
+  "wide": 7.4
+ },
+ "classes": {
+  "heavy": {
+   "name": "Heavy knight",
+   "life": 300,
+   "speed": 1.4,
+   "dodge": 0.03,
+   "armour": 0.3,
+   "power": 2.1,
+   "reach": 4.4,
+   "hold": [
+    2.6,
+    4
+   ],
+   "block": 0.5,
+   "swing": 1.75,
+   "weight": 3,
+   "burst": [
+    1.4,
+    0.34,
+    5
+   ],
+   "says": "One great blade. Slow, and every blow is heavy."
+  },
+  "middle": {
+   "name": "Middle knight",
+   "life": 205,
+   "speed": 2.4,
+   "dodge": 0.13,
+   "armour": 0.25,
+   "power": 1,
+   "reach": 3,
+   "hold": [
+    1.6,
+    2.7
+   ],
+   "block": 0.35,
+   "swing": 1,
+   "weight": 2,
+   "burst": [
+    2.6,
+    0.2,
+    3
+   ],
+   "says": "Balanced. Built slow behind a shield, or fast with two blades."
+  },
+  "light": {
+   "name": "Light knight",
+   "life": 140,
+   "speed": 5.2,
+   "dodge": 0.36,
+   "armour": 0.1,
+   "glance": 0.38,
+   "power": 0.46,
+   "reach": 1.7,
+   "hold": [
+    0.5,
+    1.5
+   ],
+   "block": 0.12,
+   "swing": 0.44,
+   "weight": 1,
+   "burst": [
+    5,
+    0.13,
+    1.3
+   ],
+   "says": "The fastest. Light cuts, and blows glance off while moving."
+  }
+ },
+ "zones": [
+  [
+   "close",
+   2
+  ],
+  [
+   "sub-mid",
+   3.5
+  ],
+  [
+   "mid",
+   5.5
+  ],
+  [
+   "long",
+   99
+  ]
+ ],
+ "sets": {
+  "ember": {
+   "name": "Ember Watch",
+   "side": "knights",
+   "says": "Fire, ice and wind."
+  },
+  "night": {
+   "name": "Night Oath",
+   "side": "knights",
+   "says": "Earth, lightning and void."
+  },
+  "shallow": {
+   "name": "The Shallow Brood",
+   "side": "monsters",
+   "says": "Ranks D and C, from the upper layers."
+  },
+  "deep": {
+   "name": "The Deep Brood",
+   "side": "monsters",
+   "says": "Ranks B to S, from below."
+  },
+  "grave": {
+   "name": "The Grave Pack",
+   "side": "monsters",
+   "says": "Three of a kind. They only know how to attack.",
+   "pick": [
+    "leech",
+    "leech",
+    "leech"
+   ]
+  },
+  "boss": {
+   "name": "Ashmaw",
+   "side": "monsters",
+   "says": "The boss. Fire, and what fire leaves behind.",
+   "pick": [
+    "ashmaw"
+   ]
+  }
+ },
+ "guards": {
+  "high": {
+   "name": "High guard",
+   "says": "Blade above the head. The strongest cuts fall from here."
+  },
+  "side": {
+   "name": "Side guard",
+   "says": "Blade upright at the shoulder. Diagonals, either way."
+  },
+  "middle": {
+   "name": "Middle guard",
+   "says": "Point at the throat. The shortest road to a thrust."
+  },
+  "low": {
+   "name": "Low guard",
+   "says": "Point at the floor. Looks open, and is not."
+  },
+  "tail": {
+   "name": "Tail guard",
+   "says": "Blade behind the body, its length hidden. Rising cuts start here."
+  },
+  "hanging": {
+   "name": "Hanging guard",
+   "says": "Hands high, point down. Blows slide off it."
+  },
+  "close": {
+   "name": "Close guard",
+   "says": "Hands at the hip. The draw cut lives here."
+  },
+  "press": {
+   "name": "Pressing guard",
+   "says": "Almost sitting, blade across. For the legs."
+  }
+ },
+ "basics": {
+  "fall": {
+   "name": "Falling cut",
+   "from": "high",
+   "to": "low",
+   "cut": {
+    "roll": 88,
+    "from": 135,
+    "to": -48,
+    "hand": "R"
+   },
+   "x": 1.15,
+   "t": 1.05,
+   "says": "Straight down."
+  },
+  "shoulder": {
+   "name": "Shoulder cut",
+   "from": "side",
+   "to": "low",
+   "cut": {
+    "roll": 50,
+    "from": 122,
+    "to": -78,
+    "hand": "R"
+   },
+   "x": 1.05,
+   "t": 1,
+   "says": "Shoulder to opposite hip."
+  },
+  "rise": {
+   "name": "Rising cut",
+   "from": "tail",
+   "to": "high",
+   "cut": {
+    "roll": -44,
+    "from": 124,
+    "to": -98,
+    "hand": "R"
+   },
+   "x": 1,
+   "t": 0.95,
+   "says": "From behind the hip, up and across."
+  },
+  "back": {
+   "name": "Returning cut",
+   "from": "low",
+   "to": "side",
+   "cut": {
+    "roll": 42,
+    "from": -112,
+    "to": 102,
+    "hand": "R"
+   },
+   "x": 0.95,
+   "t": 0.85,
+   "says": "The way back up is also a cut."
+  },
+  "level": {
+   "name": "Level cut",
+   "from": "side",
+   "to": "tail",
+   "cut": {
+    "roll": 20,
+    "from": 104,
+    "to": -112,
+    "hand": "R"
+   },
+   "x": 1,
+   "t": 1,
+   "says": "Side to side, hips first."
+  },
+  "cross": {
+   "name": "Crossing cut",
+   "from": "low",
+   "to": "middle",
+   "cut": {
+    "roll": -20,
+    "from": -106,
+    "to": 98,
+    "hand": "R"
+   },
+   "x": 0.95,
+   "t": 0.9,
+   "says": "Hands cross, then open."
+  },
+  "thrust": {
+   "name": "Thrust",
+   "from": "middle",
+   "to": "middle",
+   "cut": {
+    "roll": 0,
+    "from": 0,
+    "to": 0,
+    "hand": "R",
+    "thrust": true
+   },
+   "x": 1,
+   "t": 0.9,
+   "far": 0.5,
+   "says": "The point goes first."
+  },
+  "draw": {
+   "name": "Draw cut",
+   "from": "close",
+   "to": "side",
+   "cut": {
+    "roll": -14,
+    "from": -104,
+    "to": 96,
+    "hand": "R"
+   },
+   "x": 1.05,
+   "t": 0.7,
+   "says": "Out of the hip in one line."
+  },
+  "hang": {
+   "name": "Hanging cut",
+   "from": "hanging",
+   "to": "low",
+   "cut": {
+    "roll": 62,
+    "from": 134,
+    "to": -66,
+    "hand": "R"
+   },
+   "x": 1.1,
+   "t": 0.85,
+   "says": "Turns the slope of the guard into a blow."
+  },
+  "legs": {
+   "name": "Leg cut",
+   "from": "press",
+   "to": "tail",
+   "cut": {
+    "roll": 12,
+    "from": 112,
+    "to": -108,
+    "hand": "R"
+   },
+   "x": 0.9,
+   "t": 0.9,
+   "low": true,
+   "says": "Down, and through the knees."
+  },
+  "lunge": {
+   "name": "Long lunge",
+   "from": "close",
+   "to": "middle",
+   "cut": {
+    "roll": 0,
+    "from": 0,
+    "to": 0,
+    "hand": "R",
+    "thrust": true
+   },
+   "x": 1.1,
+   "t": 1.1,
+   "far": 1.3,
+   "step": 0.8,
+   "says": "Everything behind the point."
+  }
+ },
+ "marks": {
+  "fire": {
+   "name": "scorch",
+   "life": 45,
+   "hot": 3.5,
+   "dps": 5
+  },
+  "ice": {
+   "name": "frost",
+   "life": 22,
+   "hot": 6,
+   "slow": 0.45
+  },
+  "earth": {
+   "name": "cracks",
+   "life": 60,
+   "hot": 4,
+   "slow": 0.25
+  },
+  "lightning": {
+   "name": "burn lines",
+   "life": 35
+  },
+  "wind": {
+   "name": "scour lines",
+   "life": 25
+  },
+  "void": {
+   "name": "dark",
+   "life": 20,
+   "hot": 3,
+   "slow": 0.2
+  },
+  "water": {
+   "name": "wet floor",
+   "life": 18,
+   "hot": 5,
+   "slow": 0.2
+  },
+  "nature": {
+   "name": "roots",
+   "life": 30,
+   "hot": 5,
+   "slow": 0.4
+  },
+  "slash": {
+   "name": "cut",
+   "life": 50
+  }
+ }
+}

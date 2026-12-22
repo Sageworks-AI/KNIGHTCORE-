@@ -1,2 +1,51 @@
 # KNIGHTCORE-
 Knight Basic Training Grimoire
+
+## Night Core engine
+
+A free core engine for a living dungeon: rooms made from angles, elements that each act by their own code, and knights and monsters that fight by readable sword rules. Plain JavaScript modules, no build step.
+
+### See it
+
+Serve this folder with any static server, then open `/demos/`:
+
+```bash
+python3 -m http.server 8000
+```
+
+- **Elements**: eight elements roaming a field, each with its own code effect and its own way of growing.
+- **Dungeon**: a map made from crossing angles, and every room from inside, in twelve looks and four views.
+- **Passage**: six knights against seven monsters and a dragon, with a sheet for every character.
+
+The demos load three.js r128 and two fonts from the internet.
+
+### Use it
+
+```js
+import { battle } from './core/battle.js';
+
+const fight = battle({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7 });
+fight.step(1 / 60);          // advance
+fight.units; fight.marks;    // state to draw
+fight.events.splice(0);      // what happened since last time
+```
+
+### What is where
+
+| Folder | What it holds |
+|---|---|
+| `core` | Everything that decides. No page, no three.js, no clock. A seed goes in, state and events come out. |
+| `view-svg` | The dungeon and the elements, drawn from outside. |
+| `view-3d` | A window into one room, and the fighters, in three.js. |
+| `data` | The content as JSON, and `golden.json`, the record that seeded fights and maps are checked against. |
+| `demos` | One page for each part. |
+| `docs` | What was decided, how the rules work, and the phases ahead. |
+| `tools` | Export the data, and count who wins over many fights. |
+
+### Check it
+
+With Node 22 or later, and nothing to install:
+
+```bash
+node --test
+```

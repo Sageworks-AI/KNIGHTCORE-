@@ -1,0 +1,12 @@
+{
+  "name": "night-core-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A core engine for a living dungeon: rooms made from angles, elements with code effects, fighters with readable sword rules.",
+  "scripts": {
+    "test": "node --test",
+    "data": "node tools/export-data.js",
+    "simulate": "node tools/simulate.js"
+  }
+}

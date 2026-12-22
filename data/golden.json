@@ -1,0 +1,662 @@
+{
+ "fights": [
+  {
+   "knights": "ember",
+   "monsters": "shallow",
+   "seed": 1,
+   "won": "knights",
+   "time": 43.233,
+   "events": {
+    "lock": 9,
+    "rush": 124,
+    "cast": 89,
+    "climb": 13,
+    "contact": 97,
+    "hit": 111,
+    "cut": 83,
+    "drop": 93,
+    "ignite": 5,
+    "block": 4,
+    "stain": 4,
+    "stagger": 2,
+    "guard": 39,
+    "dodge": 14,
+    "burnlife": 6,
+    "miss": 5,
+    "freeze": 2,
+    "parry": 1,
+    "answer": 2,
+    "technique": 3,
+    "step": 8,
+    "heal": 2,
+    "techstop": 1,
+    "techdone": 2,
+    "crack": 3,
+    "aggro": 2,
+    "fall": 3,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     21.288
+    ],
+    [
+     "sigrid",
+     186.174
+    ],
+    [
+     "kara",
+     47.267
+    ],
+    [
+     "loom",
+     0
+    ],
+    [
+     "cairn",
+     0
+    ],
+    [
+     "squall",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "shallow",
+   "seed": 2,
+   "won": "knights",
+   "time": 46.1,
+   "events": {
+    "lock": 11,
+    "rush": 110,
+    "cast": 93,
+    "climb": 12,
+    "contact": 103,
+    "hit": 111,
+    "cut": 86,
+    "drop": 100,
+    "ignite": 8,
+    "dodge": 18,
+    "miss": 4,
+    "guard": 35,
+    "burnlife": 3,
+    "stagger": 3,
+    "block": 5,
+    "freeze": 2,
+    "technique": 3,
+    "step": 8,
+    "parry": 2,
+    "answer": 2,
+    "techdone": 2,
+    "crack": 3,
+    "aggro": 2,
+    "stray": 1,
+    "stain": 1,
+    "techstop": 1,
+    "fall": 5,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     0
+    ],
+    [
+     "sigrid",
+     126.784
+    ],
+    [
+     "kara",
+     0
+    ],
+    [
+     "loom",
+     0
+    ],
+    [
+     "cairn",
+     0
+    ],
+    [
+     "squall",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "deep",
+   "seed": 1,
+   "won": "monsters",
+   "time": 76.883,
+   "events": {
+    "lock": 12,
+    "rush": 129,
+    "cast": 157,
+    "climb": 14,
+    "miss": 25,
+    "contact": 145,
+    "hit": 201,
+    "coreoff": 6,
+    "cut": 129,
+    "ignite": 3,
+    "stagger": 5,
+    "guard": 56,
+    "burnlife": 5,
+    "heal": 5,
+    "leap": 1,
+    "drop": 56,
+    "dodge": 11,
+    "parry": 6,
+    "answer": 12,
+    "stray": 1,
+    "technique": 4,
+    "step": 12,
+    "techdone": 4,
+    "deathless": 1,
+    "crack": 3,
+    "aggro": 1,
+    "fall": 5,
+    "jump": 3,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     0
+    ],
+    [
+     "silt",
+     55.38
+    ],
+    [
+     "coil",
+     0
+    ],
+    [
+     "watcher",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "deep",
+   "seed": 2,
+   "won": "knights",
+   "time": 49.633,
+   "events": {
+    "lock": 9,
+    "rush": 95,
+    "cast": 129,
+    "climb": 12,
+    "contact": 145,
+    "hit": 191,
+    "leap": 10,
+    "cut": 117,
+    "miss": 12,
+    "ignite": 3,
+    "coreoff": 4,
+    "stray": 2,
+    "guard": 53,
+    "burnlife": 2,
+    "heal": 3,
+    "drop": 52,
+    "answer": 4,
+    "dodge": 6,
+    "stagger": 7,
+    "technique": 3,
+    "step": 9,
+    "techdone": 3,
+    "crack": 3,
+    "aggro": 2,
+    "deathless": 1,
+    "fall": 4,
+    "jump": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     33.818
+    ],
+    [
+     "eira",
+     32.882
+    ],
+    [
+     "silt",
+     0
+    ],
+    [
+     "coil",
+     0
+    ],
+    [
+     "watcher",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "grave",
+   "seed": 1,
+   "won": "knights",
+   "time": 43.967,
+   "events": {
+    "lock": 9,
+    "rush": 92,
+    "shell": 46,
+    "cast": 147,
+    "shellbreak": 44,
+    "contact": 119,
+    "hit": 141,
+    "cut": 96,
+    "miss": 9,
+    "guard": 27,
+    "answer": 10,
+    "dodge": 7,
+    "block": 5,
+    "ignite": 5,
+    "parry": 6,
+    "burnlife": 4,
+    "jump": 3,
+    "freeze": 3,
+    "technique": 3,
+    "step": 9,
+    "heal": 2,
+    "techdone": 3,
+    "crack": 3,
+    "aggro": 2,
+    "fall": 3,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     140.531
+    ],
+    [
+     "sigrid",
+     149.334
+    ],
+    [
+     "kara",
+     69.279
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "grave",
+   "seed": 2,
+   "won": "knights",
+   "time": 44.733,
+   "events": {
+    "lock": 9,
+    "rush": 94,
+    "shell": 44,
+    "cast": 147,
+    "shellbreak": 43,
+    "contact": 123,
+    "hit": 147,
+    "cut": 99,
+    "guard": 36,
+    "parry": 4,
+    "answer": 9,
+    "ignite": 5,
+    "burnlife": 3,
+    "miss": 11,
+    "jump": 6,
+    "dodge": 7,
+    "freeze": 2,
+    "technique": 3,
+    "step": 9,
+    "heal": 1,
+    "techdone": 3,
+    "crack": 3,
+    "aggro": 2,
+    "stray": 2,
+    "fall": 3,
+    "block": 2,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     189.104
+    ],
+    [
+     "sigrid",
+     178.776
+    ],
+    [
+     "kara",
+     39.583
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "boss",
+   "seed": 1,
+   "won": "monsters",
+   "time": 51.95,
+   "events": {
+    "lock": 7,
+    "rush": 27,
+    "cast": 149,
+    "contact": 132,
+    "hit": 323,
+    "coreoff": 1,
+    "cut": 133,
+    "guard": 61,
+    "breath": 9,
+    "block": 2,
+    "ignite": 20,
+    "throat": 9,
+    "burnlife": 3,
+    "jump": 4,
+    "roar": 2,
+    "miss": 3,
+    "technique": 3,
+    "step": 9,
+    "drop": 17,
+    "dodge": 1,
+    "techdone": 3,
+    "crack": 1,
+    "fall": 3,
+    "deathless": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     0
+    ],
+    [
+     "ashmaw",
+     20.721
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "boss",
+   "seed": 2,
+   "won": "monsters",
+   "time": 47.45,
+   "events": {
+    "lock": 6,
+    "rush": 25,
+    "cast": 107,
+    "contact": 94,
+    "hit": 271,
+    "coreoff": 1,
+    "cut": 93,
+    "guard": 35,
+    "breath": 9,
+    "ignite": 19,
+    "throat": 9,
+    "burnlife": 2,
+    "jump": 3,
+    "stagger": 1,
+    "roar": 2,
+    "miss": 3,
+    "technique": 3,
+    "step": 8,
+    "fall": 3,
+    "techdone": 2,
+    "crack": 1,
+    "drop": 8,
+    "deathless": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     0
+    ],
+    [
+     "ashmaw",
+     229.994
+    ]
+   ]
+  }
+ ],
+ "maps": [
+  {
+   "seed": 1,
+   "anchors": [
+    [
+     4,
+     340.057,
+     106.964
+    ],
+    [
+     5,
+     381.948,
+     444.445
+    ],
+    [
+     7,
+     385.253,
+     516.338
+    ],
+    [
+     4,
+     121.249,
+     195.007
+    ],
+    [
+     7,
+     268.408,
+     253.854
+    ],
+    [
+     7,
+     302.891,
+     85.244
+    ],
+    [
+     8,
+     335.451,
+     167.166
+    ]
+   ],
+   "rooms": 55,
+   "corridors": 210,
+   "first": [
+    [
+     "Vestibule 1",
+     216.059,
+     50.997
+    ],
+    [
+     "Vestibule 2",
+     309.891,
+     103.168
+    ],
+    [
+     "Vestibule 3",
+     292.775,
+     88.617
+    ]
+   ]
+  },
+  {
+   "seed": 7,
+   "anchors": [
+    [
+     7,
+     318.071,
+     357.83
+    ],
+    [
+     5,
+     411.519,
+     435.556
+    ],
+    [
+     4,
+     334.2,
+     110.213
+    ],
+    [
+     8,
+     327.328,
+     228.064
+    ],
+    [
+     7,
+     201.459,
+     254.866
+    ],
+    [
+     6,
+     360.012,
+     289.33
+    ],
+    [
+     5,
+     303.594,
+     288.523
+    ]
+   ],
+   "rooms": 54,
+   "corridors": 180,
+   "first": [
+    [
+     "Vestibule 1",
+     83.795,
+     127.529
+    ],
+    [
+     "Vestibule 2",
+     276.433,
+     317.092
+    ],
+    [
+     "Vestibule 3",
+     209.671,
+     249.732
+    ]
+   ]
+  },
+  {
+   "seed": 42,
+   "anchors": [
+    [
+     3,
+     250.555,
+     460.07
+    ],
+    [
+     4,
+     79.636,
+     368.603
+    ],
+    [
+     8,
+     183.725,
+     83.702
+    ],
+    [
+     7,
+     255.216,
+     317.225
+    ],
+    [
+     3,
+     229.912,
+     360.651
+    ],
+    [
+     5,
+     282.594,
+     153.843
+    ],
+    [
+     5,
+     382.924,
+     179.313
+    ]
+   ],
+   "rooms": 47,
+   "corridors": 161,
+   "first": [
+    [
+     "Vestibule 1",
+     143.549,
+     120.197
+    ],
+    [
+     "Vestibule 2",
+     225.553,
+     405.618
+    ],
+    [
+     "Vestibule 3",
+     149.018,
+     80.677
+    ]
+   ]
+  }
+ ]
+}

@@ -1,0 +1,14 @@
+# Night Core engine
+
+A living dungeon engine: angle-made rooms, elements with code effects, and fighters with readable sword rules.
+
+- `core/` is pure: no DOM, no three.js, no clock, no `Math.random`. Seed in, state and events out.
+- `view-svg/` draws the dungeon from outside. `view-3d/` (three.js) is a window into one room. Views never decide anything.
+- Data beats code. A new fighter, look or basic is an entry, not a new branch.
+- A cut is `{ roll, from, to }` in degrees. Body, arc and hit slice all come from it. Never give one of them numbers of its own.
+- Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json`. Do not regenerate it to make it pass. If behaviour must change, say why in the pull request.
+- After changing combat numbers, run the match-up simulation (`node tools/simulate.js`) and put the win rates in the pull request.
+- `data/*.json` is a copy of `core`. After changing content run `node tools/export-data.js`. It never writes `golden.json`.
+- No bundler and no new runtime packages. Must work at 390 px, by keyboard, and with reduced motion.
+- No licence has been chosen. Do not add or state one.
+- `docs/01-decisions.md` marks which rules are the owner's. Ask before changing those.
