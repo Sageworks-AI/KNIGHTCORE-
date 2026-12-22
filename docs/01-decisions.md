@@ -52,4 +52,5 @@
 | | |
 |---|---|
 | Skills leave marks on the dungeon | Yours |
+| Dungeon rooms are about three times as wide as the prototype's, triangles twice | Yours |
 | Fire and roots hurt or hold, ice slows, the rest only show | Guess. See `data/combat.json` |

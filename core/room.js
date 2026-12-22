@@ -14,11 +14,14 @@
  */
 import { TAU, distortionColor, distortionLabel, distortionScale, extAngle, intAngle, isAcute } from './geometry.js';
 
+/** How many times as wide as the prototype's: room enough for three against three. Heights are the prototype's. */
+const ROOMY = sides => sides === 3 ? 2 : 3;
+
 /** A room with this many sides. The inside angle decides how big and tall it is, unless a size is given. */
 export function makeRoom({ sides, ...o }) {
   const scale = distortionScale(sides);
   return { id:0, name:'Room', sides, x:0, y:0, turn:-Math.PI / 2, floor:0, seed:1, doors:[], look:{ light:'torch', bright:1, walls:'brick', ground:'flag' },
-    radius:3.5 * (isAcute(sides) ? scale * 0.7 : 1 / scale * 1.1), height:2.5 * scale, outer:20,
+    radius:3.5 * (isAcute(sides) ? scale * 0.7 : 1 / scale * 1.1) * ROOMY(sides), height:2.5 * scale, outer:20,
     interior:intAngle(sides), exterior:extAngle(sides), scale, tint:distortionColor(sides), feels:distortionLabel(sides), ...o };
 }
 
@@ -66,7 +69,7 @@ export function doorAt(room, door, grow = 1) {
 }
 
 // ── doors ──
-const WIDTH = 0.9, APART = 1.1, CORNER = 0.75;                         // metres: a door, from one to the next, from a corner to the first
+const WIDTH = 1.8, APART = 2.3, CORNER = 1.3;                         // metres: a door, from one to the next, from a corner to the first
 /** Give a room a door toward each of these: [{ to, dx, dz, soft }]. Each takes the wall it faces, or the next one round if that is full,
  *  and doors on one wall make room for each other. Nearest first. */
 export function placeDoors(room, ways) {
@@ -75,7 +78,7 @@ export function placeDoors(room, ways) {
     const d = Math.hypot(dx, dz) || 1, ux = dx / d, uz = dz / d;
     const facing = walls.map((w, i) => ({ w, i, f:-(w.nx * ux + w.nz * uz) })).sort((p, q) => q.f - p.f), { w, i } = facing.find(q => on[q.i].length < fits(q.w)) || facing[0];
     const f = Math.max(0.2, -(w.nx * ux + w.nz * uz)), reach = w.c / f;     // where the way out crosses this wall
-    on[i].push({ to, wall:i, at:(ux * reach - w.a.x) * w.ex + (uz * reach - w.a.z) * w.ez, width:WIDTH, height:Math.min(2.1, room.height * 0.8), soft:!!soft });
+    on[i].push({ to, wall:i, at:(ux * reach - w.a.x) * w.ex + (uz * reach - w.a.z) * w.ez, width:WIDTH, height:Math.min(2.7, room.height * 0.8), soft:!!soft });
   }
   on.forEach((list, i) => {
     list.sort((p, q) => p.at - q.at); let from = CORNER, to = walls[i].L - CORNER;
