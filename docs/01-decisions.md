@@ -71,11 +71,11 @@
 | | |
 |---|---|
 | New rooms appear as explorers reach the edge, and far ones go to sleep | From your prompt |
-| Floors grow sideways, a page of rooms at a time. There are still three | Guess |
-| Stairs and Ashmaw stay on the home pages, which never sleep | Guess |
-| Knights seek rooms no knight has seen, and half of those who fall far out come back there | Guess |
-| One monster for every eight rooms on a new page. With one for every five, knights lost two fights in three | Guess |
-| Your walking makes the dungeon grow too | Guess |
+| Floors grow sideways, a page of rooms at a time. There are still three | Yours, confirmed |
+| Stairs and Ashmaw stay on the home pages, which never sleep | Yours, confirmed |
+| Knights seek rooms no knight has seen, and half of those who fall far out come back there | Yours, confirmed |
+| One monster for every eight rooms on a new page. With one for every five, knights lost two fights in three | Yours, confirmed |
+| Your walking makes the dungeon grow too | Yours, confirmed |
 
 ## On foot
 | | |
