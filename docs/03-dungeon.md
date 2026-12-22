@@ -39,8 +39,10 @@ On the map a knight is a round token and a monster a square one (`view-svg/life.
 
 A link such as `dungeon.html?seed=43&room=5&time=240&chaos=50` lives the dungeon forward with the dial at that value all along. If you moved the dial on the way, the result differs.
 
+**On foot** (`core/walk.js`). **Step inside** puts you in the room on show, in first person. Walk into a door and you come out of the one that leads back, in the next room. A stair works the same way while it is open, and holds you back while it is shut. You have to face a door or stair to use it, so walking past one does nothing. A sign over each door names the room behind it, with ✓ if you have been there and ⚔ if there is a fight. An arrow on the map shows where you are. Nobody in the dungeon sees you, and you change nothing. `dungeon.html?seed=43&room=5&view=fp` opens on foot. The view is `view-3d/passage.js`, so whoever lives in the room is there too.
+
 **Five views:** whole floor, one room, from above, first person with walking, and who is inside.
 
 Known gaps:
-- You cannot walk through a door or up a stair yourself until phase 6.
+- A door leads straight into the next room. The corridor between is only on the map.
 - The fighting passage has its own six looks (`PASSAGE_LOOKS` in `core/looks.js`), beside the twelve presets. Both have the same shape, so any room can wear either.

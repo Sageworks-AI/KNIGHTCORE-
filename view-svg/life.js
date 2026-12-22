@@ -1,6 +1,7 @@
 /* Who is where, on a drawn map. A knight is a round token and a monster a square one set on its corner, in the colours of their elements.
  *   const people = lifeView(svg, life, floor);  people.draw();      // after drawMap, and again on every frame
  *   token(def)      the same token as text, for a list
+ *   youView(svg, dungeon, floor).draw(you)      where you are and which way you face, while you walk (core/walk.js). Null hides it
  * It also draws what the elements do on the road, what fights left on the floors, and a ring round every room with a fight in it.
  * It reads the life of the dungeon (core/life.js) and never changes it.
  */
@@ -49,4 +50,10 @@ export function lifeView(svg, life, floor = 0) {
     });
   }
   draw(); return { draw };
+}
+
+export function youView(svg, dungeon, floor) {
+  svg.querySelector('.you')?.remove(); const e = document.createElementNS(NS, 'path'); svg.appendChild(e);
+  for (const [k, v] of Object.entries({ class:'you', d:'M0 -10L7 7L0 3L-7 7Z', fill:'#fff', stroke:'#07060c', 'stroke-width':2, 'paint-order':'stroke', 'pointer-events':'none', visibility:'hidden' })) e.setAttribute(k, v);
+  return { draw(you) { const r = you && dungeon.rooms[you.room], on = r && r.floor === floor; e.setAttribute('visibility', on ? 'visible' : 'hidden'); if (!on) return; const p = onMap(r, you.x, you.z); e.setAttribute('transform', `translate(${f(p.x)} ${f(p.y)}) rotate(${f(-you.look * 180 / Math.PI)})`); } };
 }

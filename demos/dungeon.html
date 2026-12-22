@@ -265,7 +265,10 @@ html, body {
 #floor-tabs { flex: none; padding: 0 14px 8px; } #panel-exterior.looks #floor-tabs { display: none; }
 #stack-svg { display: none; flex: 1 1 0; min-height: 0; width: 100%; } #panel-exterior.stack:not(.looks) #stack-svg { display: block; } #panel-exterior.stack #exterior-svg, #panel-exterior.stack #distortion-bar { display: none; }
 #chaos-dial { display: inline-flex; align-items: center; gap: 8px; } #chaos-dial input { width: 90px; accent-color: #e04030; } #chaos-dial output { min-width: 4ch; }
-#pad { position: absolute; right: 12px; bottom: 12px; display: none; grid-template-columns: repeat(3,44px); gap: 4px; z-index: 11; }
+#dark { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; background: #020104; color: var(--gold2); font-family: 'Cinzel', serif; font-size: 1.1rem; opacity: 0; pointer-events: none; }
+#step { position: absolute; right: 12px; bottom: 12px; z-index: 11; min-height: 44px; min-width: 140px; background: #1c1508e8; border: 1px solid var(--gold); color: var(--gold2); font-family: var(--mono); font-size: 0.9rem; cursor: pointer; }
+#stage #say { right: 160px; } #stage.fp #view-hint:not(:empty) { display: block; z-index: 9; } #stage.fp:has(#view-hint:not(:empty)) #say { display: none; }
+#pad { position: absolute; right: 12px; bottom: 60px; display: none; grid-template-columns: repeat(3,44px); gap: 4px; z-index: 11; }
 #stage.fp #pad { display: grid; }
 #pad button { height: 44px; background: #0a0810cc; border: 1px solid #4a3f66; color: var(--vellum); font-size: 1rem; touch-action: none; user-select: none; cursor: pointer; }
 #pad button:active { border-color: var(--gold); color: var(--gold2); }
@@ -291,7 +294,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   #side-tabs { padding: 6px 10px; } #stage.fp #stats-overlay { display: none; } #stage.fp #view-hint { max-width: 48%; } #footer { display: none; } #main { bottom: 0; }
   .row { grid-template-columns: 56px minmax(0,1fr); }
   /* the map gets the room it needs, and the dock comes back with the variations */
-  #main.map { grid-template-rows: minmax(0,1fr) minmax(0,1.7fr); } #main.map #dock { display: none; }
+  #main.map { grid-template-rows: minmax(0,1fr) minmax(0,1.7fr); } #main.map #dock { display: none; } #main.map:has(#stage.fp) { grid-template-rows: minmax(0,1.25fr) minmax(0,1fr); }
 }
 @media (pointer: coarse) { .opts button, .opts label, .room-btn { min-height: 44px; } }
 </style>
@@ -335,6 +338,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
     <div id="stage" tabindex="0" aria-label="3D room view">
     <canvas id="three-canvas"></canvas>
     <div id="inside" hidden><canvas id="gl"></canvas><div id="lines" aria-hidden="true"></div><div id="tags"></div><div id="cap"></div><div id="say"></div></div>
+    <div id="dark" aria-live="polite"></div>
+    <button id="step">Step inside</button>
     <div id="later" hidden></div>
     <div id="stats-overlay">
       <div>ROOM <span class="val" id="s-room">—</span></div>
@@ -379,13 +384,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
 
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
 <script type="module">
+import { createWalk } from '../core/walk.js';
 import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
 import { GROUNDS, LIGHTS, MIX, PRESETS, WALLS, lookFor } from '../core/looks.js';
 import { createPassage } from '../view-3d/passage.js';
 import { createRoomView } from '../view-3d/room.js';
 import { stackView, stairsView } from '../view-svg/floors.js';
-import { lifeView, token } from '../view-svg/life.js';
+import { lifeView, token, youView } from '../view-svg/life.js';
 import { drawMap, moveMap } from '../view-svg/map.js';
 import { roomSvg } from '../view-svg/room.js';
 
@@ -393,7 +399,7 @@ const HINTS = {
   orbit:'Drag to turn, scroll or pinch to zoom',
   top:  'From above. Drag to rotate, scroll or pinch to zoom',
   all:  'The whole floor. Tap a room to go inside it',
-  fp:   'First person. W A S D or the pad to walk, drag to look',
+  fp:   'W A S D, arrows or the pad to walk, drag to look. Walk into a door to go through it',
 };
 
 const $ = id => document.getElementById(id), asked = new URLSearchParams(location.search);
@@ -407,21 +413,26 @@ const room = createRoomView({ stage:$('stage'), canvas:$('three-canvas'), model,
 // A room with somebody in it is drawn by the passage's own view, from the battle that waits in every room
 const stage = { mode:'duel', who:'', look:'own', view:'side', speed:1, paused:false, open:{}, circles:false };
 const watch = createPassage({ stage:$('inside'), canvas:$('gl'), lines:$('lines'), tags:$('tags'), caption:$('cap'), log:$('say'), state:stage });
+let you = null, walking = false, mark;                                   // you on foot, whether you are, and your arrow on the map
+const keys = new Set();                                                  // held down now, on the keyboard or the pad
 let watching = null;                                                    // null until the first look inside, then whether it can be drawn
 for (const t of ['pointerdown','pointermove','wheel']) $('inside').addEventListener(t, e => e.stopPropagation());   // turning this view must not turn the one behind it
 
 /** Go to a room. If somebody is in it, look in on them. */
 function open(i, enter) {
+  if (walking) { you.enter(i); return; }
   model.active = i; updateActiveRoom();
-  if (life.scenes[i].units.length && room.view!=='fp') setView('inside'); else if (inside || enter) setView('orbit');
+  if (life.scenes[i].units.length) setView('inside'); else if (inside || enter) setView('orbit');
 }
 
 function setView(v) {
-  const was = inside; inside = v==='inside';
-  if (inside) { $('inside').hidden = false; watching ??= watch.start(); if (watching) watch.follow(life.scenes[model.active]); else { $('inside').hidden = true; inside = false; v = 'orbit'; } }
+  const was = inside; walking = v==='fp'; inside = walking || v==='inside'; keys.clear(); stage.view = walking ? 'walk' : 'side';
+  if (inside) { $('inside').hidden = false; watching ??= watch.start(); if (watching) watch.follow(life.scenes[model.active]); else { $('inside').hidden = true; inside = walking = false; v = 'orbit'; } }
   room.sleep(inside); $('panel-interior').classList.toggle('inside', inside);
   if (!inside) { $('inside').hidden = true; watch.follow(null); if (was) room.build(); room.setView(v); }
-  $('stage').classList.toggle('fp', v==='fp');
+  if (walking && you.room!==model.active) { you.enter(model.active); you.events.length = 0; }
+  if (walking) $('stage').focus({ preventScroll:true });
+  $('stage').classList.toggle('fp', walking); $('step').textContent = walking ? 'Step out' : 'Step inside'; $('dark').style.opacity = 0; mark?.draw(walking && you);
   $('view-hint').textContent = HINTS[v] || '';
   paintDock();
 }
@@ -447,13 +458,14 @@ function buildPeople() {
 }
 /** The tokens and stairs of the floor on show. drawMap has drawn the rest. */
 function drawFloor() {
-  steps = stairsView($('exterior-svg'), dungeon, model.field.floor); people = lifeView($('exterior-svg'), life, model.field.floor);
+  mark = youView($('exterior-svg'), dungeon, model.field.floor); mark.draw(walking && you); steps = stairsView($('exterior-svg'), dungeon, model.field.floor); people = lifeView($('exterior-svg'), life, model.field.floor);
   stack = stackView($('stack-svg'), life, { active:model.active, onPick:k => showFloor(k) });
   $('floor-tabs').innerHTML = `<button data-f="all" aria-pressed="${stacked}">All floors</button>` + dungeon.floors.map((f, k) => `<button data-f="${k}" aria-pressed="${!stacked && f===model.field}">Floor ${k+1}</button>`).join('');
   $('panel-exterior').classList.toggle('stack', stacked);
 }
 function showFloor(k) {
-  stacked = k==='all'; if (!stacked && dungeon.floors[k]!==model.field) { model.field = dungeon.floors[k]; model.active = model.field.rooms[0].id; if (inside) setView('orbit'); buildRoomSelector(); updateActiveRoom(); tellPeople(); }
+  stacked = k==='all'; if (!stacked && walking) { model.field = dungeon.floors[k]; buildRoomSelector(); paintMap(); }          // another floor's map is only looked at
+  else if (!stacked && dungeon.floors[k]!==model.field) { model.field = dungeon.floors[k]; model.active = model.field.rooms[0].id; if (inside) setView('orbit'); buildRoomSelector(); updateActiveRoom(); tellPeople(); }
   drawFloor(); $('floor-tabs').querySelector(`[data-f="${k}"]`).focus();
 }
 $('floor-tabs').addEventListener('click', e => { const f = e.target.closest('button')?.dataset.f; if (f) showFloor(f==='all' ? f : +f); });
@@ -503,7 +515,7 @@ function paintDock() {
   const set = (id,html) => { const e = $(id), x = e.scrollLeft; e.innerHTML = html; e.scrollLeft = x; };
   const opts = (kind,o,on) => Object.entries(o).map(([k,v]) =>
     `<button data-${kind}="${k}" aria-pressed="${k===on}">${kind==='light'?`<i style="background:${v.color||'conic-gradient('+MIX.join()+')'}"></i>`:''}${v.label}</button>`).join('');
-  set('o-view', opts('view',{all:{label:'Whole floor'},orbit:{label:'One room'},top:{label:'From above'},fp:{label:'First person'},inside:{label:'Who is inside'}},inside ? 'inside' : room.view));
+  set('o-view', opts('view',{all:{label:'Whole floor'},orbit:{label:'One room'},top:{label:'From above'},fp:{label:'First person'},inside:{label:'Who is inside'}},walking ? 'fp' : inside ? 'inside' : room.view));
   const custom = !LIGHTS[look.light];
   document.querySelectorAll('#o-light button').forEach(b=>b.remove());
   $('o-light').insertAdjacentHTML('afterbegin', opts('light',LIGHTS,look.light));
@@ -536,9 +548,23 @@ $('bright').addEventListener('input', e => changeLook({ bright:+e.target.value }
 
 // ── The walking pad ──
 document.querySelectorAll('#pad button').forEach(b => {
-  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); room.keys.add(b.dataset.k); });
-  for (const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t, () => room.keys.delete(b.dataset.k));
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(b.dataset.k); });
+  for (const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t, () => keys.delete(b.dataset.k));
 });
+const KEYS = ['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'];
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (!walking || !KEYS.includes(k) || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input')) return; e.preventDefault(); keys.add(k); });
+addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => keys.clear());
+$('step').onclick = () => setView(walking ? 'orbit' : 'fp');
+
+// ── On foot ──
+stage.sign = id => { const r = dungeon.rooms[id], s = activeRoom().stair, up = s?.to===id; return `${up ? `${s.down ? '▼' : '▲'} floor ${r.floor+1}, ${s.open ? 'open' : moving ? 'shut' : 'shut until Life is on'}` : r.name}${life.fighting(id) ? ' ⚔' : you.been.has(id) ? ' ✓' : ''}`; };
+function walkOn(dt) {
+  const on = (...k) => k.some(q => keys.has(q)) ? 1 : 0;
+  you.step(dt, { ahead:on('w','arrowup')-on('s','arrowdown'), side:on('d')-on('a'), turn:on('q','arrowleft')-on('e','arrowright') }, life.scenes[you.room].units);
+  for (const e of you.events.splice(0)) { model.active = e.room; updateActiveRoom(); $('view-hint').textContent = ''; }
+  if (you.going) $('dark').textContent = dungeon.rooms[you.going.to].name; $('dark').style.opacity = you.dark; mark.draw(you);
+}
 
 // Update stats overlay and room selector
 function updateActiveRoom() {
@@ -555,7 +581,6 @@ function updateActiveRoom() {
   $('s-type').textContent  = nd.feels;
 
   if (inside) watch.follow(life.scenes[model.active]); else room.build();
-  if (room.view==='fp') room.enterRoom();
   paintDock();
   document.querySelectorAll('.room-btn').forEach((b,j)=>b.classList.toggle('active',model.field.rooms[j].id===model.active));
   paintMap(); // re-render to highlight active
@@ -582,11 +607,12 @@ function generate(seed) {
   $('seed-display').textContent = seed;
   dungeon = buildDungeon(seed); dungeon.chaos = model.chaos; people = null; life = createLife(dungeon); model.field = dungeon.floors[0]; late = from; from = 0;
   model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
+  you = stage.walker = createWalk(dungeon, model.active);
   paintMap();
   buildRoomSelector();
   updateActiveRoom();
   buildVariations(); buildPeople();
-  if (inside) setView(life.scenes[model.active].units.length ? 'inside' : 'orbit');
+  if (walking) setView('fp'); else if (inside) setView(life.scenes[model.active].units.length ? 'inside' : 'orbit');
 }
 
 // ── Controls ──────────────────────────────────────────────────
@@ -614,7 +640,7 @@ $('btn-distort').onclick = function() {
 };
 
 // One dial for the whole dungeon. It takes effect at once, and the shape of the room follows when it is let go
-const dial = () => { model.chaos = $('chaos').value / 100; $('chaos-is').textContent = $('chaos').value + '%'; if (dungeon) dungeon.chaos = model.chaos; };
+const dial = () => { model.chaos = stage.chaos = $('chaos').value / 100; $('chaos-is').textContent = $('chaos').value + '%'; if (dungeon) dungeon.chaos = model.chaos; };
 $('chaos').addEventListener('input', dial);
 $('chaos').addEventListener('change', () => { if (!inside) room.build(); });
 
@@ -638,10 +664,10 @@ function catchUp() {
   $('later').hidden = late <= 0; $('later').textContent = `Living through the first ${Math.ceil(life.time / 60)} minutes`;
   if (late > 0) return;
   life.events.length = 0; for (const s of life.scenes) s.events.length = 0;
-  updateActiveRoom(); moveDrawings(); if (room.view==='all') room.move(); if (asked.has('room') && life.scenes[model.active].units.length) setView('inside');
+  updateActiveRoom(); moveDrawings(); if (room.view==='all') room.move(); if (!walking && asked.has('room') && life.scenes[model.active].units.length) setView('inside');
 }
 let last = 0;
-requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.1, (now-last)/1000); last = now; if (late > 0) catchUp(); else if (moving && dt > 0) moveOn(dt); });
+requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.1, (now-last)/1000); last = now; if (late > 0) catchUp(); else { if (moving && dt > 0) moveOn(dt); if (walking) walkOn(dt); } });
 
 // ── Tooltip ───────────────────────────────────────────────────
 const tipEl = $('tooltip');
@@ -656,7 +682,7 @@ const num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
 first = num('room'); from = Math.min(3600, num('time'));                                  // ?seed=43&room=5 opens on that room, &time=60 after a minute of drifting
 model.seed = num('seed') || model.seed; $('chaos').value = Math.min(100, num('chaos')); dial();
 generate(model.seed); paintDrift(); setSide('map');
-setView(asked.has('room') ? 'orbit' : 'all'); room.settle();
+setView(asked.get('view')==='fp' ? 'fp' : asked.has('room') ? 'orbit' : 'all'); room.settle();
 </script>
 </body>
 </html>

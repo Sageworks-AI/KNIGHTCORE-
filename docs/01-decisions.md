@@ -67,6 +67,14 @@
 | More than one of each monster in a large dungeon, but one Ashmaw | Guess |
 | The dial does not touch Ashmaw's room or the rules of a fight | Guess |
 
+## On foot
+| | |
+|---|---|
+| Open any room from the map and walk through its doors to the next, in first person | From your prompt |
+| Doors lead straight to the next room, with a moment of dark instead of a corridor | Guess |
+| You are a visitor: nobody sees you, fights you or is stopped by you | Guess |
+| Stairs keep their rule for you too: only while open | Guess, from the rule for floors |
+
 ## The room
 | | |
 |---|---|
