@@ -32,8 +32,8 @@ const FILTERS = `
   </filter>`;
 
 export function drawMap(svg, field, { angles = false, vectors = false, distort = false, active = -1, onPick, onHover, onMove, onLeave } = {}) {
-  const { anchors, rooms, corridors, W, H } = field;
-  // a field may be one floor of several (core/layers.js): then its corridors name rooms by their place in field.all
+  const { anchors, rooms, corridors, W, H, ox:X = 0, oy:Y = 0 } = field;
+  // a field may be one page of many (core/growth.js): then its corridors name rooms by their place in field.all
   if (!svg.querySelector('.map-root')) svg.innerHTML = `<defs>${FILTERS}</defs><g class="map-root"></g>`;
   const root = svg.querySelector('.map-root'), defs = svg.querySelector('defs');
   root.innerHTML = '';
@@ -53,9 +53,9 @@ export function drawMap(svg, field, { angles = false, vectors = false, distort =
   }
 
   // Bedrock: the dark, and the chisel marks in it
-  svg.setAttribute('viewBox',`${-EDGE} ${-EDGE} ${W+EDGE*2} ${H+EDGE*2}`);
-  el('rect',{x:-EDGE*9,y:-EDGE*9,width:W+EDGE*18,height:H+EDGE*18,fill:'#07060c'});
-  const rng = mkRng(field.seed*31+7), chips = ['','','']; for (let i=0;i<900;i++) { const x=rng()*(W+EDGE*8)-EDGE*4, y=rng()*(H+EDGE*8)-EDGE*4, a=rng()*6.3, r=1.5+rng()*5; chips[i%3] += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(a)*r).toFixed(1)} ${(Math.sin(a)*r).toFixed(1)}`; }
+  svg.setAttribute('viewBox',`${X-EDGE} ${Y-EDGE} ${W+EDGE*2} ${H+EDGE*2}`);
+  el('rect',{x:X-EDGE*9,y:Y-EDGE*9,width:W+EDGE*18,height:H+EDGE*18,fill:'#07060c'});
+  const rng = mkRng(field.seed*31+7), chips = ['','','']; for (let i=0;i<900;i++) { const x=X+rng()*(W+EDGE*8)-EDGE*4, y=Y+rng()*(H+EDGE*8)-EDGE*4, a=rng()*6.3, r=1.5+rng()*5; chips[i%3] += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(a)*r).toFixed(1)} ${(Math.sin(a)*r).toFixed(1)}`; }
   chips.forEach((d,i) => el('path',{d,stroke:['#15121f','#1a1626','#100e18'][i],'stroke-width':[1.6,0.9,2.6][i],'stroke-linecap':'round'}));
 
   // ── Rays, one of the helper lines
@@ -64,10 +64,10 @@ export function drawMap(svg, field, { angles = false, vectors = false, distort =
     for (const ray of anch.rays) {
       const ox=anch.cx, oy=anch.cy;
       let tMax=1200;
-      if (ray.dx>1e-6) tMax=Math.min(tMax,(W-ox)/ray.dx);
-      if (ray.dx<-1e-6) tMax=Math.min(tMax,(0-ox)/ray.dx);
-      if (ray.dy>1e-6) tMax=Math.min(tMax,(H-oy)/ray.dy);
-      if (ray.dy<-1e-6) tMax=Math.min(tMax,(0-oy)/ray.dy);
+      if (ray.dx>1e-6) tMax=Math.min(tMax,(X+W-ox)/ray.dx);
+      if (ray.dx<-1e-6) tMax=Math.min(tMax,(X-ox)/ray.dx);
+      if (ray.dy>1e-6) tMax=Math.min(tMax,(Y+H-oy)/ray.dy);
+      if (ray.dy<-1e-6) tMax=Math.min(tMax,(Y-oy)/ray.dy);
       const ex=(ox+ray.dx*tMax).toFixed(1), ey=(oy+ray.dy*tMax).toFixed(1);
 
       const gid=`rg-${anch.id}-${ray.i}`;

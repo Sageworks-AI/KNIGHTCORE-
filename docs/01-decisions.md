@@ -67,6 +67,16 @@
 | More than one of each monster in a large dungeon, but one Ashmaw | Guess |
 | The dial does not touch Ashmaw's room or the rules of a fight | Guess |
 
+## Without end
+| | |
+|---|---|
+| New rooms appear as explorers reach the edge, and far ones go to sleep | From your prompt |
+| Floors grow sideways, a page of rooms at a time. There are still three | Guess |
+| Stairs and Ashmaw stay on the home pages, which never sleep | Guess |
+| Knights seek rooms no knight has seen, and half of those who fall far out come back there | Guess |
+| One monster for every eight rooms on a new page. With one for every five, knights lost two fights in three | Guess |
+| Your walking makes the dungeon grow too | Guess |
+
 ## On foot
 | | |
 |---|---|

@@ -3,6 +3,7 @@
  * It moves the room records themselves, so whatever draws them sees them move. The same seed and time give the same dungeon,
  * however the time is cut up. Two rules always hold: nothing leaves the dungeon, and every room can still be reached.
  * field.chaos, the dial of layers.js, makes rooms faster and lets them stray further, but for those with a stair. The two rules hold all the same.
+ * A page that sleeps (page.asleep, see growth.js) stands still.
  * events: { type:'doors', room }: the way out had swung round too far, so this room's doors were hung afresh.
  */
 import { RIM } from './dungeon.js';
@@ -15,18 +16,18 @@ const GAP = 7,            // map units kept clear between two rooms
   TURNED = -0.35,         // a door facing this far away from where it leads is hung afresh
   HOME = 0.02;           // how firmly a room is drawn back to where it began
 
-export function createDrift(field) {
-  const { rooms, W, H } = field, doors = field.corridors.filter(c => !c.through), events = [];
-  const far = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+const far = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+/** What moves together: one field, or one page of an unlimited dungeon (growth.js). Pages lie clear of each other, so none has to know of another. */
+function group(field, chaosOf, all, tell) {
+  const { rooms, W, H, ox = 0, oy = 0 } = field, base = rooms[0]?.id ?? 0;
   const own = rooms.map(r => { const rng = mkRng(r.seed + 99); return { rng, x:r.x, y:r.y, vx:0, vy:0, a:rng() * 6.283, bend:0, turnAt:0, hungAt:-9, speed:between(rng, 3, 6) * Math.min(1.3, 24 / r.outer) }; });   // small rooms are quicker
   // from and to, not a and b as in pairs: two kinds of value under one name make the loops below far slower
-  const ties = doors.map(c => ({ from:c.from, to:c.to, most:far(rooms[c.from], rooms[c.to]) + STRETCH }));
-  const pairs = []; rooms.forEach((a, i) => rooms.slice(i + 1).forEach((b, j) => a.floor === b.floor && pairs.push({ a, b, i, j:i + 1 + j, least:Math.min(a.outer + b.outer + GAP, far(a, b)) })));
-  const inside = r => { r.x = Math.max(r.outer - RIM, Math.min(W + RIM - r.outer, r.x)); r.y = Math.max(r.outer - RIM, Math.min(H + RIM - r.outer, r.y)); };
-  let time = 0, owed = 0;
+  const ties = field.corridors.filter(c => !c.through && !c.out).map(c => ({ from:c.from - base, to:c.to - base, most:far(rooms[c.from - base], rooms[c.to - base]) + STRETCH }));
+  const pairs = []; rooms.forEach((a, i) => rooms.slice(i + 1).forEach((b, j) => pairs.push({ a, b, i, j:i + 1 + j, least:Math.min(a.outer + b.outer + GAP, far(a, b)) })));
+  const inside = r => { r.x = Math.max(ox + r.outer - RIM, Math.min(ox + W + RIM - r.outer, r.x)); r.y = Math.max(oy + r.outer - RIM, Math.min(oy + H + RIM - r.outer, r.y)); };
 
-  function tick() {
-    time += TICK; const wild = field.chaos || 0, quick = 1 + wild * 1.6, slack = wild * STRETCH;
+  function tick(time) {
+    const wild = chaosOf(), quick = 1 + wild * 1.6, slack = wild * STRETCH;
     rooms.forEach((r, i) => {                                           // its own wish: wander, and not too far from home
       const o = own[i]; if (time > o.turnAt) { o.turnAt = time + between(o.rng, 3, 9); o.bend = between(o.rng, -0.5, 0.5); }
       o.a += o.bend * quick * TICK;
@@ -49,17 +50,25 @@ export function createDrift(field) {
       for (const { a, b, least } of pairs) { const x = b.x - a.x, y = b.y - a.y; if (Math.abs(x) >= least || Math.abs(y) >= least) continue; const d = Math.hypot(x, y) || 1, k = (least - d) / d / 2; if (k > 0) { a.x -= x * k; a.y -= y * k; b.x += x * k; b.y += y * k; } }
       rooms.forEach(inside);
     }
-    if (Math.round(time / TICK) % 15 === 0) rooms.forEach(rehang);
+    if (Math.round(time / TICK) % 15 === 0) rooms.forEach((r, i) => rehang(r, i, time));
   }
 
   /** The worst any door faces the room it leads to: 1 is straight at it, below 0 is away from it. */
-  const facing = (r, list) => { const W = wallsOf(r); return Math.min(1, ...list.map(d => { const o = rooms[d.to], w = W[d.wall]; return -(w.nx * (o.x - r.x) + w.nz * (o.y - r.y)) / (far(r, o) || 1); })); };
-  function rehang(r, i) {
+  const facing = (r, list) => { const W = wallsOf(r); return Math.min(1, ...list.map(d => { const o = all[d.to], w = W[d.wall]; return -(w.nx * (o.x - r.x) + w.nz * (o.y - r.y)) / (far(r, o) || 1); })); };
+  function rehang(r, i, time) {
     if (time - own[i].hungAt < 5) return; const now = facing(r, r.doors); if (now > TURNED) return;
-    const next = placeDoors(r, r.doors.map(d => ({ to:d.to, dx:rooms[d.to].x - r.x, dz:rooms[d.to].y - r.y, soft:d.soft }))); own[i].hungAt = time;
-    if (facing(r, next) > now + 0.3) { r.doors = next; events.push({ type:'doors', room:r.id }); }
+    const next = placeDoors(r, r.doors.map(d => ({ to:d.to, dx:all[d.to].x - r.x, dz:all[d.to].y - r.y, soft:d.soft }))); own[i].hungAt = time;
+    if (facing(r, next) > now + 0.3) { r.doors = next; tell({ type:'doors', room:r.id }); }
   }
+  return tick;
+}
 
+export function createDrift(field) {
+  const events = [], pages = field.pages || [field], moves = []; let time = 0, owed = 0;
+  function tick() {
+    time += TICK; while (moves.length < pages.length) moves.push(group(pages[moves.length], () => field.chaos || 0, field.rooms, e => events.push(e)));      // the dungeon may have grown
+    for (let i = 0; i < pages.length; i++) if (!pages[i].asleep) moves[i](time);
+  }
   return {
     events, get time() { return time; },
     /** Move on by dt seconds. */

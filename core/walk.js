@@ -8,7 +8,7 @@
  *   you.been                the rooms you have been in
  *   you.events.splice(0)    { type:'enter', room, from }
  *
- * Nobody sees you and nothing you do changes the dungeon. A door leads to the room its record says, a stair only while it is open.
+ * Nobody sees you, and walking itself changes nothing. A dungeon that grows is told where you are by life.visit (life.js). A door leads to the room its record says, a stair only while it is open.
  */
 import { doorAt, doorTo, fromWall, keepIn, wallsOf } from './room.js';
 
