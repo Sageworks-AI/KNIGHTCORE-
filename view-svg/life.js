@@ -1,5 +1,5 @@
 /* Who is where, on a drawn map. A knight is a round token and a monster a square one set on its corner, in the colours of their elements.
- *   const people = lifeView(svg, life);  people.draw();      // after drawMap, and again on every frame
+ *   const people = lifeView(svg, life, floor);  people.draw();      // after drawMap, and again on every frame
  *   token(def)      the same token as text, for a list
  * It also draws what the elements do on the road, what fights left on the floors, and a ring round every room with a fight in it.
  * It reads the life of the dungeon (core/life.js) and never changes it.
@@ -17,32 +17,33 @@ export function token(def) {
   return `${body}<path d="${glyph}" transform="scale(.36) translate(-12 -12)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-export function lifeView(svg, life) {
+export function lifeView(svg, life, floor = 0) {
+  const rooms = life.field.rooms.filter(r => r.floor === floor), here = a => a.floor === floor;
   svg.querySelector('.life')?.remove();
   const make = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
-  const top = make('g', { class:'life', 'pointer-events':'none' }, svg), [floor, air, rings, bodies] = ['floor', 'air', 'rings', 'bodies'].map(() => make('g', {}, top));
+  const top = make('g', { class:'life', 'pointer-events':'none' }, svg), [ground, air, rings, bodies] = ['ground', 'air', 'rings', 'bodies'].map(() => make('g', {}, top));
   const pool = (box, tag, still = {}) => { const had = []; return n => { while (had.length < n) had.push(make(tag, still, box)); had.forEach((e, i) => e.setAttribute('visibility', i < n ? 'visible' : 'hidden')); return had; }; };
-  const spots = pool(floor, 'circle'), fields = pool(air, 'circle'), seeds = pool(air, 'circle', { r:1.6, fill:tint('nature') }), lines = pool(air, 'path', { fill:'none', 'stroke-linecap':'round' });
-  const ring = life.field.rooms.map(r => { const g = make('g', { visibility:'hidden' }, rings), pts = cornersOf(r, r.outer / r.radius * 1.14).map(v => `${f(v.x)},${f(v.z)}`).join(' ');
+  const spots = pool(ground, 'circle'), fields = pool(air, 'circle'), seeds = pool(air, 'circle', { r:1.6, fill:tint('nature') }), lines = pool(air, 'path', { fill:'none', 'stroke-linecap':'round' });
+  const ring = rooms.map(r => { const g = make('g', { visibility:'hidden' }, rings), pts = cornersOf(r, r.outer / r.radius * 1.14).map(v => `${f(v.x)},${f(v.z)}`).join(' ');
     make('polygon', { points:pts, fill:'none', stroke:'#2a0806', 'stroke-width':4.5, 'stroke-linejoin':'round' }, g); make('polygon', { points:pts, fill:'none', stroke:'#ff6a48', 'stroke-width':2, 'stroke-linejoin':'round' }, g);
     make('path', { d:'M-5 -5L5 5M5 -5L-5 5M-5.6 2L-2 5.6M5.6 2L2 5.6', transform:`translate(0 ${f(-r.outer * 1.14 - 6)})`, stroke:'#ffd9b0', 'stroke-width':1.8, 'stroke-linecap':'round' }, g); return g; });
   const tokens = life.actors.map(a => { const g = make('g', {}, bodies); g.innerHTML = token(a.def); return { g, bar:make('circle', { r:R + 2.6, fill:'none', stroke:'#58c46a', 'stroke-width':1.5, pathLength:100, transform:'rotate(-90)' }, g) }; });
 
   /** Tokens in one room step aside for each other, so everybody can be seen. Only the picture moves. */
   function apart() {
-    const P = life.actors.map(a => ({ x:a.x, y:a.y, room:a.room, r:R * sizeOf(a.def) }));
+    const P = life.actors.map(a => ({ x:a.x, y:a.y, room:here(a) ? a.room : null, r:R * sizeOf(a.def) }));
     for (let n = 0; n < 6; n++) P.forEach((p, i) => { if (p.room !== null) for (const q of P.slice(i + 1)) if (q.room === p.room) { const x = q.x - p.x || 0.1, y = q.y - p.y, d = Math.hypot(x, y), k = ((p.r + q.r) * 0.95 - d) / d / 2; if (k > 0) { p.x -= x * k; p.y -= y * k; q.x += x * k; q.y += y * k; } } });
     return P;
   }
   function draw() {
-    life.field.rooms.forEach((r, i) => { const on = life.fighting(i); ring[i].setAttribute('visibility', on ? 'visible' : 'hidden'); if (on) ring[i].setAttribute('transform', `translate(${f(r.x)} ${f(r.y)})`); });
-    const M = life.scenes.flatMap(s => s.marks.filter(m => !m.wall).map(m => ({ m, r:s.room }))), S = spots(M.length);
+    rooms.forEach((r, i) => { const on = life.fighting(r.id); ring[i].setAttribute('visibility', on ? 'visible' : 'hidden'); if (on) ring[i].setAttribute('transform', `translate(${f(r.x)} ${f(r.y)})`); });
+    const M = rooms.map(r => life.scenes[r.id]).flatMap(s => s.marks.filter(m => !m.wall).map(m => ({ m, r:s.room }))), S = spots(M.length);
     M.forEach(({ m, r }, i) => { const p = onMap(r, m.x, m.z), e = S[i]; e.setAttribute('cx', f(p.x)); e.setAttribute('cy', f(p.y)); e.setAttribute('r', f(m.size * r.outer * FLOOR / r.radius * (m.kind === 'slash' ? 0.35 : 0.8))); e.setAttribute('fill', m.kind === 'slash' ? '#d8cfa8' : tint(m.kind)); e.setAttribute('fill-opacity', f(Math.max(0, 1 - m.t / m.life) * 0.42)); });
-    const C = life.actors.filter(a => a.cast), F = fields(C.length); C.forEach((a, i) => { const e = F[i]; e.setAttribute('cx', f(a.x)); e.setAttribute('cy', f(a.y)); e.setAttribute('r', f(a.body.stats.reach)); for (const k of ['fill', 'stroke']) e.setAttribute(k, tint(a.cast)); e.setAttribute('fill-opacity', '.13'); e.setAttribute('stroke-opacity', '.6'); });
-    const D = seeds(life.air.seeds.length); life.air.seeds.forEach((s, i) => { D[i].setAttribute('cx', f(s.x)); D[i].setAttribute('cy', f(s.y)); });
-    const P = lines(life.air.marks.length); life.air.marks.forEach((m, i) => { P[i].setAttribute('d', m.d); P[i].setAttribute('stroke', tint(m.el)); P[i].setAttribute('stroke-width', m.width); P[i].setAttribute('opacity', f(Math.max(0, m.life / m.full))); });
+    const C = life.actors.filter(a => a.cast && here(a)), F = fields(C.length); C.forEach((a, i) => { const e = F[i]; e.setAttribute('cx', f(a.x)); e.setAttribute('cy', f(a.y)); e.setAttribute('r', f(a.body.stats.reach)); for (const k of ['fill', 'stroke']) e.setAttribute(k, tint(a.cast)); e.setAttribute('fill-opacity', '.13'); e.setAttribute('stroke-opacity', '.6'); });
+    const near = life.air.seeds.filter(s => s.floor === floor), D = seeds(near.length); near.forEach((s, i) => { D[i].setAttribute('cx', f(s.x)); D[i].setAttribute('cy', f(s.y)); });
+    const drawn = life.air.marks.filter(m => m.floor === floor), P = lines(drawn.length); drawn.forEach((m, i) => { P[i].setAttribute('d', m.d); P[i].setAttribute('stroke', tint(m.el)); P[i].setAttribute('stroke-width', m.width); P[i].setAttribute('opacity', f(Math.max(0, m.life / m.full))); });
     const at = apart(); life.actors.forEach((a, i) => {
-      const { g, bar } = tokens[i], down = a.fellAt !== null, gone = down && a.room === null; g.setAttribute('visibility', gone ? 'hidden' : 'visible'); if (gone) return;
+      const { g, bar } = tokens[i], down = a.fellAt !== null, gone = down && a.room === null || !here(a); g.setAttribute('visibility', gone ? 'hidden' : 'visible'); if (gone) return;
       g.setAttribute('transform', `translate(${f(at[i].x)} ${f(at[i].y)}) scale(${sizeOf(a.def)})`); g.setAttribute('opacity', down ? 0.35 : 1);
       const part = Math.max(0, a.unit.life / a.unit.max); bar.setAttribute('stroke-dasharray', `${f(part * 100)} 100`); bar.setAttribute('stroke', part < 0.35 ? '#ff5a4a' : '#58c46a');
     });

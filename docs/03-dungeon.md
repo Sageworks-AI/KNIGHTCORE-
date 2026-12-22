@@ -6,7 +6,7 @@ Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), 
 
 A room that no corridor reaches is joined to the nearest room that can be reached. In seeds 1 to 1,000 that happens in 12 maps.
 
-**One room, one description** (`core/room.js`). `buildField` returns `rooms`, and each one is a plain record: id, sides, position, radius, height, turn, floor, look, and doors with the room each leads to. The map, the 3D room and the battle all read it. `wallsOf(room)` gives its walls, and `doorAt`, `stretches` and `inDoor` say where they are open. Every room is on floor 0 until phase 5. A corridor that runs through a nearer room on the same ray (`through`) has no door of its own and is not drawn.
+**One room, one description** (`core/room.js`). `buildField` returns `rooms`, and each one is a plain record: id, sides, position, radius, height, turn, floor, look, and doors with the room each leads to. The map, the 3D room and the battle all read it. `wallsOf(room)` gives its walls, and `doorAt`, `stretches` and `inDoor` say where they are open. `floor` counts from 0 at the top. A corridor that runs through a nearer room on the same ray (`through`) has no door of its own and is not drawn.
 
 **The passage is a long room** (`makePassage()`): a rectangle with a doorway at each end. A battle takes any room: `battle({ knights, monsters, seed, room })`, and without one it is fought in the passage. `demos/passage.html?dungeon=43&room=5` shows a fight in a room of a dungeon.
 
@@ -28,8 +28,19 @@ A room that no corridor reaches is joined to the nearest room that can be reache
 
 On the map a knight is a round token and a monster a square one (`view-svg/life.js`). A red ring marks a fight. Opening a room with somebody in it shows that same battle in 3D: `passage.follow(life.scenes[id])` draws it and does not move it on.
 
-**Five views:** whole dungeon, one room, from above, first person with walking, and who is inside.
+**Floors** (`core/layers.js`). `buildDungeon(seed)` stacks three maps. The top one is the map that seed always gave. Each floor turns about its middle at its own speed, 0.55 to 0.95 degrees a second, and neighbours turn against each other. The dungeon is the disc a turning floor needs, so nothing can swing out of it.
+- *Stairs.* Up to four pairs of rooms join each two floors, chosen as far from the middle as each other so that they pass over each other. A stair is open only while its two rooms overlap, about 10 to 20 seconds at a time. Rooms with a stair wander less, so that they keep meeting.
+- *Who lives how deep.* The Shallow Brood on the top floor, the Grave Pack in the middle, the Deep Brood and Ashmaw at the bottom (`depth` in `SETS`). A dungeon of floors holds more monsters, about one for every five rooms, up to 24. Knights set out from the top.
+- *Taking a stair.* After 70 seconds on a floor a knight looks for a stair that opens soon, and waits there. Monsters use an open stair like a door. Whoever is on it when it shuts still arrives.
+
+**The dial** (`dungeon.chaos`, 0 to 1). Floors change pace and may turn back for a while, rooms wander faster and further, corridors stretch more, elements stray, and those who live there ignore their own rule now and then. It never touches the two rules. Rooms are still held inside, no corridor is cut, and two floors that have had no open stair for a minute turn steadily until they have one. The test runs 20 dungeons at full dial, and no two floors may wait 300 seconds. Ashmaw's room stays its own at any setting, and fights keep their own rules.
+
+**From outside** (`view-svg/floors.js`). A floor's map keeps still, as if you stood on it, and the rooms of other floors that its stairs lead to pass over it as dashed outlines. **All floors** shows the whole stack turning, with a line of light for every open stair.
+
+A link such as `dungeon.html?seed=43&room=5&time=240&chaos=50` lives the dungeon forward with the dial at that value all along. If you moved the dial on the way, the result differs.
+
+**Five views:** whole floor, one room, from above, first person with walking, and who is inside.
 
 Known gaps:
-- Floors and stairs are phase 5.
+- You cannot walk through a door or up a stair yourself until phase 6.
 - The fighting passage has its own six looks (`PASSAGE_LOOKS` in `core/looks.js`), beside the twelve presets. Both have the same shape, so any room can wear either.

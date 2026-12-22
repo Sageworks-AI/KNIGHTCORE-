@@ -49,6 +49,8 @@ export const fromWall = (w, x, z) => w.nx * x + w.nz * z + w.c;
 
 /** How far the nearest wall is from the middle. */
 export const innerRadius = room => room.long ? room.wide / 2 : room.radius * Math.cos(Math.PI / room.sides);
+/** How much floor there is, in square metres. */
+export const areaOf = room => room.long ? room.long * room.wide : innerRadius(room) ** 2 * room.sides * Math.tan(Math.PI / room.sides);
 /** The floor as a rectangle that fits: metres along x and along z. */
 export const sizeOf = room => room.long ? { long:room.long, wide:room.wide } : { long:innerRadius(room) * 2, wide:innerRadius(room) * 2 };
 

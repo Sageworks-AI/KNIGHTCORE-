@@ -215,13 +215,14 @@ export const MONSTERS = [
               A('embers','Falling embers','rain',[0,10],{ el:0, power:15, drops:8, wind:0.7, time:1.6, says:'It spits at the ceiling. The ceiling answers.' }) ] }
 ];
 
+// depth: where in the dungeon a set of monsters lives, from 0 at the top floor to 1 at the bottom
 export const SETS = {
   ember:  { name:'Ember Watch', side:'knights',  says:'Fire, ice and wind.' },
   night:  { name:'Night Oath',  side:'knights',  says:'Earth, lightning and void.' },
-  shallow:{ name:'The Shallow Brood', side:'monsters', says:'Ranks D and C, from the upper layers.' },
-  deep:   { name:'The Deep Brood',    side:'monsters', says:'Ranks B to S, from below.' },
-  grave:  { name:'The Grave Pack',    side:'monsters', says:'Three of a kind. They only know how to attack.', pick:['leech', 'leech', 'leech'] },
-  boss:   { name:'Ashmaw',            side:'monsters', says:'The boss. Fire, and what fire leaves behind.', pick:['ashmaw'] }
+  shallow:{ name:'The Shallow Brood', side:'monsters', depth:0, says:'Ranks D and C, from the upper layers.' },
+  deep:   { name:'The Deep Brood',    side:'monsters', depth:1, says:'Ranks B to S, from below.' },
+  grave:  { name:'The Grave Pack',    side:'monsters', depth:0.5, says:'Three of a kind. They only know how to attack.', pick:['leech', 'leech', 'leech'] },
+  boss:   { name:'Ashmaw',            side:'monsters', depth:1, says:'The boss. Fire, and what fire leaves behind.', pick:['ashmaw'] }
 };
 export const byId = Object.fromEntries([...KNIGHTS, ...MONSTERS].map(d => [d.id, d]));
 export const activesOf = d => d.attacks || [...d.ether, ...d.element].filter(s => s.kind === 'active');

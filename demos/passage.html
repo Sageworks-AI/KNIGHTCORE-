@@ -83,8 +83,7 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
 <script type="module">
 import { battle } from '../core/battle.js';
 import { ELEMENTS as ELS, affinity } from '../core/elements.js';
-import { createDrift } from '../core/drift.js';
-import { buildField } from '../core/dungeon.js';
+import { buildDungeon, createLayers } from '../core/layers.js';
 import { GROUNDS, LIGHTS, PASSAGE_LOOKS, WALLS } from '../core/looks.js';
 import { BASICS, CHAINS, CORES, FEEL, GUARDS, KNIGHTS, MONSTERS, ON_HIT, SETS, STYLE, ZONES, activesOf, basicOf, byId, statsOf, strikeOf, zoneOf } from '../core/roster.js';
 import { GLOW } from '../view-3d/figures.js';
@@ -97,13 +96,13 @@ const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', loo
 
 // ── where they fight: the passage, or ?dungeon=43&room=5, a room of that dungeon, with its look if one is given ──
 const asked = new URLSearchParams(location.search), num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
-const field = asked.has('room') && buildField(num('dungeon') || 43), time = Math.min(3600, num('time'));
-if (field) createDrift(field).step(time);                              // its doors as they were when the fight began
+const field = asked.has('room') && buildDungeon(num('dungeon') || 43), time = Math.min(3600, num('time'));
+if (field) { field.chaos = Math.min(100, num('chaos')) / 100; createLayers(field).step(time); }                              // its doors as they were when the fight began
 const place = field ? field.rooms[num('room')] : undefined;
 if (place) {
   const { light, bright, walls, ground } = Object.fromEntries(asked), L = place.look, has = (o, k) => Object.hasOwn(o, k);
   place.look = { light:has(LIGHTS, light) || /^#[0-9a-f]{6}$/i.test(light) ? light : L.light, bright:+bright >= 0.3 && +bright <= 2 ? +bright : L.bright, walls:has(WALLS, walls) ? walls : L.walls, ground:has(GROUNDS, ground) ? ground : L.ground };
-  state.look = 'own'; $('to-duel').textContent = place.name; $('stage').setAttribute('aria-label', '3D dungeon room'); $('to-map').hidden = false; $('to-map').href = `dungeon.html?seed=${num('dungeon') || 43}&room=${place.id}&time=${time}`;
+  state.look = 'own'; $('to-duel').textContent = place.name; $('stage').setAttribute('aria-label', '3D dungeon room'); $('to-map').hidden = false; $('to-map').href = `dungeon.html?seed=${num('dungeon') || 43}&room=${place.id}&time=${time}&chaos=${num('chaos')}`;
 }
 
 let presses = [], wanted = null;                                      // the last skills pressed, and the one to perform next
