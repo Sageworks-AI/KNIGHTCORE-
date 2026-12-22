@@ -1,0 +1,1494 @@
+{
+ "bodies": {
+  "thorin": {
+   "tall": 2.14
+  },
+  "ragnar": {
+   "tall": 2.2
+  },
+  "sigrid": {
+   "tall": 1.94
+  },
+  "freya": {
+   "tall": 1.86
+  },
+  "kara": {
+   "tall": 1.72
+  },
+  "eira": {
+   "tall": 1.64
+  },
+  "loom": {
+   "tall": 2.15,
+   "vary": [
+    0.55,
+    1.9
+   ],
+   "foot": 1.15,
+   "arm": 0.95,
+   "far": 6,
+   "limbs": [
+    {
+     "id": "leg1R",
+     "at": 32,
+     "kind": "leg"
+    },
+    {
+     "id": "leg1L",
+     "at": -32,
+     "kind": "leg"
+    },
+    {
+     "id": "leg2R",
+     "at": 67,
+     "kind": "leg"
+    },
+    {
+     "id": "leg2L",
+     "at": -67,
+     "kind": "leg"
+    },
+    {
+     "id": "leg3R",
+     "at": 103,
+     "kind": "leg"
+    },
+    {
+     "id": "leg3L",
+     "at": -103,
+     "kind": "leg"
+    },
+    {
+     "id": "leg4R",
+     "at": 138,
+     "kind": "leg"
+    },
+    {
+     "id": "leg4L",
+     "at": -138,
+     "kind": "leg"
+    }
+   ]
+  },
+  "cairn": {
+   "tall": 2.25,
+   "vary": [
+    0.85,
+    1.6
+   ],
+   "foot": 1.05,
+   "arm": 1.25,
+   "far": 0,
+   "limbs": [
+    {
+     "id": "foreR",
+     "at": 36,
+     "kind": "stump"
+    },
+    {
+     "id": "foreL",
+     "at": -36,
+     "kind": "stump"
+    },
+    {
+     "id": "hindR",
+     "at": 144,
+     "kind": "stump"
+    },
+    {
+     "id": "hindL",
+     "at": -144,
+     "kind": "stump"
+    },
+    {
+     "id": "head",
+     "at": 0,
+     "kind": "jaw"
+    }
+   ]
+  },
+  "squall": {
+   "tall": 1.3,
+   "vary": [
+    0.7,
+    1.4
+   ],
+   "foot": 0.7,
+   "arm": 1.6,
+   "far": 7,
+   "limbs": [
+    {
+     "id": "wingR",
+     "at": 62,
+     "kind": "wing"
+    },
+    {
+     "id": "wingL",
+     "at": -62,
+     "kind": "wing"
+    },
+    {
+     "id": "tail",
+     "at": 180,
+     "kind": "tail"
+    },
+    {
+     "id": "beak",
+     "at": 0,
+     "kind": "jaw"
+    }
+   ]
+  },
+  "silt": {
+   "tall": 1.3,
+   "vary": [
+    0.75,
+    1.5
+   ],
+   "foot": 0.9,
+   "arm": 1.45,
+   "far": 6,
+   "limbs": [
+    {
+     "id": "jaw",
+     "at": 0,
+     "kind": "jaw"
+    },
+    {
+     "id": "foreR",
+     "at": 58,
+     "kind": "claw"
+    },
+    {
+     "id": "foreL",
+     "at": -58,
+     "kind": "claw"
+    },
+    {
+     "id": "hindR",
+     "at": 122,
+     "kind": "leg"
+    },
+    {
+     "id": "hindL",
+     "at": -122,
+     "kind": "leg"
+    },
+    {
+     "id": "tail",
+     "at": 180,
+     "kind": "tail"
+    }
+   ]
+  },
+  "coil": {
+   "tall": 2.3,
+   "vary": [
+    0.8,
+    1.6
+   ],
+   "foot": 0.9,
+   "arm": 1.9,
+   "far": 7,
+   "limbs": [
+    {
+     "id": "jaw",
+     "at": 0,
+     "kind": "jaw"
+    },
+    {
+     "id": "flankR",
+     "at": 75,
+     "kind": "tail"
+    },
+    {
+     "id": "flankL",
+     "at": -75,
+     "kind": "tail"
+    },
+    {
+     "id": "tail",
+     "at": 180,
+     "kind": "tail"
+    }
+   ]
+  },
+  "watcher": {
+   "tall": 1.5,
+   "vary": [
+    0.8,
+    1.5
+   ],
+   "foot": 0.8,
+   "arm": 1.8,
+   "far": 8,
+   "limbs": [
+    {
+     "id": "root1",
+     "at": 0,
+     "kind": "root"
+    },
+    {
+     "id": "root2",
+     "at": 51,
+     "kind": "root"
+    },
+    {
+     "id": "root3",
+     "at": 103,
+     "kind": "root"
+    },
+    {
+     "id": "root4",
+     "at": 154,
+     "kind": "root"
+    },
+    {
+     "id": "root5",
+     "at": -154,
+     "kind": "root"
+    },
+    {
+     "id": "root6",
+     "at": -103,
+     "kind": "root"
+    },
+    {
+     "id": "root7",
+     "at": -51,
+     "kind": "root"
+    }
+   ]
+  },
+  "leech": {
+   "tall": 1.9,
+   "vary": [
+    0.7,
+    1.5
+   ],
+   "foot": 0.85,
+   "arm": 1.65,
+   "far": 5,
+   "limbs": [
+    {
+     "id": "armR",
+     "at": 42,
+     "kind": "claw"
+    },
+    {
+     "id": "armL",
+     "at": -42,
+     "kind": "claw"
+    },
+    {
+     "id": "hindR",
+     "at": 140,
+     "kind": "leg"
+    },
+    {
+     "id": "hindL",
+     "at": -140,
+     "kind": "leg"
+    }
+   ]
+  },
+  "ashmaw": {
+   "tall": 3.7,
+   "vary": [
+    1.6,
+    1.6
+   ],
+   "foot": 1.6,
+   "arm": 3.1,
+   "far": 10,
+   "limbs": [
+    {
+     "id": "jaw",
+     "at": 0,
+     "kind": "jaw"
+    },
+    {
+     "id": "foreR",
+     "at": 40,
+     "kind": "claw"
+    },
+    {
+     "id": "foreL",
+     "at": -40,
+     "kind": "claw"
+    },
+    {
+     "id": "wingR",
+     "at": 88,
+     "kind": "wing"
+    },
+    {
+     "id": "wingL",
+     "at": -88,
+     "kind": "wing"
+    },
+    {
+     "id": "hindR",
+     "at": 143,
+     "kind": "leg"
+    },
+    {
+     "id": "hindL",
+     "at": -143,
+     "kind": "leg"
+    },
+    {
+     "id": "tail",
+     "at": 180,
+     "kind": "tail"
+    }
+   ]
+  }
+ },
+ "growth": {
+  "round": 0.7,
+  "reach": 0.7,
+  "life": 1.15,
+  "power": 0.45,
+  "speed": -0.2,
+  "strike": -0.3,
+  "dodge": -1,
+  "aura": 1
+ },
+ "sizes": [
+  [
+   "small",
+   0.8
+  ],
+  [
+   "common",
+   1.2
+  ],
+  [
+   "great",
+   1.6
+  ],
+  [
+   "giant",
+   99
+  ]
+ ],
+ "tempos": {
+  "swarm": {
+   "says": "Fast, and lands weak blows.",
+   "walk": 1.3,
+   "strike": 1.3,
+   "power": 0.66,
+   "rest": 0.6,
+   "rush": 1.2,
+   "gears": [
+    1,
+    1.3,
+    0.6
+   ]
+  },
+  "hunter": {
+   "says": "Fast, and lands strong ones.",
+   "walk": 1.35,
+   "strike": 1.1,
+   "power": 0.95,
+   "rest": 1.05,
+   "rush": 1.4,
+   "gears": [
+    0.7,
+    1.4,
+    0.4
+   ]
+  },
+  "lurker": {
+   "says": "Creeps, then is on you.",
+   "walk": 0.85,
+   "strike": 1.05,
+   "power": 0.9,
+   "rest": 0.95,
+   "rush": 1.8,
+   "gears": [
+    0.5,
+    1.2,
+    0.5
+   ]
+  },
+  "titan": {
+   "says": "Slow feet, slow blows, and each counts.",
+   "walk": 0.95,
+   "strike": 0.85,
+   "power": 1.15,
+   "rest": 1.15,
+   "rush": 1.1,
+   "gears": [
+    0.8,
+    1.2,
+    0.5
+   ]
+  },
+  "reaper": {
+   "says": "Patient. One of its blows ends a life.",
+   "walk": 0.9,
+   "strike": 0.95,
+   "power": 0.85,
+   "rest": 1.1,
+   "rush": 1,
+   "gears": [
+    0.8,
+    1,
+    0.4
+   ]
+  },
+  "sovereign": {
+   "says": "As fast as it wants to be.",
+   "walk": 1.15,
+   "strike": 1,
+   "power": 0.95,
+   "rest": 0.95,
+   "rush": 1.3,
+   "gears": [
+    0.7,
+    1.35,
+    0.35
+   ]
+  }
+ },
+ "ranks": {
+  "D": 1,
+  "C": 1.04,
+  "B": 1.08,
+  "A": 1.12,
+  "S": 1.16,
+  "Boss": 1.1
+ },
+ "strides": {
+  "heavy": {
+   "sprint": 1.3,
+   "circle": 0.8,
+   "falter": 0.92
+  },
+  "middle": {
+   "sprint": 1.25,
+   "circle": 1,
+   "falter": 0.88
+  },
+  "light": {
+   "sprint": 1.15,
+   "circle": 1.2,
+   "falter": 0.85
+  }
+ },
+ "moves": {
+  "rake": {
+   "name": "Rake",
+   "band": "close",
+   "with": [
+    "claw",
+    "leg"
+   ],
+   "roll": 28,
+   "power": 10,
+   "wind": 0.36,
+   "time": 0.9,
+   "force": 1,
+   "mark": "claw"
+  },
+  "hook": {
+   "name": "Rising hook",
+   "band": "close",
+   "with": [
+    "claw",
+    "leg",
+    "tail"
+   ],
+   "roll": -52,
+   "power": 11,
+   "wind": 0.42,
+   "time": 1,
+   "force": 1,
+   "mark": "claw"
+  },
+  "bite": {
+   "name": "Bite",
+   "band": "close",
+   "with": [
+    "jaw"
+   ],
+   "roll": 80,
+   "power": 13,
+   "wind": 0.4,
+   "time": 1,
+   "force": 1
+  },
+  "stomp": {
+   "name": "Stomp",
+   "band": "close",
+   "with": [
+    "stump",
+    "leg",
+    "claw"
+   ],
+   "roll": 86,
+   "power": 13,
+   "wind": 0.52,
+   "time": 1.2,
+   "force": 3,
+   "mark": "dent"
+  },
+  "sweep": {
+   "name": "Leg sweep",
+   "band": "close",
+   "with": [
+    "leg",
+    "stump",
+    "root"
+   ],
+   "roll": 6,
+   "power": 9,
+   "wind": 0.46,
+   "time": 1.1,
+   "force": 1,
+   "side": true,
+   "low": true,
+   "mark": "gouge"
+  },
+  "lash": {
+   "name": "Back lash",
+   "band": "close",
+   "with": [
+    "tail",
+    "root"
+   ],
+   "roll": 14,
+   "power": 11,
+   "wind": 0.42,
+   "time": 1.05,
+   "force": 2,
+   "mark": "gouge"
+  },
+  "buffet": {
+   "name": "Wing cut",
+   "band": "close",
+   "with": [
+    "wing"
+   ],
+   "roll": 20,
+   "power": 9,
+   "wind": 0.34,
+   "time": 0.85,
+   "force": 1,
+   "mark": "claw"
+  },
+  "spear": {
+   "name": "Leg spear",
+   "band": "mid",
+   "with": [
+    "leg",
+    "root",
+    "claw"
+   ],
+   "roll": 0,
+   "power": 11,
+   "wind": 0.46,
+   "time": 1.1,
+   "force": 1,
+   "mark": "dent"
+  },
+  "pounce": {
+   "name": "Pounce",
+   "band": "mid",
+   "with": [
+    "claw",
+    "jaw",
+    "stump"
+   ],
+   "roll": 60,
+   "power": 12,
+   "wind": 0.55,
+   "time": 1.25,
+   "force": 2,
+   "dash": 2.4,
+   "mark": "gouge"
+  },
+  "dart": {
+   "name": "Dart",
+   "band": "mid",
+   "with": [
+    "wing",
+    "jaw",
+    "tail"
+   ],
+   "roll": 24,
+   "power": 10,
+   "wind": 0.4,
+   "time": 1,
+   "force": 1,
+   "dash": 1.8
+  },
+  "spit": {
+   "name": "Spit",
+   "band": "far",
+   "with": [
+    "jaw",
+    "root",
+    "leg",
+    "wing",
+    "claw"
+   ],
+   "roll": 0,
+   "power": 8,
+   "wind": 0.5,
+   "time": 1.15,
+   "force": 0
+  },
+  "shed": {
+   "name": "Shed",
+   "band": "far",
+   "shape": "rain",
+   "drops": 2,
+   "roll": 0,
+   "power": 8,
+   "wind": 0.5,
+   "time": 1.2,
+   "force": 1
+  }
+ },
+ "beasts": {
+  "loom": {
+   "tempo": "lurker",
+   "cull": 0.6,
+   "basics": [
+    "rake",
+    "sweep",
+    "spear",
+    "spit"
+   ],
+   "frenzy": [
+    "spear",
+    "spear",
+    "sweep",
+    "rake",
+    "sweep"
+   ],
+   "skills": [
+    {
+     "id": "trip",
+     "name": "Trip line",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      5
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.45,
+     "time": 1.5,
+     "force": 2,
+     "el": 1,
+     "power": 14,
+     "says": "A root pulled tight at ankle height."
+    },
+    {
+     "id": "needles",
+     "name": "Needle fall",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      6
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.7,
+     "time": 1.5,
+     "force": 2,
+     "el": 0,
+     "power": 12,
+     "drops": 5,
+     "says": "It cuts loose what it hung from the ceiling."
+    }
+   ],
+   "end": {
+    "id": "end",
+    "name": "Last knot",
+    "kind": "active",
+    "shape": "line",
+    "range": [
+     0,
+     4
+    ],
+    "cost": 0,
+    "cool": 60,
+    "first": 16,
+    "move": "cleave",
+    "wind": 2.6,
+    "time": 3.6,
+    "power": 0,
+    "force": 3,
+    "execute": true,
+    "from": 1.5,
+    "el": 0,
+    "says": "Eight threads, one neck. Only the great ones can."
+   }
+  },
+  "cairn": {
+   "tempo": "titan",
+   "cull": 0.2,
+   "basics": [
+    "stomp",
+    "bite",
+    "pounce"
+   ],
+   "frenzy": [
+    "stomp",
+    "stomp",
+    "pounce",
+    "stomp",
+    "cavein"
+   ],
+   "skills": [
+    {
+     "id": "roll",
+     "name": "Rolling slab",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      5.5
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.8,
+     "time": 1.8,
+     "force": 2,
+     "el": 0,
+     "power": 20,
+     "dash": 4,
+     "says": "It tucks in its head and comes."
+    },
+    {
+     "id": "slag",
+     "name": "Slag spit",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      6
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.6,
+     "time": 1.5,
+     "force": 2,
+     "el": 1,
+     "power": 17,
+     "says": "What the kiln could not keep down."
+    }
+   ],
+   "end": {
+    "id": "end",
+    "name": "Burial",
+    "kind": "active",
+    "shape": "ring",
+    "range": [
+     0,
+     3.8
+    ],
+    "cost": 0,
+    "cool": 55,
+    "first": 16,
+    "move": "cleave",
+    "wind": 2.6,
+    "time": 3.6,
+    "power": 0,
+    "force": 3,
+    "execute": true,
+    "el": 0,
+    "says": "It rises as high as it goes, and lies down."
+   }
+  },
+  "squall": {
+   "tempo": "swarm",
+   "cull": 0.7,
+   "basics": [
+    "buffet",
+    "dart",
+    "spit",
+    "shed"
+   ],
+   "frenzy": [
+    "dart",
+    "buffet",
+    "dart",
+    "shed",
+    "shed"
+   ],
+   "skills": [
+    {
+     "id": "dive",
+     "name": "Glass dive",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      6
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.5,
+     "time": 1.5,
+     "force": 2,
+     "el": 0,
+     "power": 14,
+     "dash": 3,
+     "says": "All of it, point first."
+    },
+    {
+     "id": "net",
+     "name": "Static net",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      7
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.7,
+     "time": 1.5,
+     "force": 2,
+     "el": 1,
+     "power": 11,
+     "drops": 6,
+     "says": "Sparks fall in a ring, and the ring closes."
+    }
+   ]
+  },
+  "silt": {
+   "tempo": "hunter",
+   "cull": 1,
+   "basics": [
+    "bite",
+    "rake",
+    "lash",
+    "pounce"
+   ],
+   "frenzy": [
+    "bite",
+    "rake",
+    "bite",
+    "lash",
+    "pounce"
+   ],
+   "skills": [
+    {
+     "id": "rip",
+     "name": "Riptide",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      3.2
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.6,
+     "time": 1.5,
+     "force": 2,
+     "el": 0,
+     "power": 18,
+     "says": "The floor runs, and takes your feet."
+    },
+    {
+     "id": "rime",
+     "name": "Frost breath",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      5.5
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.6,
+     "time": 1.5,
+     "force": 2,
+     "el": 1,
+     "power": 17,
+     "says": "The river breathing out in winter."
+    }
+   ]
+  },
+  "coil": {
+   "tempo": "hunter",
+   "cull": 0.9,
+   "basics": [
+    "bite",
+    "lash",
+    "hook",
+    "dart",
+    "spit"
+   ],
+   "frenzy": [
+    "lash",
+    "hook",
+    "bite",
+    "lash",
+    "storm"
+   ],
+   "skills": [
+    {
+     "id": "cinders",
+     "name": "Ring of cinders",
+     "kind": "active",
+     "shape": "ring",
+     "range": [
+      0,
+      3.4
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.7,
+     "time": 1.5,
+     "force": 2,
+     "el": 0,
+     "power": 19,
+     "says": "It bites its own tail, and turns."
+    },
+    {
+     "id": "updraft",
+     "name": "Updraft",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      6
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.6,
+     "time": 1.5,
+     "force": 2,
+     "el": 1,
+     "power": 16,
+     "says": "Hot air, thrown like a wall."
+    }
+   ]
+  },
+  "watcher": {
+   "tempo": "reaper",
+   "cull": 1,
+   "basics": [
+    "lash",
+    "spear",
+    "spit",
+    "shed"
+   ],
+   "frenzy": [
+    "shed",
+    "spit",
+    "shed",
+    "spit",
+    "lid"
+   ],
+   "skills": [
+    {
+     "id": "cross",
+     "name": "Cross gaze",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      6.5
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.7,
+     "time": 1.5,
+     "force": 2,
+     "el": 1,
+     "power": 15,
+     "says": "It looks from left to right, once."
+    },
+    {
+     "id": "bloom",
+     "name": "Dark bloom",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      8
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.8,
+     "time": 1.5,
+     "force": 2,
+     "el": 0,
+     "power": 13,
+     "drops": 6,
+     "says": "Where it looked, the dark opens."
+    }
+   ],
+   "end": {
+    "id": "end",
+    "name": "Last look",
+    "kind": "active",
+    "shape": "line",
+    "range": [
+     0,
+     9
+    ],
+    "cost": 0,
+    "cool": 60,
+    "first": 18,
+    "move": "cleave",
+    "wind": 2.6,
+    "time": 3.6,
+    "power": 0,
+    "force": 3,
+    "execute": true,
+    "el": 0,
+    "says": "The lids open all the way."
+   }
+  },
+  "leech": {
+   "tempo": "swarm",
+   "cull": 1,
+   "basics": [
+    "rake",
+    "hook",
+    "pounce",
+    "spit"
+   ],
+   "frenzy": [
+    "rake",
+    "hook",
+    "rake",
+    "hook",
+    "latch"
+   ],
+   "skills": [
+    {
+     "id": "bones",
+     "name": "Bone throw",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      6
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.6,
+     "time": 1.5,
+     "force": 2,
+     "el": 0,
+     "power": 14,
+     "says": "It has more than it needs."
+    },
+    {
+     "id": "burrow",
+     "name": "Hands below",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      5
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.6,
+     "time": 1.5,
+     "force": 2,
+     "el": 1,
+     "power": 12,
+     "drops": 4,
+     "says": "Something takes hold from under the floor."
+    }
+   ]
+  },
+  "ashmaw": {
+   "tempo": "sovereign",
+   "cull": 0.6,
+   "basics": [
+    "rake",
+    "stomp",
+    "bite",
+    "lash",
+    "buffet",
+    "pounce"
+   ],
+   "frenzy": [
+    "rake",
+    "rake",
+    "lash",
+    "stomp",
+    "bite",
+    "breath"
+   ],
+   "skills": [
+    {
+     "id": "gust",
+     "name": "Wing storm",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      6
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.8,
+     "time": 1.7,
+     "force": 2,
+     "el": 1,
+     "power": 15,
+     "says": "The wings it no longer flies with still move the air."
+    },
+    {
+     "id": "step",
+     "name": "Magma step",
+     "kind": "active",
+     "shape": "ring",
+     "range": [
+      0,
+      4.4
+     ],
+     "cost": 0,
+     "cool": 9,
+     "move": "cleave",
+     "wind": 0.75,
+     "time": 1.7,
+     "force": 2,
+     "el": 0,
+     "power": 17,
+     "says": "Where it puts its weight, the floor melts."
+    }
+   ],
+   "end": {
+    "id": "end",
+    "name": "Kingsfall",
+    "kind": "active",
+    "shape": "arc",
+    "range": [
+     0,
+     5.6
+    ],
+    "cost": 0,
+    "cool": 70,
+    "first": 24,
+    "move": "cleave",
+    "wind": 3,
+    "time": 4.2,
+    "power": 0,
+    "force": 3,
+    "execute": true,
+    "el": 1,
+    "says": "It stands up. There is nothing above it but ceiling."
+   }
+  }
+ },
+ "rhythm": {
+  "basics": 2,
+  "again": 0.2
+ },
+ "balance": {
+  "shallow": 1.35,
+  "deep": 1.25,
+  "grave": 1.28,
+  "boss": 1.66
+ },
+ "ends": {
+  "see": 1.1,
+  "dodge": {
+   "heavy": 0.72,
+   "middle": 0.82,
+   "light": 0.92
+  },
+  "busy": 0.6,
+  "break": 0.09,
+  "breakBoss": 0.045,
+  "spent": 2.6,
+  "miss": 1.4,
+  "fix": 0.4
+ },
+ "frenzy": {
+  "at": 0.3,
+  "atBoss": 0.13,
+  "leak": 0.09,
+  "crowd": 0.05,
+  "lasts": 4.2,
+  "lastsBoss": 6.5,
+  "walk": 1.4,
+  "strike": 1.35,
+  "rest": 0.12,
+  "power": 0.8,
+  "spent": 2,
+  "cool": 14
+ },
+ "cull": {
+  "weigh": {
+   "wounds": 0.55,
+   "frail": 0.15,
+   "caught": 0.2,
+   "alone": 0.1
+  },
+  "near": 4,
+  "margin": 0.28,
+  "hunters": 2,
+  "holds": 6,
+  "wait": 9,
+  "tell": 0.6,
+  "gather": 1.8,
+  "flank": 55
+ },
+ "auras": {
+  "loom": {
+   "form": "threads",
+   "says": "Hangs from above, and drips upwards.",
+   "wisps": 16,
+   "height": 1.9,
+   "width": 0.035,
+   "speed": 0.35,
+   "sway": 0.06,
+   "jagged": 0,
+   "from": "ring"
+  },
+  "cairn": {
+   "form": "heat",
+   "says": "Low, wide, and shaking the air above it.",
+   "wisps": 9,
+   "height": 0.8,
+   "width": 0.5,
+   "speed": 0.4,
+   "sway": 0.05,
+   "jagged": 0.05,
+   "from": "back"
+  },
+  "squall": {
+   "form": "arcs",
+   "says": "Never whole. Sparks from shard to shard.",
+   "wisps": 12,
+   "height": 0.6,
+   "width": 0.05,
+   "speed": 3.2,
+   "sway": 0.1,
+   "jagged": 0.9,
+   "from": "core"
+  },
+  "silt": {
+   "form": "undertow",
+   "says": "Runs along the floor, towards it.",
+   "wisps": 14,
+   "height": 0.35,
+   "width": 0.28,
+   "speed": 0.8,
+   "sway": 0.3,
+   "jagged": 0,
+   "from": "feet",
+   "in": true
+  },
+  "coil": {
+   "form": "chimney",
+   "says": "One column, always climbing.",
+   "wisps": 8,
+   "height": 2.8,
+   "width": 0.3,
+   "speed": 2.2,
+   "sway": 0.35,
+   "jagged": 0.1,
+   "from": "core"
+  },
+  "watcher": {
+   "form": "halo",
+   "says": "A ring that turns, and stops when it looks.",
+   "wisps": 18,
+   "height": 0.3,
+   "width": 0.08,
+   "speed": 0.5,
+   "sway": 0,
+   "jagged": 0,
+   "from": "ring"
+  },
+  "leech": {
+   "form": "dust",
+   "says": "Falls off it, and is breathed back in.",
+   "wisps": 20,
+   "height": 0.7,
+   "width": 0.12,
+   "speed": -0.6,
+   "sway": 0.25,
+   "jagged": 0.15,
+   "from": "back",
+   "in": true
+  },
+  "ashmaw": {
+   "form": "furnace",
+   "says": "The heat of a whole room, from one throat.",
+   "wisps": 26,
+   "height": 3.4,
+   "width": 0.45,
+   "speed": 1.5,
+   "sway": 0.3,
+   "jagged": 0.35,
+   "from": "back"
+  }
+ },
+ "auraStates": {
+  "calm": {
+   "level": 0.2,
+   "pulse": 0
+  },
+  "wind": {
+   "level": 0.7,
+   "pulse": 0
+  },
+  "load": {
+   "level": 0.9,
+   "pulse": 2
+  },
+  "frenzy": {
+   "level": 1.5,
+   "pulse": 5
+  },
+  "end": {
+   "level": 1.8,
+   "pulse": 1
+  },
+  "spent": {
+   "level": 0.05,
+   "pulse": 0
+  }
+ },
+ "marks": {
+  "claw": {
+   "name": "claw marks",
+   "life": 60
+  },
+  "dent": {
+   "name": "dent",
+   "life": 70
+  },
+  "gouge": {
+   "name": "gouge",
+   "life": 60
+  },
+  "steam": {
+   "name": "steam",
+   "life": 7
+  },
+  "live": {
+   "name": "live water",
+   "life": 12,
+   "hot": 4,
+   "dps": 6
+  },
+  "blaze": {
+   "name": "blaze",
+   "life": 40,
+   "hot": 4.5,
+   "dps": 7
+  },
+  "sheet": {
+   "name": "black ice",
+   "life": 26,
+   "hot": 8,
+   "slow": 0.5
+  },
+  "mud": {
+   "name": "mud",
+   "life": 30,
+   "hot": 6,
+   "slow": 0.4
+  }
+ },
+ "reactions": {
+  "fire+ice": "steam",
+  "fire+water": "steam",
+  "lightning+water": "live",
+  "fire+nature": "blaze",
+  "fire+wind": "blaze",
+  "ice+water": "sheet",
+  "earth+water": "mud"
+ },
+ "wear": {
+  "stages": [
+   1,
+   3,
+   6
+  ],
+  "names": [
+   "chipped",
+   "cracked",
+   "broken"
+  ],
+  "near": 1.2,
+  "cap": 110
+ },
+ "rooms": {
+  "eye": 1.65,
+  "back": 1.25,
+  "headroom": 1.55,
+  "rise": 2.4,
+  "settle": 0.35,
+  "door": 2.7,
+  "torch": 2.35,
+  "course": 2.4,
+  "most": 16
+ },
+ "structures": {
+  "3": {
+   "vault": "spire",
+   "crown": 0.45,
+   "ribs": 1,
+   "says": "Three walls that never quite meet."
+  },
+  "4": {
+   "vault": "beams",
+   "crown": 0.12,
+   "ribs": 2,
+   "says": "Beams from wall to wall, and dark above."
+  },
+  "5": {
+   "vault": "tent",
+   "crown": 0.28,
+   "ribs": 1,
+   "says": "Five slopes to one stone."
+  },
+  "6": {
+   "vault": "ribs",
+   "crown": 0.3,
+   "ribs": 2,
+   "says": "A rib from every corner."
+  },
+  "7": {
+   "vault": "broken",
+   "crown": 0.22,
+   "ribs": 1,
+   "says": "It was a dome once. One side has come down."
+  },
+  "8": {
+   "vault": "dome",
+   "crown": 0.35,
+   "ribs": 1,
+   "says": "Low walls, and a dome that makes up for them."
+  }
+ }
+}

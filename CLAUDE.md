@@ -11,7 +11,8 @@ A living dungeon engine: angle-made rooms, elements with code effects, and fight
 - Floors grow by pages (`core/growth.js`). Work done on every tick goes over `life.awake` and `life.up`, never over all rooms or all actors, or the dungeon slows down as it grows. `dungeon.floors[k]` is only the home page of a floor.
 - `core/walk.js` moves the visitor on foot. First person is drawn by `view-3d/passage.js`, and `view-3d/room.js` shows rooms from outside only.
 - A cut is `{ roll, from, to }` in degrees. Body, arc and hit slice all come from it. Never give one of them numbers of its own.
-- Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json`. Do not regenerate it to make it pass. If behaviour must change, say why in the pull request.
+- Sizes, reach, tempo, frenzy and room heights are numbers in `core/metrics.js`, and nowhere else. They only count in a fight given `metrics:METRICS`. A monster's arc, circle and hit all come from the `slice` of its attack (`core/measure.js`). `fight.height` is the height of the room.
+- Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json` and `data/golden-metrics.json`. Do not regenerate them to make them pass. If behaviour must change, say why in the pull request.
 - After changing combat numbers, run the match-up simulation (`node tools/simulate.js`) and put the win rates in the pull request.
 - `data/*.json` is a copy of `core`. After changing content run `node tools/export-data.js`. It never writes `golden.json`.
 - No bundler and no new runtime packages. Must work at 390 px, by keyboard, and with reduced motion.

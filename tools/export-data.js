@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { ELEMENTS, GATES, LEVELS, METRE, STATS, affinity } from '../core/elements.js';
 import { distortionLabel, distortionScale, intAngle } from '../core/geometry.js';
 import { GROUNDS, LIGHTS, PRESETS, WALLS } from '../core/looks.js';
+import { METRICS } from '../core/metrics.js';
 import { makePassage } from '../core/room.js';
 import { BASICS, CHAINS, CLASSES, CORES, FEEL, GUARDS, KNIGHTS, MARKS, MONSTERS, SETS, STYLE, ZONES, statsOf } from '../core/roster.js';
 
@@ -14,6 +15,7 @@ const each = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, 
 const plain = o => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v !== 'function'));
 
 export const tables = {
+  'metrics.json': METRICS,
   'elements.json': { levels:LEVELS, gates:GATES, stats:STATS, metre:METRE,
     elements:each(ELEMENTS, e => ({ name:e.name, color:e.color, glyph:e.glyph, code:{ name:e.code.name, every:e.code.every, says:e.code.says }, scale:plain(e.scale) })),
     affinity:each(ELEMENTS, (_, a) => each(ELEMENTS, (_, b) => affinity(a, b))) },

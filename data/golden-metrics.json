@@ -1,0 +1,264 @@
+{
+ "fights": [
+  {
+   "knights": "ember",
+   "monsters": "shallow",
+   "seed": 1,
+   "won": "knights",
+   "time": 40.983,
+   "events": {
+    "lock": 9,
+    "cast": 108,
+    "rush": 123,
+    "impact": 35,
+    "contact": 95,
+    "hit": 118,
+    "cut": 117,
+    "climb": 12,
+    "guard": 31,
+    "parry": 9,
+    "answer": 9,
+    "dodge": 17,
+    "ignite": 3,
+    "miss": 16,
+    "burnlife": 6,
+    "drop": 55,
+    "block": 3,
+    "freeze": 2,
+    "technique": 3,
+    "step": 9,
+    "heal": 1,
+    "stain": 1,
+    "techstop": 1,
+    "aggro": 2,
+    "crack": 3,
+    "techdone": 2,
+    "frenzy": 3,
+    "stray": 1,
+    "fall": 3,
+    "react": 7,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     96.314
+    ],
+    [
+     "sigrid",
+     196.633
+    ],
+    [
+     "kara",
+     107.25
+    ],
+    [
+     "loom",
+     0
+    ],
+    [
+     "cairn",
+     0
+    ],
+    [
+     "squall",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "deep",
+   "seed": 2,
+   "won": "knights",
+   "time": 51.183,
+   "events": {
+    "lock": 10,
+    "cast": 116,
+    "rush": 144,
+    "impact": 42,
+    "parry": 5,
+    "hit": 147,
+    "cut": 126,
+    "answer": 9,
+    "climb": 15,
+    "contact": 129,
+    "drop": 31,
+    "ignite": 5,
+    "guard": 50,
+    "block": 10,
+    "miss": 11,
+    "burnlife": 8,
+    "heal": 6,
+    "dodge": 4,
+    "freeze": 3,
+    "react": 11,
+    "end": 1,
+    "technique": 3,
+    "step": 8,
+    "techstop": 1,
+    "spent": 3,
+    "techdone": 2,
+    "frenzy": 3,
+    "crack": 3,
+    "aggro": 2,
+    "stain": 2,
+    "fall": 4,
+    "mark": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     79.658
+    ],
+    [
+     "sigrid",
+     0
+    ],
+    [
+     "kara",
+     76.004
+    ],
+    [
+     "silt",
+     0
+    ],
+    [
+     "coil",
+     0
+    ],
+    [
+     "watcher",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "grave",
+   "seed": 3,
+   "won": "monsters",
+   "time": 61.833,
+   "events": {
+    "lock": 12,
+    "rush": 109,
+    "shell": 54,
+    "cast": 220,
+    "shellbreak": 48,
+    "contact": 174,
+    "hit": 194,
+    "coreoff": 1,
+    "cut": 185,
+    "leap": 12,
+    "impact": 84,
+    "dodge": 21,
+    "guard": 56,
+    "miss": 19,
+    "stray": 4,
+    "answer": 20,
+    "drop": 24,
+    "stagger": 13,
+    "mark": 2,
+    "jump": 1,
+    "strike": 1,
+    "block": 3,
+    "parry": 7,
+    "burnlife": 3,
+    "technique": 3,
+    "step": 9,
+    "frenzy": 1,
+    "techdone": 3,
+    "crack": 2,
+    "spent": 1,
+    "aggro": 2,
+    "fall": 4,
+    "deathless": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     0
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     44.177
+    ],
+    [
+     "leech",
+     159.551
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "boss",
+   "seed": 4,
+   "won": "monsters",
+   "time": 67.933,
+   "events": {
+    "lock": 6,
+    "rush": 45,
+    "cast": 230,
+    "contact": 213,
+    "hit": 261,
+    "coreoff": 1,
+    "cut": 219,
+    "guard": 110,
+    "impact": 22,
+    "parry": 2,
+    "answer": 5,
+    "jump": 9,
+    "breath": 2,
+    "ignite": 10,
+    "throat": 2,
+    "frenzy": 1,
+    "burnlife": 5,
+    "miss": 6,
+    "spent": 2,
+    "technique": 4,
+    "step": 12,
+    "roar": 2,
+    "techdone": 4,
+    "crack": 1,
+    "drop": 24,
+    "dodge": 5,
+    "deathless": 1,
+    "fall": 3,
+    "end": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     0
+    ],
+    [
+     "ashmaw",
+     88.455
+    ]
+   ]
+  }
+ ]
+}
