@@ -291,6 +291,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   <h1>⟁ ANGLECORE</h1>
   <div class="sep"></div>
   <button class="hbtn active" id="btn-regen">⟳ GENERATE</button>
+  <button class="hbtn" id="btn-drift" aria-pressed="false">≈ DRIFT</button>
   <button class="hbtn" id="btn-debug">∠ ANGLES</button>
   <button class="hbtn" id="btn-vectors">→ VECTORS</button>
   <button class="hbtn" id="btn-distort">◈ DISTORTION</button>
@@ -361,10 +362,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
 
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
 <script type="module">
+import { createDrift } from '../core/drift.js';
 import { buildField } from '../core/dungeon.js';
 import { GROUNDS, LIGHTS, MIX, PRESETS, WALLS, lookFor } from '../core/looks.js';
 import { createRoomView } from '../view-3d/room.js';
-import { drawMap } from '../view-svg/map.js';
+import { drawMap, moveMap } from '../view-svg/map.js';
 import { roomSvg } from '../view-svg/room.js';
 
 const HINTS = {
@@ -376,6 +378,7 @@ const HINTS = {
 
 const $ = id => document.getElementById(id);
 const model = { seed:43, field:null, active:0, chaos:false };
+let drift, first = 0, from = 0;   // the movement, and the room and the second to open at
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
 const lines = { angles:false, vectors:false, distort:false };   // the helper lines on the map
 
@@ -412,7 +415,7 @@ function buildVariations() {
   };
 }
 function setSide(which) {
-  $('panel-exterior').classList.toggle('looks', which==='looks'); $('main').classList.toggle('map', which==='map');
+  $('panel-exterior').classList.toggle('looks', which==='looks'); $('main').classList.toggle('map', which==='map'); if (which==='map') moveMap($('exterior-svg'));
   document.querySelectorAll('#side-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side===which));
 }
 $('side-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSide(b.dataset.side); });
@@ -450,7 +453,7 @@ $('dock').addEventListener('click', e => {
   else if (key) changeLook({ [key]:d[key] });
   else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); paintMap(); }
   else if (b.id==='look-mix') { lookAll = null; dress(); updateActiveRoom(); }
-  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, light, bright, walls, ground }); }
+  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, time:Math.round(drift.time), light, bright, walls, ground }); }
   if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus();
 });
 $('custom-light').addEventListener('input', e => changeLook({ light:e.target.value }));
@@ -503,7 +506,7 @@ function buildRoomSelector() {
 // ── Main generate ──────────────────────────────────────────────
 function generate(seed) {
   $('seed-display').textContent = seed;
-  model.field = buildField(seed);
+  model.field = buildField(seed); drift = createDrift(model.field); drift.step(from); drift.events.length = 0; from = 0;
   model.active = Math.min(first, model.field.rooms.length-1); first = 0; if (lookAll) dress();
   paintMap();
   buildRoomSelector();
@@ -541,6 +544,19 @@ $('btn-chaos').onclick = function() {
   updateActiveRoom();
 };
 
+// ── Movement. Someone who asked for less motion starts with it off ──
+let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const paintDrift = () => { $('btn-drift').classList.toggle('active', moving); $('btn-drift').setAttribute('aria-pressed', moving); };
+$('btn-drift').onclick = () => { moving = !moving; paintDrift(); };
+function moveOn(dt) {
+  drift.step(dt);
+  const turned = drift.events.splice(0).map(e => e.room);
+  if ($('main').classList.contains('map')) moveMap($('exterior-svg'));
+  if (room.view!=='all') { if (turned.includes(model.active)) room.build(); } else if (turned.length) room.build(); else room.move();
+}
+let last = 0;
+requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.1, (now-last)/1000); last = now; if (moving && dt > 0) moveOn(dt); });
+
 // ── Tooltip ───────────────────────────────────────────────────
 const tipEl = $('tooltip');
 function showTip(e, html) { tipEl.innerHTML=html; tipEl.style.opacity='1'; moveTip(e); }
@@ -551,9 +567,9 @@ function hideTip()  { tipEl.style.opacity='0'; }
 // ── Start ──
 if (!room.start()) $('no-gl').style.display = 'grid';
 const asked = new URLSearchParams(location.search), num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
-let first = num('room');                                  // ?seed=43&room=5 opens on that room
+first = num('room'); from = Math.min(3600, num('time'));                                  // ?seed=43&room=5 opens on that room, &time=60 after a minute of drifting
 model.seed = num('seed') || model.seed;
-generate(model.seed);
+generate(model.seed); paintDrift();
 setView(asked.has('room') ? 'orbit' : 'all'); room.settle();
 </script>
 </body>

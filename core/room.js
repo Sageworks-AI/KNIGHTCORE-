@@ -90,6 +90,15 @@ export function placeDoors(room, ways) {
 
 export const doorTo = (room, id) => room.doors.find(d => d.to === id);
 
+/** The way from one room's door to another's, on the map: the four points of a curve that leaves both doors straight. */
+export function wayBetween(a, b) {
+  const end = (r, to) => { const d = doorTo(r, to), k = r.outer / r.radius, p = doorAt(r, d, k), w = wallsOf(r)[d.wall]; return { x:r.x + p.x, y:r.y + p.z, nx:-w.nx, ny:-w.nz }; };
+  const p = end(a, b.id), q = end(b, a.id), pull = Math.min(26, Math.hypot(q.x - p.x, q.y - p.y) * 0.36);
+  return [[p.x, p.y], [p.x + p.nx * pull, p.y + p.ny * pull], [q.x + q.nx * pull, q.y + q.ny * pull], [q.x, q.y]];
+}
+/** Where a curve is at t, from 0 to 1. */
+export const onWay = (c, t) => { const u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [0, 1].map(i => c.reduce((n, p, j) => n + p[i] * k[j], 0)); };
+
 /** The parts of a wall that no door takes: [[from, to]] in metres along it. */
 export function stretches(room, wall, index) {
   const out = []; let from = 0;
