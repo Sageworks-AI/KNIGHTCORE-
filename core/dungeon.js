@@ -10,6 +10,8 @@ import { makeRoom, placeDoors } from './room.js';
 
 /** One map unit in metres, when the whole dungeon is seen in 3D. */
 export const MAP_K = 0.16;
+/** The dungeon ends this far outside the page, in map units, so a room may stand at the page's edge. */
+export const RIM = 44;
 
 const ANCHOR_PALETTE = [
   { ray:'#5a3a9e', ring:'#8a60e0' },

@@ -16,8 +16,10 @@ A room that no corridor reaches is joined to the nearest room that can be reache
 
 **The drawn map** (`roomSvg(room)`). Each room is drawn from straight above out of the same blocks as the 3D room, so a new material appears on the map without more work. Walls lean outward, as they do when you look down into a room, and show their inner face. Stones are the same size in every room. Torches hang where the 3D room has them. The angle lines are helpers, and start switched off.
 
+**Movement** (`core/drift.js`). `createDrift(field).step(dt)` moves the room records, and both views follow. Each room wanders at its own speed, small ones faster, and is drawn gently back to where it began. Rooms shy away from each other, near neighbours sway together, and a corridor at its full stretch pulls both ends in. Two rules are never broken: nothing leaves the dungeon (it ends `RIM` outside the page), and every room can still be reached, because no corridor is ever cut and every door keeps leading back. When a door faces too far away from where it leads, that room's doors are hung afresh and a `doors` event says so, about once in six minutes for a whole dungeon. The same seed and time always give the same dungeon: `demos/dungeon.html?seed=43&time=300`. With reduced motion the drift starts switched off.
+
 **Four views:** whole dungeon, one room, from above, first person with walking.
 
 Known gaps:
-- Rooms are still. Drift, floors and stairs are phases 3 and 5.
+- Floors and stairs are phase 5.
 - The fighting passage has its own six looks (`PASSAGE_LOOKS` in `core/looks.js`), beside the twelve presets. Both have the same shape, so any room can wear either.

@@ -3,7 +3,7 @@
  *   const room = createRoomView({ stage, canvas, model, onPick });
  *   if (room.start()) room.build();
  *
- * model is the page's own, and is only read here: { field, active, chaos }. Shape, doors and look all come from the room record. After changing it, call build().
+ * model is the page's own, and is only read here: { field, active, chaos }. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
  * Views: 'all' the whole dungeon, 'orbit' one room, 'top' from above, 'fp' first person with walking.
  * onPick(id) runs when a room is tapped in the whole-dungeon view.
  */
@@ -12,7 +12,7 @@ import { MAP_K } from '../core/dungeon.js';
 import { D2R, TAU, isAcute, isObtuse } from '../core/geometry.js';
 import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
-import { clearSpot, cornersOf, doorAt, doorTo, keepIn, openFor, wallsOf } from '../core/room.js';
+import { clearSpot, cornersOf, keepIn, onWay, openFor, wallsOf, wayBetween } from '../core/room.js';
 import { blocks, doorway, glowTex, makeTextures, matter } from './blocks.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -148,9 +148,12 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   function lookFrom(o,x,y,z) { eyeM.lookAt(o.position, eyeT.set(x,y,z), o.up); o.quaternion.setFromRotationMatrix(eyeM); }
 
   // ── Whole dungeon: every room at its map position, joined by corridors ──
-  const mapPos = nd => {              // centred on the rooms, not on the page
-    const mid = k => { const v = model.field.rooms.map(n=>n[k]); return (Math.min(...v)+Math.max(...v))/2; };
-    return { x:(nd.x-mid('x'))*MAP_K, z:(nd.y-mid('y'))*MAP_K };
+  const SLAB = 0.5, middles = new WeakMap();
+  let far = null;                     // what moves in this view: { halls, places }
+  const mapPos = nd => {              // centred on where the rooms began, not on the page, and it stays there while they drift
+    const f = model.field; let m = middles.get(f);
+    if (!m) { const mid = k => { const v = f.rooms.map(n=>n[k]); return (Math.min(...v)+Math.max(...v))/2; }; middles.set(f, m = { x:mid('x'), y:mid('y') }); }
+    return { x:(nd.x-m.x)*MAP_K, z:(nd.y-m.y)*MAP_K };
   };
   function buildDungeonScene() {
     if (!threeRenderer) return;
@@ -158,25 +161,22 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     roomRoot = new THREE.Group(); threeScene.add(roomRoot);
     wallParts = []; lidParts = []; torches = [];
     const { rooms, corridors, seed } = model.field, rng = mkRng(seed*13+5);
-    const pos = rooms.map(mapPos);
     const sun = new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(30,60,20); roomRoot.add(sun);
     ambient.color.set('#ffffff'); ambient.groundColor.set('#555566'); ambient.intensity = 0.55;
 
-    // Corridors, from door to door
-    const grow = nd => nd.outer*MAP_K/nd.radius, mouth = (nd,to) => { const p = doorAt(nd,doorTo(nd,to),grow(nd)); return { x:pos[nd.id].x+p.x, z:pos[nd.id].z+p.z }; };
+    // Corridors, from door to door. Each has slabs to spare, for when it stretches
+    const grow = nd => nd.outer*MAP_K/nd.radius; far = { halls:[], places:[] };
     for (const c of corridors) {
       if (c.through) continue;
-      const a = mouth(rooms[c.from],c.to), b = mouth(rooms[c.to],c.from), D = Math.hypot(b.x-a.x,b.z-a.z) || 1, ux=(b.x-a.x)/D, uz=(b.z-a.z)/D;
-      if (D < 0.3) continue;
-      const parts = [], w = c.soft ? 0.5 : 0.9;
-      for (let t=0; t<D; t+=0.5) parts.push({ x:t+0.24, y:-0.12-rng()*0.05, z:0, w:0.45, h:0.12, d:w, tint:0.25 });
+      const a = rooms[c.from], b = rooms[c.to], most = Math.ceil((Math.hypot(b.x-a.x,b.y-a.y)*1.3+130)*MAP_K/SLAB), w = c.soft ? 0.5 : 0.9;
+      const parts = Array.from({length:most}, () => ({ x:0, y:-0.12-rng()*0.05, z:0, w:SLAB*0.9, h:0.12, d:w, tint:0.25 }));
       const hall = blocks(parts, { color:c.soft?0x2c2838:0x5a5468 }, new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}), rng);
-      hall.position.set(a.x,0,a.z); hall.rotation.y = Math.atan2(-uz,ux); roomRoot.add(hall);
+      roomRoot.add(hall); far.halls.push({ hall, parts, a, b });
     }
 
     rooms.forEach((nd,i) => {
-      const look = nd.look, wall = WALLS[look.walls], ground = GROUNDS[look.ground], k = grow(nd), R = nd.radius*k, P = pos[i];
-      const lampHex = lightHex(look.light), g = new THREE.Group(); g.position.set(P.x,0,P.z); roomRoot.add(g);
+      const look = nd.look, wall = WALLS[look.walls], ground = GROUNDS[look.ground], k = grow(nd), R = nd.radius*k;
+      const lampHex = lightHex(look.light), g = new THREE.Group(); roomRoot.add(g); const place = { nd, g, clip:[], sides:wallsOf(nd,k) }; far.places.push(place);
       const lampAt = k => new THREE.Color(lampHex || MIX[k%4]);
       const lit = (hex,k) => new THREE.Color(hex).lerp(new THREE.Color('#ffffff'),0.3).multiply(lampAt(k)).multiplyScalar(0.3+look.bright*0.65);
       const vs = cornersOf(nd,k), sides = wallsOf(nd,k);
@@ -184,7 +184,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
         ground.molten ? new THREE.MeshBasicMaterial({color:ground.back}) : new THREE.MeshStandardMaterial({color:lit(ground.flat||ground.bumpy?ground.color:ground.back,0),roughness:1}));
       base.rotation.x = Math.PI/2; g.add(base);
       if (!ground.flat) {
-        const clip = sides.map(s => new THREE.Plane(new THREE.Vector3(s.nx,0,s.nz), -(s.nx*(P.x+s.a.x)+s.nz*(P.z+s.a.z))));
+        const clip = place.clip = sides.map(s => new THREE.Plane(new THREE.Vector3(s.nx,0,s.nz), 0));
         const parts = ground.build(rng,R*2+0.3).map(p => ({ ...p, y:p.y+0.09, color:lit(p.color||ground.color,0) }));
         g.add(blocks(parts, ground, new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,clippingPlanes:clip}), rng));
       }
@@ -206,6 +206,23 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
         g.add(ring);
       }
     });
+    moveDungeon();
+  }
+  /** Put the rooms of the whole-dungeon view where they are now, and lay the corridors between them. */
+  const slab = new THREE.Object3D();
+  function moveDungeon() {
+    if (view!=='all' || !far) return;
+    for (const { nd, g, clip, sides } of far.places) { const P = mapPos(nd); g.position.set(P.x,0,P.z); clip.forEach((q,i) => { q.constant = sides[i].c - sides[i].nx*P.x - sides[i].nz*P.z; }); }
+    for (const { hall, parts, a, b } of far.halls) {
+      const way = wayBetween(a,b), steps = 24, pts = Array.from({length:steps+1}, (_,i) => { const [x,y] = onWay(way,i/steps); return mapPos({x,y}); });
+      let n = 0, owed = SLAB/2;                       // walk the curve and put down a slab at every step
+      for (let i=0; i<steps; i++) {
+        const p = pts[i], q = pts[i+1], D = Math.hypot(q.x-p.x,q.z-p.z), turn = Math.atan2(p.z-q.z,q.x-p.x);
+        for (; owed<D && n<parts.length; owed+=SLAB, n++) { const s = parts[n]; slab.position.set(p.x+(q.x-p.x)*owed/D, s.y, p.z+(q.z-p.z)*owed/D); slab.rotation.set(0,turn,0); slab.scale.set(s.w,s.h,s.d); slab.updateMatrix(); hall.setMatrixAt(n,slab.matrix); }
+        owed -= D;
+      }
+      hall.count = n; hall.instanceMatrix.needsUpdate = true;
+    }
   }
   function roomUnder(px,py) {        // which room was tapped in the whole-dungeon view
     const v = new THREE.Vector3(); let best=-1, bd=34;
@@ -397,7 +414,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   new ResizeObserver(fitStage).observe(stage);
 
   return {
-    build, setView, enterRoom, keys,
+    build, setView, move:moveDungeon, enterRoom, keys,
     /** Start three.js and the frame loop. False if this browser has no WebGL. */
     start() { try { initThree(); return true; } catch (err) { threeRenderer = null; console.error(err); return false; } },
     get view() { return view; },
