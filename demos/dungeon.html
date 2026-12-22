@@ -242,6 +242,7 @@ html, body {
 #panel-exterior.looks .panel-label, #panel-exterior.looks #exterior-svg, #panel-exterior.looks #distortion-bar { display: none; }
 #variations button { background: #0a0810; border: 1px solid #3a3058; color: var(--vellum); padding: 0; cursor: pointer; font: 0.95rem 'IM Fell English', serif; text-align: left; }
 #variations button:hover { border-color: var(--gold); } #variations canvas { width: 100%; display: block; background: #050408; } #variations span { display: block; padding: 5px 8px; }
+#variations button { position: relative; } #variations svg { position: absolute; right: 2px; bottom: 26px; width: 46%; aspect-ratio: 1; pointer-events: none; }
 #stage { position: relative; flex: 1 1 0; min-height: 0; touch-action: none; cursor: grab; outline: none; }
 #stage:active { cursor: grabbing; }
 #stage:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); }
@@ -278,6 +279,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   #variations { display: none; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 132px; overflow: auto hidden; }
   #side-tabs { padding: 6px 10px; } #stage.fp #stats-overlay { display: none; } #stage.fp #view-hint { max-width: 48%; } #footer { display: none; } #main { bottom: 0; }
   .row { grid-template-columns: 56px minmax(0,1fr); }
+  /* the map gets the room it needs, and the dock comes back with the variations */
+  #main.map { grid-template-rows: minmax(0,1fr) minmax(0,1.7fr); } #main.map #dock { display: none; }
 }
 @media (pointer: coarse) { .opts button, .opts label, .room-btn { min-height: 44px; } }
 </style>
@@ -288,8 +291,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   <h1>⟁ ANGLECORE</h1>
   <div class="sep"></div>
   <button class="hbtn active" id="btn-regen">⟳ GENERATE</button>
-  <button class="hbtn active" id="btn-debug">∠ ANGLES</button>
-  <button class="hbtn active" id="btn-vectors">→ VECTORS</button>
+  <button class="hbtn" id="btn-debug">∠ ANGLES</button>
+  <button class="hbtn" id="btn-vectors">→ VECTORS</button>
   <button class="hbtn" id="btn-distort">◈ DISTORTION</button>
   <button class="hbtn danger" id="btn-chaos">⚡ CHAOS MODE</button>
   <div id="seed-tag">SEED·<span id="seed-display">—</span></div>
@@ -362,6 +365,7 @@ import { buildField } from '../core/dungeon.js';
 import { GROUNDS, LIGHTS, MIX, PRESETS, WALLS, lookFor } from '../core/looks.js';
 import { createRoomView } from '../view-3d/room.js';
 import { drawMap } from '../view-svg/map.js';
+import { roomSvg } from '../view-svg/room.js';
 
 const HINTS = {
   orbit:'Drag to turn, scroll or pinch to zoom',
@@ -373,7 +377,7 @@ const HINTS = {
 const $ = id => document.getElementById(id);
 const model = { seed:43, field:null, active:0, chaos:false };
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
-const lines = { angles:true, vectors:true, distort:false };   // the helper lines on the map
+const lines = { angles:false, vectors:false, distort:false };   // the helper lines on the map
 
 const room = createRoomView({ stage:$('stage'), canvas:$('three-canvas'), model, onPick(i) { model.active = i; updateActiveRoom(); setView('orbit'); } });
 
@@ -386,6 +390,7 @@ function setView(v) {
 
 // ── The map ──
 function paintMap() {
+  $('distortion-bar').hidden = !lines.angles && !lines.distort;          // the colours it explains
   const { anchors, rooms, corridors } = model.field;
   drawMap($('exterior-svg'), model.field, { ...lines, active:model.active, onPick:id => { model.active = id; updateActiveRoom(); }, onMove:moveTip, onLeave:hideTip,
     onHover:(nd, e) => showTip(e, `<b>${nd.name}</b><br/>${nd.sides}-gon<br/>int: ${nd.interior.toFixed(1)}°<br/>ext: ${nd.exterior.toFixed(1)}°<br/>${nd.feels}`) });
@@ -398,7 +403,7 @@ function paintMap() {
 // ── Variations: ready-made looks, each drawn as a small picture ──
 function buildVariations() {
   const box = $('variations'), N = model.field.rooms;
-  box.innerHTML = PRESETS.map((p,i) => `<button data-p="${i}"><canvas width="320" height="220"></canvas><span>${p.name}</span></button>`).join('');
+  box.innerHTML = PRESETS.map((p,i) => `<button data-p="${i}"><canvas width="320" height="220"></canvas><svg viewBox="-34 -34 68 68" aria-hidden="true">${roomSvg({ ...N[(i*7)%N.length], outer:27 }, p.look)}</svg><span>${p.name}</span></button>`).join('');
   room.pictures(PRESETS.map((p,i) => ({ p, nd:N[(i*7)%N.length], canvas:box.children[i].firstChild })));
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -407,7 +412,7 @@ function buildVariations() {
   };
 }
 function setSide(which) {
-  $('panel-exterior').classList.toggle('looks', which==='looks');
+  $('panel-exterior').classList.toggle('looks', which==='looks'); $('main').classList.toggle('map', which==='map');
   document.querySelectorAll('#side-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side===which));
 }
 $('side-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSide(b.dataset.side); });
@@ -436,14 +441,14 @@ function paintDock() {
 function dress() { for (const r of model.field.rooms) r.look = { ...(lookAll || lookFor(model.seed, r.id)) }; }
 function changeLook(part) {
   activeRoom().look = { ...activeRoom().look, ...part };
-  paintDock(); room.build();
+  paintDock(); room.build(); paintMap();
 }
 $('dock').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const d = b.dataset, key = ['view','light','walls','ground'].find(k => d[k]);
   if (key==='view') setView(d.view);
   else if (key) changeLook({ [key]:d[key] });
-  else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); }
+  else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); paintMap(); }
   else if (b.id==='look-mix') { lookAll = null; dress(); updateActiveRoom(); }
   else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, light, bright, walls, ground }); }
   if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus();

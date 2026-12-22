@@ -12,8 +12,8 @@ import { MAP_K } from '../core/dungeon.js';
 import { D2R, TAU, isAcute, isObtuse } from '../core/geometry.js';
 import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
-import { clearSpot, cornersOf, doorAt, doorTo, keepIn, wallsOf } from '../core/room.js';
-import { blocks, doorway, glowTex, makeTextures, matter, openFor } from './blocks.js';
+import { clearSpot, cornersOf, doorAt, doorTo, keepIn, openFor, wallsOf } from '../core/room.js';
+import { blocks, doorway, glowTex, makeTextures, matter } from './blocks.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 

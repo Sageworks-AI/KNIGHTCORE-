@@ -1,9 +1,21 @@
 /* Draws a dungeon map from outside, into an <svg>. It reads the field and never changes it.
  *   drawMap(svg, buildField(43), { active:0, onPick:id => {} });
- * angles, vectors and distort switch the helper lines. Calling it again draws the whole map afresh.
+ * angles, vectors and distort switch the helper lines. Without them it is the finished picture. Calling it again draws the whole map afresh.
  */
 import { D2R, polyVerts } from '../core/geometry.js';
-import { cornersOf, doorAt, doorTo, stretches, wallsOf } from '../core/room.js';
+import { mkRng } from '../core/rng.js';
+import { cornersOf, doorAt, doorTo } from '../core/room.js';
+import { roomSvg } from './room.js';
+
+const EDGE = 44;                   // room around the page for rooms that stand at its edge
+
+// Pictures are kept until the room's look changes
+const kept = new WeakMap();
+function picture(room) {
+  const key = JSON.stringify([room.look, room.doors, room.outer]); let had = kept.get(room);
+  if (!had || had.key !== key) kept.set(room, had = { key, svg:roomSvg(room) });
+  return had.svg;
+}
 
 const FILTERS = `
   <filter id="fx-glow-a">
@@ -18,7 +30,7 @@ const FILTERS = `
     <feGaussianBlur stdDeviation="2"/>
   </filter>`;
 
-export function drawMap(svg, field, { angles = true, vectors = true, distort = false, active = -1, onPick, onHover, onMove, onLeave } = {}) {
+export function drawMap(svg, field, { angles = false, vectors = false, distort = false, active = -1, onPick, onHover, onMove, onLeave } = {}) {
   const { anchors, rooms, corridors, W, H } = field;
   if (!svg.querySelector('.map-root')) svg.innerHTML = `<defs>${FILTERS}</defs><g class="map-root"></g>`;
   const root = svg.querySelector('.map-root'), defs = svg.querySelector('defs');
@@ -38,17 +50,15 @@ export function drawMap(svg, field, { angles = true, vectors = true, distort = f
     t.textContent = str; return t;
   }
 
-  // Background
-  el('rect',{width:W,height:H,fill:'#06050a'});
+  // Bedrock: the dark, and the chisel marks in it
+  svg.setAttribute('viewBox',`${-EDGE} ${-EDGE} ${W+EDGE*2} ${H+EDGE*2}`);
+  el('rect',{x:-EDGE*9,y:-EDGE*9,width:W+EDGE*18,height:H+EDGE*18,fill:'#07060c'});
+  const rng = mkRng(field.seed*31+7), chips = ['','','']; for (let i=0;i<900;i++) { const x=rng()*(W+EDGE*8)-EDGE*4, y=rng()*(H+EDGE*8)-EDGE*4, a=rng()*6.3, r=1.5+rng()*5; chips[i%3] += `M${x.toFixed(1)} ${y.toFixed(1)}l${(Math.cos(a)*r).toFixed(1)} ${(Math.sin(a)*r).toFixed(1)}`; }
+  chips.forEach((d,i) => el('path',{d,stroke:['#15121f','#1a1626','#100e18'][i],'stroke-width':[1.6,0.9,2.6][i],'stroke-linecap':'round'}));
 
-  // Subtle dot grid
-  const gridG = el('g',{opacity:'0.07'});
-  for (let gx=20;gx<W;gx+=24) for (let gy=20;gy<H;gy+=24)
-    el('circle',{cx:gx,cy:gy,r:'0.7',fill:'#6a5a8a'},gridG);
-
-  // ── Rays (phase 2)
+  // ── Rays, one of the helper lines
   const rayG = el('g',{id:'rays',opacity:'0.35'});
-  for (const anch of anchors) {
+  if (angles || vectors) for (const anch of anchors) {
     for (const ray of anch.rays) {
       const ox=anch.cx, oy=anch.cy;
       let tMax=1200;
@@ -76,42 +86,31 @@ export function drawMap(svg, field, { angles = true, vectors = true, distort = f
 
   // ── Corridors, from door to door
   const at = (r, door) => { const p = doorAt(r, door, r.outer/r.radius); return { x:(r.x+p.x).toFixed(1), y:(r.y+p.z).toFixed(1) }; };
-  const edgeG = el('g',{id:'edges'});
-  for (const c of corridors) if (!c.through) {
-    const a = rooms[c.from], b = rooms[c.to], p = at(a, doorTo(a,b.id)), q = at(b, doorTo(b,a.id)), line = { x1:p.x, y1:p.y, x2:q.x, y2:q.y };
-    el('line',{...line,stroke:'#000','stroke-width':c.soft?'2':'4',opacity:'0.5'},edgeG);
-    el('line',{...line,stroke:c.soft?'#6a5a92':'#7a6aa8','stroke-width':c.soft?'0.8':'1.8','stroke-dasharray':c.soft?'4,5':'none',opacity:'0.8'},edgeG);
-  }
+  const edgeG = el('g',{id:'edges','stroke-linecap':'butt'});
+  const ways = corridors.filter(c => !c.through).map(c => { const a = rooms[c.from], b = rooms[c.to], p = at(a, doorTo(a,b.id)), q = at(b, doorTo(b,a.id)); return { c, x1:p.x, y1:p.y, x2:q.x, y2:q.y }; });
+  for (const [soft, layers] of [[true, [['#050408',4.4],['#1d1927',3.2],['#37314a',2.2,'2.6,0.7']]], [false, [['#050408',7],['#2a2536',5.4],['#6a6379',3.8,'3.4,0.8'],['#827a92',1.5,'3.4,0.8']]]])
+    for (const [stroke,width,dash] of layers) for (const { c, ...line } of ways) if (!!c.soft===soft) el('line',{...line,stroke,'stroke-width':width,'stroke-dasharray':dash||'none'},edgeG);
 
-  // ── Rooms: the same outline and the same doors as inside
+  // ── Rooms, as they look inside
   const nodeG = el('g',{id:'nodes'});
   for (const nd of rooms) {
-    const g = el('g',{class:'node',style:'cursor:pointer'},nodeG), col = nd.tint, r = nd.outer, k = r/nd.radius;
-    const outline = grow => cornersOf(nd,k*grow).map(v => `${(nd.x+v.x).toFixed(1)},${(nd.y+v.z).toFixed(1)}`).join(' ');
-
-    // Glow, and a wide place to tap
-    el('circle',{cx:nd.x.toFixed(1),cy:nd.y.toFixed(1),r:Math.max(14,r*1.5).toFixed(1),fill:col,opacity:'0.1',filter:'url(#fx-glow-b)'},g);
-    // Floor
-    el('polygon',{points:outline(1),fill:'#0b0912'},g);
-    el('polygon',{points:outline(1),fill:col,opacity:'0.3'},g);
-    // Walls, open where the doors are
-    wallsOf(nd).forEach((w,i) => { for (const [from,to] of stretches(nd,w,i)) {
-      const p = t => [nd.x+(w.a.x+w.ex*t)*k, nd.y+(w.a.z+w.ez*t)*k].map(v => v.toFixed(1)), [x1,y1] = p(from), [x2,y2] = p(to);
-      el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':'1.8','stroke-linecap':'round'},g);
-    } });
+    const g = el('g',{class:'node',style:'cursor:pointer'},nodeG), col = nd.tint, r = nd.outer;
+    const outline = grow => cornersOf(nd,r/nd.radius*grow).map(v => `${(nd.x+v.x).toFixed(1)},${(nd.y+v.z).toFixed(1)}`).join(' ');
+    el('circle',{cx:nd.x.toFixed(1),cy:nd.y.toFixed(1),r:Math.max(14,r).toFixed(1),fill:'transparent'},g);   // a wide place to tap
+    el('g',{transform:`translate(${nd.x.toFixed(1)} ${nd.y.toFixed(1)})`},g).innerHTML = picture(nd);
 
     // Debug: angle labels
     if (angles) {
       txt(g, nd.sides+'∠', {
         x:(nd.x).toFixed(1), y:(nd.y-r-4).toFixed(1),
         'text-anchor':'middle','font-family':'Share Tech Mono,monospace',
-        'font-size':'6.5', fill:col, opacity:'0.9',
+        'font-size':'8', fill:col, stroke:'#07060c', 'stroke-width':'2', 'paint-order':'stroke',
       });
     }
 
     // Active highlight
     if (nd.id === active) {
-      el('polygon',{points:outline(1.4),fill:'none',stroke:col,'stroke-width':'1.5',opacity:'0.9',filter:'url(#fx-glow-a)'},g);
+      el('polygon',{points:outline(1.2),fill:'none',stroke:'#f0c840','stroke-width':'1.4','stroke-linejoin':'round',filter:'url(#fx-glow-a)'},g);
     }
 
     if (onHover) g.addEventListener('mouseenter', e => onHover(nd, e));
@@ -122,7 +121,7 @@ export function drawMap(svg, field, { angles = true, vectors = true, distort = f
 
   // ── Anchors (ghost polygon origins)
   const anchG = el('g',{id:'anchors',opacity:'0.6'});
-  for (const anch of anchors) {
+  if (angles || vectors || distort) for (const anch of anchors) {
     const g = el('g',{},anchG);
     el('circle',{cx:anch.cx.toFixed(1),cy:anch.cy.toFixed(1),r:'14',
       fill:'none',stroke:anch.pal.ring,'stroke-width':'0.8',opacity:'0.5',filter:'url(#fx-glow-a)'},g);
