@@ -3,7 +3,7 @@
  *   const room = createRoomView({ stage, canvas, model, onPick });
  *   if (room.start()) room.build();
  *
- * model is the page's own, and is only read here: { field, active, chaos }. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
+ * model is the page's own, and is only read here: { field, active, chaos }, where active is the id of a room and chaos runs from 0 to 1. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
  * Views: 'all' the whole dungeon, 'orbit' one room, 'top' from above, 'fp' first person with walking.
  * onPick(id) runs when a room is tapped in the whole-dungeon view.
  */
@@ -14,6 +14,7 @@ import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, keepIn, onWay, openFor, wallsOf, wayBetween } from '../core/room.js';
 import { blocks, doorway, glowTex, makeTextures, matter } from './blocks.js';
+import { stairwell } from './stairs.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -30,7 +31,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   let view = 'orbit';
   const cam = { yaw:0.6, pitch:0.32, zoom:1, spin:!calm, topYaw:0, x:0, z:0, look:0, tilt:0, blend:1, from:null };
   const keys = new Set();
-  let asleep = false;
+  let asleep = false, well = null;      // the stair of the room on show
   function setView(v) {
     if (threeCamera) cam.from = { p:threeCamera.position.clone(), q:threeCamera.quaternion.clone(), f:threeCamera.fov };
     const swap = (v==='all') !== (view==='all');
@@ -67,6 +68,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       requestAnimationFrame(loop);
       const dt = Math.min(0.05, Math.max(0,((now||last)-last)/1000)); last = now||last;
       if (thumbQueue.length) drawThumb(thumbQueue.shift());
+      if (well?.draw()) threeRenderer.shadowMap.needsUpdate = true;
       if (!asleep) drawFrame(dt);
     })();
   }
@@ -160,8 +162,8 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     if (!threeRenderer) return;
     clearRoom();
     roomRoot = new THREE.Group(); threeScene.add(roomRoot);
-    wallParts = []; lidParts = []; torches = [];
-    const { rooms, corridors, seed } = model.field, rng = mkRng(seed*13+5);
+    wallParts = []; lidParts = []; torches = []; well = null;
+    const { rooms, corridors, seed, all = rooms } = model.field, rng = mkRng(seed*13+5);
     const sun = new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(30,60,20); roomRoot.add(sun);
     ambient.color.set('#ffffff'); ambient.groundColor.set('#555566'); ambient.intensity = 0.55;
 
@@ -169,7 +171,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     const grow = nd => nd.outer*MAP_K/nd.radius; far = { halls:[], places:[] };
     for (const c of corridors) {
       if (c.through) continue;
-      const a = rooms[c.from], b = rooms[c.to], most = Math.ceil((Math.hypot(b.x-a.x,b.y-a.y)*1.3+130)*MAP_K/SLAB), w = c.soft ? 0.5 : 0.9;
+      const a = all[c.from], b = all[c.to], most = Math.ceil((Math.hypot(b.x-a.x,b.y-a.y)*1.3+130)*MAP_K/SLAB), w = c.soft ? 0.5 : 0.9;
       const parts = Array.from({length:most}, () => ({ x:0, y:-0.12-rng()*0.05, z:0, w:SLAB*0.9, h:0.12, d:w, tint:0.25 }));
       const hall = blocks(parts, { color:c.soft?0x2c2838:0x5a5468 }, new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}), rng);
       roomRoot.add(hall); far.halls.push({ hall, parts, a, b });
@@ -202,7 +204,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       });
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:lampAt(2),transparent:true,opacity:0.4*look.bright,blending:THREE.AdditiveBlending,depthWrite:false}));
       halo.position.y = 1; halo.scale.setScalar(R*3.4); g.add(halo);
-      if (i===model.active) {
+      if (nd.id===model.active) {
         const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(vs.map(v=>new THREE.Vector3(v.x*1.15,0.05,v.z*1.15))), new THREE.LineBasicMaterial({color:0xf0c840}));
         g.add(ring);
       }
@@ -227,15 +229,15 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   }
   function roomUnder(px,py) {        // which room was tapped in the whole-dungeon view
     const v = new THREE.Vector3(); let best=-1, bd=34;
-    model.field.rooms.forEach((nd,i) => { const p = mapPos(nd); v.set(p.x,0.5,p.z).project(threeCamera);
-      const d = Math.hypot((v.x+1)/2*stage.clientWidth-px,(1-v.y)/2*stage.clientHeight-py); if (d<bd) { bd=d; best=i; } });
+    model.field.rooms.forEach(nd => { const p = mapPos(nd); v.set(p.x,0.5,p.z).project(threeCamera);
+      const d = Math.hypot((v.x+1)/2*stage.clientWidth-px,(1-v.y)/2*stage.clientHeight-py); if (d<bd) { bd=d; best=nd.id; } });
     return best;
   }
 
 
   // ── Small pictures of a look ──
   function drawThumb({ p, nd, canvas }) {    // borrow the renderer for one small picture, then put everything back
-    const keep = { roomRoot, wallParts, lidParts, torches, roomSize, view, cam:{...cam}, a:threeCamera.aspect, f:threeCamera.fov, r:threeRenderer.getPixelRatio(),
+    const keep = { roomRoot, well, wallParts, lidParts, torches, roomSize, view, cam:{...cam}, a:threeCamera.aspect, f:threeCamera.fov, r:threeRenderer.getPixelRatio(),
       pos:threeCamera.position.clone(), q:threeCamera.quaternion.clone(), ac:ambient.color.clone(), ag:ambient.groundColor.clone(), ai:ambient.intensity };
     if (roomRoot) threeScene.remove(roomRoot);
     roomRoot = null; view = 'orbit'; Object.assign(cam,{ yaw:0.55, pitch:0.42, zoom:0.82, spin:false, blend:1 });
@@ -245,7 +247,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     drawFrame(0);
     canvas.getContext('2d').drawImage(threeRenderer.domElement,0,0,320,220);
     clearRoom();
-    ({ roomRoot, wallParts, lidParts, torches, roomSize, view } = keep); Object.assign(cam,keep.cam);
+    ({ roomRoot, well, wallParts, lidParts, torches, roomSize, view } = keep); Object.assign(cam,keep.cam);
     if (roomRoot) threeScene.add(roomRoot);
     ambient.color.copy(keep.ac); ambient.groundColor.copy(keep.ag); ambient.intensity = keep.ai;
     threeCamera.position.copy(keep.pos); threeCamera.quaternion.copy(keep.q); threeCamera.fov = keep.f;
@@ -264,7 +266,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
 
 
   /** Build what the current view shows: one room, or the whole dungeon. */
-  function build() { if (view==='all') buildDungeonScene(); else buildRoomScene(model.field.rooms[model.active]); }
+  function build() { if (view==='all') buildDungeonScene(); else buildRoomScene((model.field.all || model.field.rooms)[model.active]); }
 
   function buildRoomScene(roomData, look = roomData.look) {
     if (!threeRenderer) return;
@@ -305,6 +307,8 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       add(blocks(groundSpec.build(rng,S), groundSpec, matter(groundSpec,{clippingPlanes:clip}), rng));
     }
 
+    well = roomData.stair ? stairwell(roomData) : null; if (well) add(well.root);
+
     // ── Walls and corner posts
     const glow = wallSpec.glow ? { emissive:lamp.clone(), emissiveIntensity:wallSpec.glow } : {};
     sides.forEach((s,i) => {
@@ -326,7 +330,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
 
     // ── Ceiling
     const lid = slab(0.1, wallH+0.1, new THREE.MeshStandardMaterial({color:wallSpec.back||0x0a0810,roughness:1}));
-    if (model.chaos) lid.position.y *= (1+(scale-1)*0.5);
+    if (model.chaos) lid.position.y *= (1+(scale-1)*0.5*model.chaos);
     lidParts.push(lid);
 
     // ── Floor rune, coloured by angle type
@@ -363,7 +367,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     // ── Chaos: an impossible inner volume larger than the room (acute rooms)
     if (isAcute(n) && model.chaos) {
       const g = new THREE.CylinderGeometry(floorR*1.4,floorR*1.4,0.05,n);
-      const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:col,wireframe:true,transparent:true,opacity:0.35})));
+      const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:col,wireframe:true,transparent:true,opacity:0.35*model.chaos})));
       m.rotation.y = Math.PI/n; m.position.y = wallH*0.5;
     }
     // ── Obtuse rooms: the folded ceiling, only seen from inside

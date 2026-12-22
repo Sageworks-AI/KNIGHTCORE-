@@ -104,16 +104,19 @@
   "shallow": {
    "name": "The Shallow Brood",
    "side": "monsters",
+   "depth": 0,
    "says": "Ranks D and C, from the upper layers."
   },
   "deep": {
    "name": "The Deep Brood",
    "side": "monsters",
+   "depth": 1,
    "says": "Ranks B to S, from below."
   },
   "grave": {
    "name": "The Grave Pack",
    "side": "monsters",
+   "depth": 0.5,
    "says": "Three of a kind. They only know how to attack.",
    "pick": [
     "leech",
@@ -124,6 +127,7 @@
   "boss": {
    "name": "Ashmaw",
    "side": "monsters",
+   "depth": 1,
    "says": "The boss. Fire, and what fire leaves behind.",
    "pick": [
     "ashmaw"

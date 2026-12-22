@@ -33,6 +33,7 @@ const FILTERS = `
 
 export function drawMap(svg, field, { angles = false, vectors = false, distort = false, active = -1, onPick, onHover, onMove, onLeave } = {}) {
   const { anchors, rooms, corridors, W, H } = field;
+  // a field may be one floor of several (core/layers.js): then its corridors name rooms by their place in field.all
   if (!svg.querySelector('.map-root')) svg.innerHTML = `<defs>${FILTERS}</defs><g class="map-root"></g>`;
   const root = svg.querySelector('.map-root'), defs = svg.querySelector('defs');
   root.innerHTML = '';
@@ -159,7 +160,7 @@ export function drawMap(svg, field, { angles = false, vectors = false, distort =
         fill:anch.distColor,opacity:'0.08',filter:'url(#fx-glow-b)'},g);
     }
   }
-  shown.set(svg, { rooms, ways, places }); moveMap(svg);
+  shown.set(svg, { rooms:field.all || rooms, ways, places }); moveMap(svg);
 }
 
 const shown = new WeakMap();

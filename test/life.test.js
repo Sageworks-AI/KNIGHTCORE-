@@ -5,6 +5,7 @@ import { battle } from '../core/battle.js';
 import { createDrift } from '../core/drift.js';
 import { buildField } from '../core/dungeon.js';
 import { createLife } from '../core/life.js';
+import { buildDungeon } from '../core/layers.js';
 import { innerRadius } from '../core/room.js';
 import { MONSTERS } from '../core/roster.js';
 import { token } from '../view-svg/life.js';
@@ -52,3 +53,16 @@ test('somebody can walk into a fight, and out of it', () => {
 });
 test('every monster has a way of roaming', () => { for (const d of MONSTERS) assert.match(d.roam, /^(drift|chase|orbit|keep)$/, d.id); });
 test('a token shows both elements of a monster', () => { const t = token(MONSTERS.find(d => d.id === 'silt')); assert.match(t, /#3c9ee0/); assert.match(t, /#c0c0d0/); });
+for (const [seed, chaos] of [[43, 0], [5, 0], [3, 1]]) test(`three floors, dungeon ${seed}, dial at ${chaos}: they take the stairs, and only open ones`, () => {
+  const d = buildDungeon(seed), life = createLife(d); d.chaos = chaos; let climbs = 0, won = 0; const floors = new Set(), was = life.actors.map(a => a.stairs);
+  assert.equal(d.rooms[life.lair].floor, 2, 'Ashmaw lives at the bottom'); assert.ok(life.actors.filter(a => a.def.set === 'deep').every(a => a.floor === 2)); assert.ok(life.actors.filter(a => a.side === 'knights').every(a => a.floor === 0));
+  for (let t = 0; t < 6000; t++) {
+    const open = d.stairs.map(s => s.open); life.step(0.1); won += life.events.splice(0).filter(e => e.type === 'won').length; for (const s of life.scenes) s.events.length = 0;
+    life.actors.forEach((a, i) => {
+      if (a.stairs && !was[i]) { climbs++; const s = d.rooms[a.from].stair; assert.equal(s.to, a.to); assert.ok(open[s.link] || d.stairs[s.link].open, 'the stair was open'); } was[i] = a.stairs;
+      if (a.room !== null) assert.equal(a.floor, d.rooms[a.room].floor); if (a.side === 'knights') floors.add(a.floor); assert.ok(Number.isFinite(a.x + a.y));
+      if (a.side === 'monsters' && a.def.roam !== 'keep') assert.notEqual(a.room, life.lair, 'the lair stays Ashmaw\'s, whatever the dial says');
+    });
+  }
+  assert.ok(won >= 5, `${won} fights`); assert.ok(climbs >= 4, `${climbs} climbs`); assert.equal(floors.size, 3, 'knights have been on every floor');
+});

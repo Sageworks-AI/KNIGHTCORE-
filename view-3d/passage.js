@@ -17,6 +17,7 @@ import { FEEL, statsOf } from '../core/roster.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
 import { ETHER, GLOW, make } from './figures.js';
 import { createMarks } from './marks.js';
+import { stairwell } from './stairs.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -55,7 +56,7 @@ const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
   let shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, duelText = '';
-  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], bits, bitList = [], fx = [], fight, figs = new Map(), live = true, follows = false, hung = null, dealt = new WeakMap(), clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
+  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], bits, bitList = [], fx = [], fight, figs = new Map(), live = true, follows = false, hung = null, well = null, dealt = new WeakMap(), clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
   // ── the passage ──
@@ -68,6 +69,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     const floorMat = F.molten ? new THREE.MeshBasicMaterial({ color:F.back }) : new THREE.MeshStandardMaterial({ color:F.bumpy || F.flat ? F.color : F.back, roughness:1 }), y = F.molten ? -0.02 : F.bumpy || F.flat ? 0 : -0.05;
     const base = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(cornersOf(room).map(v => new THREE.Vector2(v.x, v.z))), { depth:0.3, bevelEnabled:false }).rotateX(Math.PI / 2), floorMat); base.position.y = y; base.receiveShadow = true; hall.add(base);
     if (!F.flat) { const floor = blocks(F.build(rng, room.long || room.radius * 2 + 0.4).filter(p => sides.every(s => fromWall(s, p.x, p.z) > (room.long ? 0.05 : -0.4))), F, matter(F, room.long ? {} : { clippingPlanes:INSIDE }), rng); floor.castShadow = false; hall.add(floor); }
+    well = room.stair ? stairwell(room) : null; if (well) hall.add(well.root);
     const glow = W.glow ? { emissive:lamp.clone(), emissiveIntensity:W.glow } : {};
     sides.forEach((s, i) => {
       const doors = room.doors.filter(d => d.wall === i), g = new THREE.Group(); g.matrixAutoUpdate = false; hall.add(g);
@@ -310,6 +312,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   function catchUp() {
     const dt = clamp(fight.time - hung.time, 0, 0.1); hung.time = fight.time; clock += dt;
     if (hung.doors !== room.doors || hung.look !== room.look) { rebuild(); return dt; }
+    well?.draw();
     for (const u of [...figs.keys()]) if (!fight.units.includes(u)) drop(u);
     for (const u of fight.units) { if (!figs.has(u)) bring(u); const act = u.act; if (act && act.done && dealt.get(u) !== act && act.sk.shape !== 'self' && act.sk.shape !== 'ally') skillFx(u, act.sk); dealt.set(u, act && act.done ? act : null); }
     for (const e of fight.events.splice(0)) react(e);

@@ -260,8 +260,11 @@ html, body {
 #people .to-fight { padding: 0 12px; } #people [data-in=fight] small { color: #ff8a6a; } #people [data-in=fell] { opacity: .6; }
 #panel-exterior.looks #people { display: none; }
 #inside { position: absolute; inset: 0; z-index: 5; background: #050408; --life: #58c46a; --aura: #a98bff; --soft: #aba0c2; } #inside[hidden] { display: none; }
-#gl { position: absolute; inset: 0; width: 100%; height: 100%; } #stats-overlay { z-index: 6; } .inside #view-hint, .inside > .panel-label, .inside #stats-overlay div:not(:first-child) { display: none; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; } #stats-overlay { z-index: 6; } .inside #view-hint, .inside > .panel-label, .inside #stats-overlay div:not(:first-child):not(#stair-line) { display: none; }
 #later { position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; background: #06050ad0; font-size: 1rem; } #later[hidden] { display: none; }
+#floor-tabs { flex: none; padding: 0 14px 8px; } #panel-exterior.looks #floor-tabs { display: none; }
+#stack-svg { display: none; flex: 1 1 0; min-height: 0; width: 100%; } #panel-exterior.stack:not(.looks) #stack-svg { display: block; } #panel-exterior.stack #exterior-svg, #panel-exterior.stack #distortion-bar { display: none; }
+#chaos-dial { display: inline-flex; align-items: center; gap: 8px; } #chaos-dial input { width: 90px; accent-color: #e04030; } #chaos-dial output { min-width: 4ch; }
 #pad { position: absolute; right: 12px; bottom: 12px; display: none; grid-template-columns: repeat(3,44px); gap: 4px; z-index: 11; }
 #stage.fp #pad { display: grid; }
 #pad button { height: 44px; background: #0a0810cc; border: 1px solid #4a3f66; color: var(--vellum); font-size: 1rem; touch-action: none; user-select: none; cursor: pointer; }
@@ -303,7 +306,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   <button class="hbtn" id="btn-debug">∠ ANGLES</button>
   <button class="hbtn" id="btn-vectors">→ VECTORS</button>
   <button class="hbtn" id="btn-distort">◈ DISTORTION</button>
-  <button class="hbtn danger" id="btn-chaos">⚡ CHAOS MODE</button>
+  <label class="hbtn danger" id="chaos-dial">⚡ CHAOS <input type="range" id="chaos" min="0" max="100" step="5" value="0"> <output id="chaos-is">0%</output></label>
   <div id="seed-tag">SEED·<span id="seed-display">—</span></div>
 </div>
 
@@ -312,9 +315,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   <!-- LEFT: Exterior angle field SVG -->
   <div id="panel-exterior" class="looks">
     <div id="side-tabs" class="opts"><button data-side="looks" aria-pressed="true">Variations</button><button data-side="map" aria-pressed="false">SVG map</button></div>
+    <div id="floor-tabs" class="opts" role="group" aria-label="Floors"></div>
     <div id="variations"></div>
     <div class="panel-label">EXTERIOR·FIELD <span>↗ corridor vectors</span></div>
     <svg id="exterior-svg" viewBox="0 0 480 580" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+    <svg id="stack-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Every floor, one over the other"></svg>
     <div id="people" class="opts" role="group" aria-label="Who is where"></div>
     <div id="distortion-bar">
       <div class="title">INTERIOR·DISTORTION</div>
@@ -338,6 +343,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
       <div>EXT·∠ <span class="val" id="s-ext">—°</span></div>
       <div>SCALE <span class="val ember" id="s-scale">—×</span></div>
       <div>TYPE <span class="val" id="s-type">—</span></div>
+      <div id="stair-line">STAIR <span class="val gold" id="s-stair"></span></div>
     </div>
     <div id="view-hint">Drag to turn, scroll or pinch to zoom</div>
     <div id="no-gl">This browser could not start 3D graphics (WebGL), so the room can't be drawn.</div>
@@ -373,11 +379,12 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
 
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
 <script type="module">
-import { buildField } from '../core/dungeon.js';
+import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
 import { GROUNDS, LIGHTS, MIX, PRESETS, WALLS, lookFor } from '../core/looks.js';
 import { createPassage } from '../view-3d/passage.js';
 import { createRoomView } from '../view-3d/room.js';
+import { stackView, stairsView } from '../view-svg/floors.js';
 import { lifeView, token } from '../view-svg/life.js';
 import { drawMap, moveMap } from '../view-svg/map.js';
 import { roomSvg } from '../view-svg/room.js';
@@ -385,12 +392,13 @@ import { roomSvg } from '../view-svg/room.js';
 const HINTS = {
   orbit:'Drag to turn, scroll or pinch to zoom',
   top:  'From above. Drag to rotate, scroll or pinch to zoom',
-  all:  'The whole dungeon. Tap a room to go inside it',
+  all:  'The whole floor. Tap a room to go inside it',
   fp:   'First person. W A S D or the pad to walk, drag to look',
 };
 
 const $ = id => document.getElementById(id), asked = new URLSearchParams(location.search);
-const model = { seed:43, field:null, active:0, chaos:false };
+const model = { seed:43, field:null, active:0, chaos:0 };      // field is the floor on show, active the id of a room
+let dungeon, stacked = false, steps, stack;                               // every floor, whether they are all shown at once, and the two drawings of them
 let life, people, inside = false, first = 0, from = 0;   // who lives here, their tokens, whether we look in on them, and the room and the second to open at
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
 const lines = { angles:false, vectors:false, distort:false };   // the helper lines on the map
@@ -433,19 +441,35 @@ function paintMap() {
 // ── Who is where ──
 const who = id => life.scenes[id].units.filter(u => u.alive).map(u => '<br/>'+u.def.name).join('');
 function buildPeople() {
-  people = lifeView($('exterior-svg'), life);
+  drawFloor();
   $('people').innerHTML = `<button class="to-fight">Go to a fight</button>` + life.actors.map(a => `<button data-a="${a.id}"><svg viewBox="-10 -10 20 20" aria-hidden="true">${token(a.def)}</svg><span>${a.def.name}<small></small></span></button>`).join('');
   tellPeople();
 }
+/** The tokens and stairs of the floor on show. drawMap has drawn the rest. */
+function drawFloor() {
+  steps = stairsView($('exterior-svg'), dungeon, model.field.floor); people = lifeView($('exterior-svg'), life, model.field.floor);
+  stack = stackView($('stack-svg'), life, { active:model.active, onPick:k => showFloor(k) });
+  $('floor-tabs').innerHTML = `<button data-f="all" aria-pressed="${stacked}">All floors</button>` + dungeon.floors.map((f, k) => `<button data-f="${k}" aria-pressed="${!stacked && f===model.field}">Floor ${k+1}</button>`).join('');
+  $('panel-exterior').classList.toggle('stack', stacked);
+}
+function showFloor(k) {
+  stacked = k==='all'; if (!stacked && dungeon.floors[k]!==model.field) { model.field = dungeon.floors[k]; model.active = model.field.rooms[0].id; if (inside) setView('orbit'); buildRoomSelector(); updateActiveRoom(); tellPeople(); }
+  drawFloor(); $('floor-tabs').querySelector(`[data-f="${k}"]`).focus();
+}
+$('floor-tabs').addEventListener('click', e => { const f = e.target.closest('button')?.dataset.f; if (f) showFloor(f==='all' ? f : +f); });
+/** What the drawings on the left show now. */
+function moveDrawings() { if (stacked) stack.draw(); else { moveMap($('exterior-svg')); steps.draw(); people.draw(); } }
 function tellPeople() {
   const put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   life.actors.forEach((a, i) => {
-    const b = $('people').children[i+1], R = model.field.rooms, fell = a.fellAt!==null, fights = !fell && a.room!==null && life.fighting(a.room);
+    const b = $('people').children[i+1], R = dungeon.rooms, at = r => `${R[r].name}, floor ${R[r].floor+1}`, fell = a.fellAt!==null, fights = !fell && a.room!==null && life.fighting(a.room);
     b.dataset.in = fell ? 'fell' : fights ? 'fight' : '';
-    put(b.querySelector('small'), fell ? 'fallen' : a.room===null ? `on the way to ${R[a.to].name}` : `${fights ? 'fights' : 'is'} in ${R[a.room].name}`);
+    put(b.querySelector('small'), fell ? 'fallen' : a.stairs ? `on the stair to floor ${R[a.to].floor+1}` : a.room===null ? `on the way to ${at(a.to)}` : `${fights ? 'fights' : 'is'} in ${at(a.room)}`);
   });
   $('people').firstChild.disabled = !life.scenes.some((s, i) => life.fighting(i));
-  document.querySelectorAll('.room-btn').forEach((b, i) => { const r = model.field.rooms[i]; put(b, `${r.sides}∠ ${r.name}${life.fighting(i) ? ' ⚔' : ''}`); });
+  document.querySelectorAll('.room-btn').forEach((b, i) => { const r = model.field.rooms[i]; put(b, `${r.sides}∠ ${r.name}${r.stair ? r.stair.down ? ' ▼' : ' ▲' : ''}${life.fighting(r.id) ? ' ⚔' : ''}`); });
+  const s = activeRoom().stair, soon = s && dungeon.stairs[s.link].soon; $('stair-line').hidden = !s;
+  if (s) put($('s-stair'), `${s.down ? 'down' : 'up'} to floor ${dungeon.rooms[s.to].floor+1}, ${s.open ? 'open' : `opens in about ${Math.max(5, Math.round(soon/5)*5)} s`}`);
 }
 $('people').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -460,26 +484,26 @@ function buildVariations() {
   room.pictures(PRESETS.map((p,i) => ({ p, nd:N[(i*7)%N.length], canvas:box.children[i].firstChild })));
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
-    const i = +b.dataset.p; model.active = (i*7)%N.length; activeRoom().look = { ...PRESETS[i].look };
+    const i = +b.dataset.p; model.active = N[(i*7)%N.length].id; activeRoom().look = { ...PRESETS[i].look };
     updateActiveRoom(); if (inside || room.view==='all') setView('orbit');
   };
 }
 function setSide(which) {
-  $('panel-exterior').classList.toggle('looks', which==='looks'); $('main').classList.toggle('map', which==='map'); if (which==='map') { moveMap($('exterior-svg')); people.draw(); }
+  $('panel-exterior').classList.toggle('looks', which==='looks'); $('main').classList.toggle('map', which==='map'); if (which==='map') moveDrawings();
   document.querySelectorAll('#side-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side===which));
 }
 $('side-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSide(b.dataset.side); });
 
 
 // ── Dock: view, light, walls, ground ──
-const activeRoom = () => model.field.rooms[model.active];
+const activeRoom = () => dungeon.rooms[model.active];
 function paintDock() {
   if (!model.field || !activeRoom()) return;
   const look = activeRoom().look;
   const set = (id,html) => { const e = $(id), x = e.scrollLeft; e.innerHTML = html; e.scrollLeft = x; };
   const opts = (kind,o,on) => Object.entries(o).map(([k,v]) =>
     `<button data-${kind}="${k}" aria-pressed="${k===on}">${kind==='light'?`<i style="background:${v.color||'conic-gradient('+MIX.join()+')'}"></i>`:''}${v.label}</button>`).join('');
-  set('o-view', opts('view',{all:{label:'Whole dungeon'},orbit:{label:'One room'},top:{label:'From above'},fp:{label:'First person'},inside:{label:'Who is inside'}},inside ? 'inside' : room.view));
+  set('o-view', opts('view',{all:{label:'Whole floor'},orbit:{label:'One room'},top:{label:'From above'},fp:{label:'First person'},inside:{label:'Who is inside'}},inside ? 'inside' : room.view));
   const custom = !LIGHTS[look.light];
   document.querySelectorAll('#o-light button').forEach(b=>b.remove());
   $('o-light').insertAdjacentHTML('afterbegin', opts('light',LIGHTS,look.light));
@@ -491,7 +515,7 @@ function paintDock() {
   set('o-ground', opts('ground',GROUNDS,look.ground));
 }
 /** Every room back in the one look asked for, or in its own. */
-function dress() { for (const r of model.field.rooms) r.look = { ...(lookAll || lookFor(model.seed, r.id)) }; }
+function dress() { for (const f of dungeon.floors) f.rooms.forEach((r, i) => { r.look = { ...(lookAll || lookFor(f.seed, i)) }; }); }
 function changeLook(part) {
   activeRoom().look = { ...activeRoom().look, ...part };
   paintDock(); room.build(); paintMap();
@@ -503,7 +527,7 @@ $('dock').addEventListener('click', e => {
   else if (key) changeLook({ [key]:d[key] });
   else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); paintMap(); }
   else if (b.id==='look-mix') { lookAll = null; dress(); updateActiveRoom(); }
-  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, time:Math.round(life.time), light, bright, walls, ground }); }
+  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, light, bright, walls, ground }); }
   if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus();
 });
 $('custom-light').addEventListener('input', e => changeLook({ light:e.target.value }));
@@ -521,6 +545,7 @@ function updateActiveRoom() {
   if (!model.field) return;
   const nd = activeRoom();
   if (!nd) return;
+  if (dungeon.floors[nd.floor]!==model.field) { model.field = dungeon.floors[nd.floor]; buildRoomSelector(); }
 
   $('s-room').textContent  = nd.name;
   $('s-sides').textContent = nd.sides;
@@ -532,8 +557,9 @@ function updateActiveRoom() {
   if (inside) watch.follow(life.scenes[model.active]); else room.build();
   if (room.view==='fp') room.enterRoom();
   paintDock();
-  document.querySelectorAll('.room-btn').forEach((b,j)=>b.classList.toggle('active',j===model.active));
+  document.querySelectorAll('.room-btn').forEach((b,j)=>b.classList.toggle('active',model.field.rooms[j].id===model.active));
   paintMap(); // re-render to highlight active
+  if (people) { drawFloor(); tellPeople(); }
 }
 
 function buildRoomSelector() {
@@ -542,10 +568,10 @@ function buildRoomSelector() {
   if (!model.field) return;
   model.field.rooms.forEach((nd, i) => {
     const btn = document.createElement('button');
-    btn.className = 'room-btn' + (i===model.active?' active':'');
+    btn.className = 'room-btn' + (nd.id===model.active?' active':'');
     btn.textContent = nd.sides+'∠ '+nd.name;
     btn.onclick = () => {
-      open(i);
+      open(nd.id);
     };
     sel.appendChild(btn);
   });
@@ -554,8 +580,8 @@ function buildRoomSelector() {
 // ── Main generate ──────────────────────────────────────────────
 function generate(seed) {
   $('seed-display').textContent = seed;
-  model.field = buildField(seed); life = createLife(model.field); late = from; from = 0;
-  model.active = Math.min(first, model.field.rooms.length-1); first = 0; if (lookAll) dress();
+  dungeon = buildDungeon(seed); dungeon.chaos = model.chaos; people = null; life = createLife(dungeon); model.field = dungeon.floors[0]; late = from; from = 0;
+  model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
   paintMap();
   buildRoomSelector();
   updateActiveRoom();
@@ -587,11 +613,10 @@ $('btn-distort').onclick = function() {
   paintMap();
 };
 
-$('btn-chaos').onclick = function() {
-  model.chaos = !model.chaos;
-  this.classList.toggle('active', model.chaos);
-  updateActiveRoom();
-};
+// One dial for the whole dungeon. It takes effect at once, and the shape of the room follows when it is let go
+const dial = () => { model.chaos = $('chaos').value / 100; $('chaos-is').textContent = $('chaos').value + '%'; if (dungeon) dungeon.chaos = model.chaos; };
+$('chaos').addEventListener('input', dial);
+$('chaos').addEventListener('change', () => { if (!inside) room.build(); });
 
 // ── Movement. Someone who asked for less motion starts with it off ──
 let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -600,11 +625,11 @@ $('btn-drift').onclick = () => { moving = !moving; paintDrift(); };
 function moveOn(dt) {
   life.step(dt); for (const s of life.scenes) if (s!==watch.fight || !inside) s.events.length = 0;
   const turned = life.events.splice(0).filter(e => e.type==='doors').map(e => e.room);
-  if ($('main').classList.contains('map')) { moveMap($('exterior-svg')); people.draw(); }
+  if ($('main').classList.contains('map')) moveDrawings();
   if ((told += dt) > 0.5) { told = 0; tellPeople(); }
   stage.circles = life.fighting(model.active);
   if (inside) return;
-  if (room.view!=='all') { if (turned.includes(model.active)) room.build(); } else if (turned.length) room.build(); else room.move();
+  if (room.view!=='all') { if (turned.includes(model.active)) room.build(); } else if (turned.some(i => dungeon.rooms[i].floor===model.field.floor)) room.build(); else room.move();
 }
 /** A dungeon opened at a later second is lived through up to it first, a slice in every frame. */
 let told = 0, late = 0;
@@ -613,7 +638,7 @@ function catchUp() {
   $('later').hidden = late <= 0; $('later').textContent = `Living through the first ${Math.ceil(life.time / 60)} minutes`;
   if (late > 0) return;
   life.events.length = 0; for (const s of life.scenes) s.events.length = 0;
-  moveMap($('exterior-svg')); people.draw(); tellPeople(); updateActiveRoom(); if (room.view==='all') room.move(); if (asked.has('room') && life.scenes[model.active].units.length) setView('inside');
+  updateActiveRoom(); moveDrawings(); if (room.view==='all') room.move(); if (asked.has('room') && life.scenes[model.active].units.length) setView('inside');
 }
 let last = 0;
 requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.1, (now-last)/1000); last = now; if (late > 0) catchUp(); else if (moving && dt > 0) moveOn(dt); });
@@ -629,7 +654,7 @@ function hideTip()  { tipEl.style.opacity='0'; }
 if (!room.start()) $('no-gl').style.display = 'grid';
 const num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
 first = num('room'); from = Math.min(3600, num('time'));                                  // ?seed=43&room=5 opens on that room, &time=60 after a minute of drifting
-model.seed = num('seed') || model.seed;
+model.seed = num('seed') || model.seed; $('chaos').value = Math.min(100, num('chaos')); dial();
 generate(model.seed); paintDrift(); setSide('map');
 setView(asked.has('room') ? 'orbit' : 'all'); room.settle();
 </script>

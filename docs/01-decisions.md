@@ -58,6 +58,15 @@
 | Element effects on the road wound but never kill | Guess |
 | Knights may walk into Ashmaw's room | Guess |
 
+## Floors and the dial
+| | |
+|---|---|
+| Several floors, each with its own speed and direction. Stairs open only while two floors line up. One dial | From your prompt |
+| Three floors, how fast they turn, up to four stairs between two | Guess |
+| Shallow monsters on top, the Grave Pack in the middle, deep ones and Ashmaw below | Guess, from "upper layers" and "from below" in the sets |
+| More than one of each monster in a large dungeon, but one Ashmaw | Guess |
+| The dial does not touch Ashmaw's room or the rules of a fight | Guess |
+
 ## The room
 | | |
 |---|---|
