@@ -2,6 +2,7 @@
  *
  *   const passage = createPassage({ stage, canvas, lines, tags, caption, log, state, onStep, onTechnique });
  *   if (passage.start()) passage.show(fight);
+ *   passage.follow(scene);      // or look in on a room of a living dungeon (core/life.js): somebody else moves it on, and people come and go
  *
  * state is the page's own: { mode:'duel'|'solo', who, look, view, speed, paused, open, circles }. It is read here on every frame.
  * look names one of PASSAGE_LOOKS, or 'own' for the look the room itself has.
@@ -54,7 +55,7 @@ const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
   let shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, duelText = '';
-  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], bits, bitList = [], fx = [], fight, figs = new Map(), live = true, clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
+  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], bits, bitList = [], fx = [], fight, figs = new Map(), live = true, follows = false, hung = null, dealt = new WeakMap(), clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
   // ── the passage ──
@@ -109,7 +110,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
 
   // ── who is on stage ──
-  function clearFigures() { for (const f of figs.values()) { scene.remove(f.root); if (f.zone) dropGroup(f.zone.g); if (f.aura) { scene.remove(f.aura.m); f.aura.m.geometry.dispose(); f.aura.m.material.dispose(); } f.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); f.tag?.remove(); } figs.clear(); { const old = fx; fx = []; old.forEach(e => e.end()); fx = []; } for (const m of waves.values()) m.end(); waves.clear(); for (const m of rainFx.values()) m.end(); rainFx.clear(); marks?.clear(); if (fireLight) fireLight.intensity = 0; focus = null; duelText = ''; bitList = []; tags.innerHTML = ''; }
+  function drop(u) { const f = figs.get(u); scene.remove(f.root); if (f.zone) dropGroup(f.zone.g); if (f.aura) { scene.remove(f.aura.m); f.aura.m.geometry.dispose(); f.aura.m.material.dispose(); } f.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); f.tag?.remove(); figs.delete(u); }
+  function clearFigures() { for (const u of [...figs.keys()]) drop(u); { const old = fx; fx = []; old.forEach(e => e.end()); fx = []; } for (const m of waves.values()) m.end(); waves.clear(); for (const m of rainFx.values()) m.end(); rainFx.clear(); marks?.clear(); if (fireLight) fireLight.intensity = 0; focus = null; duelText = ''; bitList = []; tags.innerHTML = ''; }
   function bring(u) {
     const D = u.def, f = gl ? make(D) : { root:null, pose() {}, height:2 }; if (gl) scene.add(f.root);
     if (state.mode === 'duel') { const t = document.createElement('div'); t.className = 'tag'; t.textContent = D.name;
@@ -289,7 +291,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       case 'crack': shout(u, 'Core open', '#ffd0a0'); burst(u.x, y, u.z, '#ffffff', 22, 4, 0.08); tell(`${n}'s shell cracks and its core shows.`); break;
       case 'deathless': shout(u, 'Old bones'); tell(`${n} should have fallen, and did not.`); break;
       case 'fall': burst(u.x, y, u.z, u.def.cls ? ETHER : GLOW[u.def.els[1]], 26, 3.4, 0.09); tell(`${n} falls to ${e.by.def.name}.`); break;
-      case 'over': tell(e.won === 'knights' ? '<b>The knights hold the passage.</b>' : '<b>The monsters keep the passage.</b>'); break;
+      case 'over': { const here = room.long ? 'passage' : 'room'; tell(e.won === 'knights' ? `<b>The knights hold the ${here}.</b>` : `<b>The monsters keep the ${here}.</b>`); }; break;
     }
   }
 
@@ -304,6 +306,16 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     for (const e of fight.events.splice(0)) react(e);
     onStep(dt);
   }
+  /** What has happened in the room since the last look, when the battle is moved on by somebody else. Returns the seconds that passed. */
+  function catchUp() {
+    const dt = clamp(fight.time - hung.time, 0, 0.1); hung.time = fight.time; clock += dt;
+    if (hung.doors !== room.doors || hung.look !== room.look) { rebuild(); return dt; }
+    for (const u of [...figs.keys()]) if (!fight.units.includes(u)) drop(u);
+    for (const u of fight.units) { if (!figs.has(u)) bring(u); const act = u.act; if (act && act.done && dealt.get(u) !== act && act.sk.shape !== 'self' && act.sk.shape !== 'ally') skillFx(u, act.sk); dealt.set(u, act && act.done ? act : null); }
+    for (const e of fight.events.splice(0)) react(e);
+    return dt;
+  }
+  function rebuild() { clearFigures(); buildHall(); hung.doors = room.doors; hung.look = room.look; fight.units.forEach(bring); }
   /** Bodies move on every frame and are held still only on the frame of contact. */
   function draw(dt, real) {
     shake *= Math.exp(-real * 14);
@@ -339,7 +351,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       const midZ = state.view === 'duel' && L.length ? L.reduce((n, u) => n + u.z, 0) / L.length : 0; look.z = (look.z || 0) + (midZ - (look.z || 0)) * ease;
       look.x += (clamp(mid, -7, 7) - look.x) * ease; look.d += (want - look.d) * ease;
       look.up = (look.up || 0) + ((L.some(u => u.def.boss) ? 0.75 : L.some(u => u.def.high) ? 0.55 : 0) - (look.up || 0)) * ease;
-      if (state.view === 'back') {
+      if (state.view === 'back' && fight.units.length) {
         const u = L.find(q => q.def.id === state.who && q.def.cls) || L.find(q => q.def.cls) || fight.units[0]; look.turn += Math.atan2(Math.sin(u.dir - look.turn), Math.cos(u.dir - look.turn)) * Math.min(1, real * 2.2); fov = 58;
         const t = look.turn - look.yaw + 0.12, d = 3.6 * look.zoom; const p = keepIn(room, fight.walls, u.x - Math.cos(t) * d, u.z - Math.sin(t) * d + Math.cos(t) * 0.7, 0.6, 0, 0.6); V.set(p.x, Math.min(2.5, room.height * 0.8), p.z); cam3.position.lerp(V, Math.min(1, real * 5)); aim.set(u.x + Math.cos(t) * 3, 1.05, u.z + Math.sin(t) * 3); cam3.lookAt(aim);
       } else { const p = state.view === 'top' ? 1.42 : look.pitch, d = look.d * look.zoom * Math.max(0.8, 1.45 / asp) * (state.view === 'top' ? 1.05 : 1); cam3.position.set(look.x + Math.sin(look.yaw) * Math.cos(p) * d, 1.3 + (look.up || 0) + Math.sin(p) * d, look.z + Math.cos(look.yaw) * Math.cos(p) * d); aim.set(look.x, 1.3 + (look.up || 0), look.z); cam3.lookAt(aim); }
@@ -354,7 +366,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   function fit() { const s = stage, w = s.clientWidth, h = s.clientHeight; if (!gl || !w || !h) return; gl.setSize(w, h, false); cam3.aspect = w / h; cam3.updateProjectionMatrix(); if (fight && figs.size) draw(0, 5); }
   let last = 0, thumbs = [];
-  function loop(t) { requestAnimationFrame(loop); if (!live) { last = t; return; } const real = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (thumbs.length) thumb(thumbs.shift()); const dt = state.mode === 'duel' ? (state.paused ? 0 : real * state.speed) : real; if (dt) for (let n = dt > 0.05 ? 2 : 1, i = 0; i < n; i++) advance(dt / n); draw(dt, real); }
+  function loop(t) { requestAnimationFrame(loop); if (!live) { last = t; return; } const real = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (thumbs.length) thumb(thumbs.shift()); if (follows) { draw(catchUp(), real); return; } const dt = state.mode === 'duel' ? (state.paused ? 0 : real * state.speed) : real; if (dt) for (let n = dt > 0.05 ? 2 : 1, i = 0; i < n; i++) advance(dt / n); draw(dt, real); }
 
   // ── small portraits for the list ──
   function thumb({ d, canvas }) {
@@ -383,7 +395,9 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     get ready() { return !!gl; },
     get fight() { return fight; },
     /** Put another battle on stage, in the room it is fought in. */
-    show(next) { clearFigures(); log.innerHTML = ''; fight = next; if (room !== fight.room && (room.id !== fight.room.id || room.seed !== fight.room.seed)) { room = fight.room; buildHall(); } fight.units.forEach(bring); },
+    show(next) { follows = false; clearFigures(); log.innerHTML = ''; fight = next; if (room !== fight.room && (room.id !== fight.room.id || room.seed !== fight.room.seed)) { room = fight.room; buildHall(); } fight.units.forEach(bring); },
+    /** Look in on a battle that is moved on elsewhere. Null stops looking, and costs nothing until the next. */
+    follow(next) { live = !!next; if (!next) return; const on = follows && fight === next; follows = true; if (on) return; clearFigures(); log.innerHTML = caption.innerHTML = ''; fight = next; fight.events.length = 0; room = fight.room; hung = { time:fight.time }; rebuild(); fit(); },
     /** Portraits to draw, one per frame: [{ d, canvas }]. */
     portraits(list) { thumbs = list; },
     thumbsNow() { while (thumbs.length) thumb(thumbs.shift()); },

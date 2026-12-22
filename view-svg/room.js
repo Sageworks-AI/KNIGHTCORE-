@@ -5,10 +5,9 @@
 import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
 import { TAU } from '../core/geometry.js';
 import { mkRng } from '../core/rng.js';
-import { clearSpot, cornersOf, openFor, wallsOf } from '../core/room.js';
+import { FLOOR, clearSpot, cornersOf, openFor, wallsOf } from '../core/room.js';
 
 const METRE = 6.5;                 // map units to a metre of stone, the same in every room, so big rooms have more stones and not bigger ones
-export const FLOOR = 0.76;         // how much of a room's size is floor. The rest is wall
 const TONES = 5;
 
 const rgb = c => typeof c === 'number' ? [c >> 16, c >> 8 & 255, c & 255] : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));

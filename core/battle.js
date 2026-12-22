@@ -63,6 +63,14 @@ export class Battle {
     u.hold = c.hold || [0, 2]; u.strike = def.cls ? strikeOf(def) : null; u.stats = c; u.passive = def.cls ? Object.assign({}, def.ether[0], def.element[0]) : {};
     this.units.push(u); return u;
   }
+  /** Somebody walks in, from another room. Whoever they were busy with is forgotten. Life, aura and wounds come along. */
+  enter(u, x, z) { Battle.calm(u); Object.assign(u, this.keep(x, z, 0.3, u.r)); this.units.push(u); return u; }
+  depart(u) { this.units = this.units.filter(v => v !== u); for (const v of this.units) { if (v.lock === u) v.lock = null; v.threat.delete(u); } }
+  /** Out of the fight: nothing begun, nothing burning, both feet on the floor. */
+  static calm(u) {
+    Object.assign(u, { act:null, tech:null, lock:null, duel:null, slide:null, hop:null, load:null, wall:null, breath:null, riposte:null, judged:null, under:null, want:null, y:0, turn:0, burn:0, cold:0, frozen:0, stagger:0, root:0, slow:0, stain:0, off:0, haste:0, guard:0, surge:0, duck:0, parry:0, brace:0, stop:0, combo:0, moving:0, vx:0, vz:0, wx:0, wz:0, fwd:0, lat:0, queue:[] });
+    u.threat.clear(); return u;
+  }
   say(type, u, o = {}) { if (this.events.length < 400) this.events.push({ type, u, at:this.time, ...o }); }
   foes(u) { return this.units.filter(v => v.alive && v.side !== u.side); }
   gap(u, v) { return Math.hypot(v.x - u.x, v.z - u.z) - v.r; }

@@ -30,6 +30,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   let view = 'orbit';
   const cam = { yaw:0.6, pitch:0.32, zoom:1, spin:!calm, topYaw:0, x:0, z:0, look:0, tilt:0, blend:1, from:null };
   const keys = new Set();
+  let asleep = false;
   function setView(v) {
     if (threeCamera) cam.from = { p:threeCamera.position.clone(), q:threeCamera.quaternion.clone(), f:threeCamera.fov };
     const swap = (v==='all') !== (view==='all');
@@ -66,7 +67,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       requestAnimationFrame(loop);
       const dt = Math.min(0.05, Math.max(0,((now||last)-last)/1000)); last = now||last;
       if (thumbQueue.length) drawThumb(thumbQueue.shift());
-      drawFrame(dt);
+      if (!asleep) drawFrame(dt);
     })();
   }
 
@@ -414,6 +415,8 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   new ResizeObserver(fitStage).observe(stage);
 
   return {
+    /** Stop drawing while something else is on stage. */
+    sleep(on) { asleep = on; },
     build, setView, move:moveDungeon, enterRoom, keys,
     /** Start three.js and the frame loop. False if this browser has no WebGL. */
     start() { try { initThree(); return true; } catch (err) { threeRenderer = null; console.error(err); return false; } },

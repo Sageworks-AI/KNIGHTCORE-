@@ -18,7 +18,17 @@ A room that no corridor reaches is joined to the nearest room that can be reache
 
 **Movement** (`core/drift.js`). `createDrift(field).step(dt)` moves the room records, and both views follow. Each room wanders at its own speed, small ones faster, and is drawn gently back to where it began. Rooms shy away from each other, near neighbours sway together, and a corridor at its full stretch pulls both ends in. Two rules are never broken: nothing leaves the dungeon (it ends `RIM` outside the page), and every room can still be reached, because no corridor is ever cut and every door keeps leading back. When a door faces too far away from where it leads, that room's doors are hung afresh and a `doors` event says so, about once in six minutes for a whole dungeon. The same seed and time always give the same dungeon: `demos/dungeon.html?seed=43&time=300`. With reduced motion the drift starts switched off.
 
-**Four views:** whole dungeon, one room, from above, first person with walking.
+**Who lives there** (`core/life.js`). `createLife(field).step(dt)` puts the whole roster in the dungeon and moves it on, drift included. Nobody is steered.
+- *Monsters* roam by the word `roam` in their own entry in `core/roster.js`. `drift` wanders (Hollow Loom, Cairnback). `chase` goes where a knight is, up to three doors away (Siltjaw, Cinder Coil, Grave Leech). `orbit` circles its room, then visits a neighbour and comes back (Squall Splinter, The Unblinking). `keep` never leaves (Ashmaw).
+- *Knights* take the door they have not been through for longest. They avoid a room with more monsters than there are knights where they stand, and Ashmaw counts as three. They rest below 60% life, and go to help when knights fight next door. They all set out from the first room.
+- *A fight* starts the moment both sides are in one room. Every room has a battle of its own that waits (`life.scenes[id]`), and its units are whoever is in the room, with the life and aura they came with. Others can walk in halfway. Its marks stay, stop burning, and fade over 45 to 150 seconds.
+- *The fallen* lie for seven seconds and return after 22 to 40, whole, in a room without foes. Ashmaw returns after 90, in its own room.
+- *Elements.* On the road and in quiet rooms each may use the code effect of its element, from `core/elements.js` itself, on foes within 90 map units. It slows, pushes, burns or roots them, but cannot take anyone below a fifth of their life. In a fight only the fight's own rules count.
+- *The lair.* Ashmaw has the room with the most floor, the first room excepted. No other monster goes in, knights may.
+
+On the map a knight is a round token and a monster a square one (`view-svg/life.js`). A red ring marks a fight. Opening a room with somebody in it shows that same battle in 3D: `passage.follow(life.scenes[id])` draws it and does not move it on.
+
+**Five views:** whole dungeon, one room, from above, first person with walking, and who is inside.
 
 Known gaps:
 - Floors and stairs are phase 5.
