@@ -18,7 +18,8 @@ export function createDrift(field) {
   const { rooms, W, H } = field, doors = field.corridors.filter(c => !c.through), events = [];
   const far = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
   const own = rooms.map(r => { const rng = mkRng(r.seed + 99); return { rng, x:r.x, y:r.y, vx:0, vy:0, a:rng() * 6.283, bend:0, turnAt:0, hungAt:-9, speed:between(rng, 3, 6) * Math.min(1.3, 24 / r.outer) }; });   // small rooms are quicker
-  const ties = doors.map(c => ({ a:c.from, b:c.to, most:far(rooms[c.from], rooms[c.to]) + STRETCH }));
+  // from and to, not a and b as in pairs: two kinds of value under one name make the loops below far slower
+  const ties = doors.map(c => ({ from:c.from, to:c.to, most:far(rooms[c.from], rooms[c.to]) + STRETCH }));
   const pairs = []; rooms.forEach((a, i) => rooms.slice(i + 1).forEach((b, j) => pairs.push({ a, b, i, j:i + 1 + j, least:Math.min(a.outer + b.outer + GAP, far(a, b)) })));
   const inside = r => { r.x = Math.max(r.outer - RIM, Math.min(W + RIM - r.outer, r.x)); r.y = Math.max(r.outer - RIM, Math.min(H + RIM - r.outer, r.y)); };
   let time = 0, owed = 0;
@@ -31,7 +32,7 @@ export function createDrift(field) {
       const wx = Math.cos(o.a) * o.speed + (o.x - r.x) * HOME, wy = Math.sin(o.a) * o.speed + (o.y - r.y) * HOME, k = TICK * 0.8;
       o.vx += (wx - o.vx) * k; o.vy += (wy - o.vy) * k;
     });
-    for (const { a, b, most } of ties) {                                // a corridor at its full stretch pulls both ends in
+    for (const { from:a, to:b, most } of ties) {                                // a corridor at its full stretch pulls both ends in
       const p = rooms[a], q = rooms[b], d = far(p, q), over = d - most; if (over <= 0) continue;
       const k = Math.min(over, 40) * TICK * 0.5 / d, x = (q.x - p.x) * k, y = (q.y - p.y) * k; own[a].vx += x; own[a].vy += y; own[b].vx -= x; own[b].vy -= y;
     }
@@ -39,7 +40,7 @@ export function createDrift(field) {
       const x = b.x - a.x, y = b.y - a.y, room = least + 14; if (Math.abs(x) > room || Math.abs(y) > room) continue;
       const d = Math.hypot(x, y) || 1, near = room - d; if (near <= 0) continue; const k = near * TICK * 0.9 / d; own[i].vx -= x * k; own[i].vy -= y * k; own[j].vx += x * k; own[j].vy += y * k;
     }
-    for (const { a, b } of ties) {                                      // near neighbours sway together, so they do not circle each other
+    for (const { from:a, to:b } of ties) {                                      // near neighbours sway together, so they do not circle each other
       const d = far(rooms[a], rooms[b]), k = Math.max(0, 1 - d / 130) * TICK * 2.5, p = own[a], q = own[b], x = (q.vx - p.vx) * k, y = (q.vy - p.vy) * k; p.vx += x; p.vy += y; q.vx -= x; q.vy -= y;
     }
     rooms.forEach((r, i) => { r.x += own[i].vx * TICK; r.y += own[i].vy * TICK; });

@@ -66,6 +66,23 @@ export class World {
   crack(a, b) { const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; return `M${a.x.toFixed(1)} ${a.y.toFixed(1)}L${(m.x + 6).toFixed(1)} ${(m.y - 5).toFixed(1)}L${(m.x - 4).toFixed(1)} ${(m.y + 4).toFixed(1)}L${b.x.toFixed(1)} ${b.y.toFixed(1)}`; }
   shards(a) { let d = ''; for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; d += `M${(a.x + Math.cos(t) * 12).toFixed(1)} ${(a.y + Math.sin(t) * 12).toFixed(1)}L${(a.x + Math.cos(t) * 24).toFixed(1)} ${(a.y + Math.sin(t) * 24).toFixed(1)}`; } return d; }
 
+  /** Seedlings root and heal whoever is near, and what was drawn fades. */
+  tend(dt) {
+    for (const s of this.seeds) {
+      s.life -= dt;
+      for (const o of this.near(s, s.r)) {
+        if (o === s.by) o.hp = Math.min(o.max, o.hp + o.max * o.stats.heal * dt);
+        else if (o.el !== 'nature' && !(s.last === o && s.rest > this.time)) {
+          o.root = 1; s.last = o; s.rest = this.time + 4;
+          this.hurt(s.by, o, 5); this.grow(s.by, 5);
+        }
+      }
+    }
+    this.seeds = this.seeds.filter(s => s.life > 0);
+    for (const m of this.marks) m.life -= dt;
+    this.marks = this.marks.filter(m => m.life > 0);
+  }
+
   step(dt) {
     dt = Math.min(dt, 0.05);
     this.time += dt;
@@ -112,19 +129,7 @@ export class World {
       if (p.y !== b.y) { b.vy *= -1; b.dir = -b.dir; }
       b.x = p.x; b.y = p.y;
     }
-    for (const s of this.seeds) {
-      s.life -= dt;
-      for (const o of this.near(s, s.r)) {
-        if (o === s.by) o.hp = Math.min(o.max, o.hp + o.max * o.stats.heal * dt);
-        else if (o.el !== 'nature' && !(s.last === o && s.rest > this.time)) {
-          o.root = 1; s.last = o; s.rest = this.time + 4;
-          this.hurt(s.by, o, 5); this.grow(s.by, 5);
-        }
-      }
-    }
-    this.seeds = this.seeds.filter(s => s.life > 0);
-    for (const m of this.marks) m.life -= dt;
-    this.marks = this.marks.filter(m => m.life > 0);
+    this.tend(dt);
 
     // the fallen return at the start of the gate they had reached; earth keeps its level
     for (const b of this.bodies) if (b.hp <= 0) {

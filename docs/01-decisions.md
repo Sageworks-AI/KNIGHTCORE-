@@ -48,6 +48,16 @@
 | The name Ashmaw, its open throat after breathing, and its two roars | Guess |
 | What the cores do | Guess |
 
+## Living in the dungeon
+| | |
+|---|---|
+| Monsters roam (drift, chase, orbit), knights explore (seek a door, avoid a crowd), Ashmaw keeps one large room | From your prompt |
+| Which monster roams in which way | Guess |
+| Knights rest when hurt, and go to help a fight next door | Guess |
+| The fallen come back after a while | Guess |
+| Element effects on the road wound but never kill | Guess |
+| Knights may walk into Ashmaw's room | Guess |
+
 ## The room
 | | |
 |---|---|

@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildField } from '../core/dungeon.js';
 import { GROUNDS, PRESETS, WALLS } from '../core/looks.js';
-import { fromWall, makeRoom, placeDoors, wallsOf } from '../core/room.js';
-import { FLOOR, roomSvg } from '../view-svg/room.js';
+import { FLOOR, fromWall, makeRoom, placeDoors, wallsOf } from '../core/room.js';
+import { roomSvg } from '../view-svg/room.js';
 
 const plain = svg => svg.replace(/pool\d+/g, 'pool');                    // gradient ids only have to differ on one page
 const roomWith = (sides, look, seed = 5) => { const r = makeRoom({ sides, seed, look, outer:30 }); r.doors = placeDoors(r, [{ to:1, dx:5, dz:-3 }, { to:2, dx:-4, dz:4 }]); return r; };

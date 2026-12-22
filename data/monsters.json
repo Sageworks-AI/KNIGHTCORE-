@@ -29,6 +29,7 @@
   {
    "id": "loom",
    "name": "Hollow Loom",
+   "roam": "drift",
    "rank": "D",
    "set": "shallow",
    "els": [
@@ -106,6 +107,7 @@
   {
    "id": "cairn",
    "name": "Cairnback",
+   "roam": "drift",
    "rank": "C",
    "set": "shallow",
    "els": [
@@ -184,6 +186,7 @@
   {
    "id": "squall",
    "name": "Squall Splinter",
+   "roam": "orbit",
    "rank": "C",
    "set": "shallow",
    "els": [
@@ -265,6 +268,7 @@
   {
    "id": "silt",
    "name": "Siltjaw",
+   "roam": "chase",
    "rank": "B",
    "set": "deep",
    "els": [
@@ -342,6 +346,7 @@
   {
    "id": "coil",
    "name": "Cinder Coil",
+   "roam": "chase",
    "rank": "A",
    "set": "deep",
    "els": [
@@ -420,6 +425,7 @@
   {
    "id": "watcher",
    "name": "The Unblinking",
+   "roam": "orbit",
    "rank": "S",
    "set": "deep",
    "els": [
@@ -501,6 +507,7 @@
   {
    "id": "leech",
    "name": "Grave Leech",
+   "roam": "chase",
    "rank": "B",
    "set": "grave",
    "els": [
@@ -579,6 +586,7 @@
   {
    "id": "ashmaw",
    "name": "Ashmaw",
+   "roam": "keep",
    "rank": "Boss",
    "set": "boss",
    "boss": true,

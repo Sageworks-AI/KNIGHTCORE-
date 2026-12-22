@@ -6,6 +6,7 @@ A living dungeon engine: angle-made rooms, elements with code effects, and fight
 - `view-svg/` draws the dungeon from outside. `view-3d/` (three.js) is a window into one room. Views never decide anything.
 - Data beats code. A new fighter, look or basic is an entry, not a new branch.
 - A room is one record (`core/room.js`). Map, 3D room and battle read its walls and doors from there. Never work them out again in a view.
+- Everyone in the dungeon lives in `core/life.js`, and every room has one battle that waits there. A view that shows a room follows that battle. It never starts its own.
 - A cut is `{ roll, from, to }` in degrees. Body, arc and hit slice all come from it. Never give one of them numbers of its own.
 - Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json`. Do not regenerate it to make it pass. If behaviour must change, say why in the pull request.
 - After changing combat numbers, run the match-up simulation (`node tools/simulate.js`) and put the win rates in the pull request.

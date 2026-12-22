@@ -90,6 +90,11 @@ export function placeDoors(room, ways) {
 
 export const doorTo = (room, id) => room.doors.find(d => d.to === id);
 
+/** How much of a room's size on the map is floor. The rest is wall, seen from above. */
+export const FLOOR = 0.76;
+/** Where a point inside a room is on the map. */
+export const onMap = (room, x, z) => { const k = room.outer * FLOOR / room.radius; return { x:room.x + x * k, y:room.y + z * k }; };
+
 /** The way from one room's door to another's, on the map: the four points of a curve that leaves both doors straight. */
 export function wayBetween(a, b) {
   const end = (r, to) => { const d = doorTo(r, to), k = r.outer / r.radius, p = doorAt(r, d, k), w = wallsOf(r)[d.wall]; return { x:r.x + p.x, y:r.y + p.z, nx:-w.nx, ny:-w.nz }; };
