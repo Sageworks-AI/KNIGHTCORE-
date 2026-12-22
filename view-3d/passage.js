@@ -11,9 +11,9 @@ import * as THREE from 'three';
 import { sectorOf } from '../core/battle.js';
 import { GROUNDS, MIX, PASSAGE_LOOKS, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
-import { clearSpot, cornersOf, fromWall, inDoor, keepIn, makePassage, sizeOf, wallsOf } from '../core/room.js';
+import { clearSpot, cornersOf, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, wallsOf } from '../core/room.js';
 import { FEEL, statsOf } from '../core/roster.js';
-import { blocks, doorway, glowTex, makeTexture, makeTextures, matter, openFor } from './blocks.js';
+import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
 import { ETHER, GLOW, make } from './figures.js';
 import { createMarks } from './marks.js';
 

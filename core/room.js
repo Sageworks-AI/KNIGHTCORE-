@@ -102,3 +102,13 @@ export function clearSpot(room, wall, index) {
 }
 /** Whether a point on a wall, at metres along it and y metres up, is in a doorway. */
 export const inDoor = (room, index, at, y = 0) => room.doors.some(d => d.wall === index && Math.abs(at - d.at) < d.width / 2 && y < d.height);
+
+/** Wall blocks cut back to the sides of these doors, so that nothing pokes into an opening. */
+export function openFor(doors, parts) {
+  for (const { at, width, height } of doors) parts = parts.flatMap(p => {
+    const a = p.x - p.w / 2, b = p.x + p.w / 2, l = at - width / 2, r = at + width / 2;
+    if (b <= l || a >= r || p.y - p.h / 2 >= height) return [p];
+    return [[a, l], [r, b]].filter(([from, to]) => to - from > 0.03).map(([from, to]) => ({ ...p, x:(from + to) / 2, w:to - from }));
+  });
+  return parts;
+}
