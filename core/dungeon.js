@@ -1,8 +1,15 @@
 /* Makes a dungeon map from a seed. Anchors are polygons; where their rays cross there is a room.
- *   const { anchors, nodes, edges, W, H } = buildField(43);    // nodes are rooms, edges are corridors
+ *   const { anchors, rooms, corridors, W, H } = buildField(43);    // rooms are the records of room.js
+ * corridors: [{ from, to, soft, joined, through }]. soft: a side way. joined: added so that no room is cut off.
+ *            through: it runs through a nearer room on the same ray, so it has no door of its own.
  */
-import { anchorRays, distortionColor, distortionLabel, distortionScale, extAngle, intAngle, mergeNodes, pdist, rayX } from './geometry.js';
+import { anchorRays, distortionColor, distortionLabel, distortionScale, extAngle, intAngle, isAcute, mergeNodes, pdist, rayX } from './geometry.js';
+import { lookFor } from './looks.js';
 import { mkRng } from './rng.js';
+import { makeRoom, placeDoors } from './room.js';
+
+/** One map unit in metres, when the whole dungeon is seen in 3D. */
+export const MAP_K = 0.16;
 
 const ANCHOR_PALETTE = [
   { ray:'#5a3a9e', ring:'#8a60e0' },
@@ -66,21 +73,9 @@ export function buildField(seed) {
   }
 
   const nodes = mergeNodes(rawNodes, 24);
-  nodes.forEach((nd,i) => {
-    nd.id = i;
-    // Inherit dominant anchor's distortion
-    const A = anchors[nd.anchorA||0];
-    nd.distScale = A.distScale;
-    nd.distColor = A.distColor;
-    nd.distLabel = A.distLabel;
-    nd.interior  = A.interior;
-    nd.exterior  = A.exterior;
-    nd.n         = A.n;
-    nd.name      = A.name + ' ' + (i+1);
-  });
 
   // Edges
-  const edges=[], edgeSet=new Set();
+  const corridors=[], edgeSet=new Set();
   for (let i=0; i<nodes.length; i++) {
     for (let j=i+1; j<nodes.length; j++) {
       const a=nodes[i], b=nodes[j];
@@ -91,19 +86,60 @@ export function buildField(seed) {
         (a.anchorB===b.anchorB&&a.rayB===b.rayB);
       if (share) {
         const k=`${Math.min(i,j)}-${Math.max(i,j)}`;
-        if (!edgeSet.has(k)) { edgeSet.add(k); edges.push({from:i,to:j}); }
+        if (!edgeSet.has(k)) { edgeSet.add(k); corridors.push({from:i,to:j}); }
       }
     }
   }
-  // Nearest-neighbor fallback
+  // Nearest neighbours
   for (let i=0; i<nodes.length; i++) {
     const sorted = nodes.map((n,j)=>({j,d:pdist(nodes[i],n)}))
       .filter(x=>x.j!==i).sort((a,b)=>a.d-b.d).slice(0,2);
     for (const nb of sorted) {
       const k=`${Math.min(i,nb.j)}-${Math.max(i,nb.j)}`;
-      if (!edgeSet.has(k)&&nb.d<200) { edgeSet.add(k); edges.push({from:i,to:nb.j,soft:true}); }
+      if (!edgeSet.has(k)&&nb.d<200) { edgeSet.add(k); corridors.push({from:i,to:nb.j,soft:true}); }
     }
   }
 
-  return { anchors, nodes, edges, rawNodes, W, H };
+  joinUp(nodes, corridors);
+  markThrough(nodes, corridors);
+
+  const rooms = nodes.map((nd,i) => {
+    const near = Math.min(...nodes.map((o,j) => j===i ? 99/MAP_K : pdist(nd,o))), A = anchors[nd.anchorA];
+    return makeRoom({ sides:A.n, id:i, name:A.name + ' ' + (i+1), x:nd.x, y:nd.y, weight:nd.weight, look:lookFor(seed, i), seed:seed*17 + i*101,
+      outer:Math.min((isAcute(A.n) ? 6.8 : 5)/MAP_K, near*0.46) });
+  });
+  for (const r of rooms) r.doors = placeDoors(r, corridors.filter(c => !c.through && (c.from===r.id || c.to===r.id)).map(c => {
+    const o = rooms[c.from===r.id ? c.to : c.from]; return { to:o.id, dx:o.x-r.x, dz:o.y-r.y, soft:c.soft };
+  }));
+
+  return { seed, anchors, rooms, corridors, W, H };
+}
+
+const sharesRay = (a, b) => [[a.anchorA,a.rayA],[a.anchorB,a.rayB]].filter(p => (p[0]===b.anchorA && p[1]===b.rayA) || (p[0]===b.anchorB && p[1]===b.rayB));
+
+/** Rooms no corridor reaches are joined to the nearest room on the other side, until all of them can be reached. */
+function joinUp(nodes, corridors) {
+  for (;;) {
+    const seen = reachable(nodes.length, corridors); if (seen.size===nodes.length) return;
+    let best = null;
+    for (const i of seen) for (let j=0; j<nodes.length; j++) if (!seen.has(j)) { const d = pdist(nodes[i],nodes[j]); if (!best || d<best.d) best = { d, from:Math.min(i,j), to:Math.max(i,j) }; }
+    corridors.push({ from:best.from, to:best.to, soft:true, joined:true });
+  }
+}
+
+/** A corridor along a ray that runs past a nearer room on the same ray goes through that room, and needs no door of its own. */
+function markThrough(nodes, corridors) {
+  const joined = new Set(corridors.map(c => c.from + '-' + c.to)), has = (i,j) => joined.has(Math.min(i,j) + '-' + Math.max(i,j));
+  for (const c of corridors) {
+    const a = nodes[c.from], b = nodes[c.to], D = pdist(a,b), rays = sharesRay(a,b); if (!rays.length) continue;
+    if (nodes.some((k,i) => k!==a && k!==b && has(c.from,i) && has(i,c.to) && rays.some(r => sharesRay(a,k).some(q => q[0]===r[0] && q[1]===r[1])) && pdist(a,k)<D && pdist(b,k)<D)) c.through = true;
+  }
+}
+
+/** The ids that can be reached from the first room. links: [{ from, to }]. */
+export function reachable(count, links) {
+  const next = Array.from({ length:count }, () => []); for (const { from, to } of links) { next[from].push(to); next[to].push(from); }
+  const seen = new Set(count ? [0] : []), left = [...seen];
+  while (left.length) for (const j of next[left.pop()]) if (!seen.has(j)) { seen.add(j); left.push(j); }
+  return seen;
 }

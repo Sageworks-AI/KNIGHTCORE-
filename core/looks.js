@@ -117,12 +117,12 @@ export const PRESETS = [
   ['Rainbow gate','mixed','stone','tile'], ['Toxic mine','poison','basalt','plank'], ['Red chapel','blood','brick','tile'],
 ].map(([name,light,walls,ground]) => ({ name, look:{ light, bright:1, walls, ground } }));
 
-/** The six looks of the fighting passage. Phase 1 joins these with the presets. */
+/** The six looks of the fighting passage, paler so that fighters read against them. Any room can wear them. */
 export const PASSAGE_LOOKS = {
-  keep:  { label:'Torchlit keep',  light:'#ff9a50', walls:'brick',   ground:'flag' },
-  vault: { label:'Frozen vault',   light:'#7accff', walls:'stone',   ground:'tile' },
-  geode: { label:'Violet geode',   light:'#b48aff', walls:'crystal', ground:'earth' },
-  forge: { label:'Lava forge',     light:'#ff6a48', walls:'basalt',  ground:'lava' },
-  crypt: { label:'Moonlit crypt',  light:'#d4dfff', walls:'stone',   ground:'paver' },
-  mine:  { label:'Toxic mine',     light:'#9cf078', walls:'wood',    ground:'plank' }
+  keep:  { label:'Torchlit keep',  look:{ light:'#ff9a50', bright:1, walls:'brick', ground:'flag' } },
+  vault: { label:'Frozen vault',   look:{ light:'#7accff', bright:1, walls:'stone', ground:'tile' } },
+  geode: { label:'Violet geode',   look:{ light:'#b48aff', bright:1, walls:'crystal', ground:'earth' } },
+  forge: { label:'Lava forge',     look:{ light:'#ff6a48', bright:1, walls:'basalt', ground:'lava' } },
+  crypt: { label:'Moonlit crypt',  look:{ light:'#d4dfff', bright:1, walls:'stone', ground:'paver' } },
+  mine:  { label:'Toxic mine',     look:{ light:'#9cf078', bright:1, walls:'wood', ground:'plank' } }
 };

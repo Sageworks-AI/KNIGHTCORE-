@@ -1,8 +1,14 @@
 # Dungeon
 
-Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), `core/looks.js` (materials and looks), `view-svg/map.js` (the map), `view-3d/room.js` (the rooms) and `demos/dungeon.html` (the page).
+Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), `core/room.js` (the room record), `core/looks.js` (materials and looks), `view-svg/map.js` (the map), `view-3d/room.js` (the rooms) and `demos/dungeon.html` (the page).
 
 **How a map is made** (`buildField(seed)`). Four to seven anchors are placed, each a polygon of three to eight sides. Rays leave every anchor at its polygon's angles. Where rays from two anchors cross there is a room, and crossings that nearly touch are merged. Rooms on the same ray are joined by a corridor, and each room is also joined to near neighbours. A room takes its number of sides from its anchor.
+
+A room that no corridor reaches is joined to the nearest room that can be reached. In seeds 1 to 1,000 that happens in 12 maps.
+
+**One room, one description** (`core/room.js`). `buildField` returns `rooms`, and each one is a plain record: id, sides, position, radius, height, turn, floor, look, and doors with the room each leads to. The map, the 3D room and the battle all read it. `wallsOf(room)` gives its walls, and `doorAt`, `stretches` and `inDoor` say where they are open. Every room is on floor 0 until phase 5. A corridor that runs through a nearer room on the same ray (`through`) has no door of its own and is not drawn.
+
+**The passage is a long room** (`makePassage()`): a rectangle with a doorway at each end. A battle takes any room: `battle({ knights, monsters, seed, room })`, and without one it is fought in the passage. `demos/passage.html?dungeon=43&room=5` shows a fight in a room of a dungeon.
 
 **How a room feels.** The inside angle sets the scale: a triangle feels vast, an octagon tight. See `sides` in `data/dungeon-looks.json`.
 
@@ -11,6 +17,6 @@ Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), 
 **Four views:** whole dungeon, one room, from above, first person with walking.
 
 Known gaps:
-- About 1 seed in 200 leaves a room that cannot be reached (2 of 400 tested). Phase 1 fixes it.
+- Dungeon rooms are small for a fight of three against three, and knights lose far more often there than in the passage. The room sizes are still the prototype's.
 - Rooms are still. Drift, floors and stairs are phases 3 and 5.
-- The fighting passage has its own six looks (`PASSAGE_LOOKS` in `core/looks.js`), beside the twelve presets. The block builder is shared. Phase 1 joins the looks.
+- The fighting passage has its own six looks (`PASSAGE_LOOKS` in `core/looks.js`), beside the twelve presets. Both have the same shape, so any room can wear either.

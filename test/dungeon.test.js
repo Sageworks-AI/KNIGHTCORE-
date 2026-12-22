@@ -6,9 +6,9 @@ import { mkRng } from '../core/rng.js';
 
 test('200 maps: every room is on the page, and every corridor joins two different rooms', () => {
   for (let seed = 1; seed <= 200; seed++) {
-    const { nodes, edges, W, H } = buildField(seed); assert(nodes.length > 0, `seed ${seed} has rooms`);
-    for (const n of nodes) assert(n.x >= 0 && n.x <= W && n.y >= 0 && n.y <= H && n.n >= 3 && n.n <= 8, `seed ${seed} ${n.name}`);
-    for (const e of edges) assert(nodes[e.from] && nodes[e.to] && e.from !== e.to, `seed ${seed}`);
+    const { rooms, corridors, W, H } = buildField(seed); assert(rooms.length > 0, `seed ${seed} has rooms`);
+    for (const n of rooms) assert(n.x >= 0 && n.x <= W && n.y >= 0 && n.y <= H && n.sides >= 3 && n.sides <= 8, `seed ${seed} ${n.name}`);
+    for (const e of corridors) assert(rooms[e.from] && rooms[e.to] && e.from !== e.to, `seed ${seed}`);
   }
 });
 test('the same seed gives the same map and the same looks', () => {

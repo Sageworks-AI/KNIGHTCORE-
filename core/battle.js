@@ -20,15 +20,16 @@
  * MARKS    skills change the room: scorch, frost, cracks, roots. Some patches still hurt or slow whoever stands on them.
  * CUTS     every swing is an angle: roll (0 level, 90 upright), and where the blade starts and stops, in degrees,
  *          0 being straight ahead. The body and the arc of light are both drawn from those three numbers.
+ * ROOM     a fight happens in any room of room.js: battle({ ..., room }). Without one it is the passage.
  * Distances are metres, times are seconds, aura runs 0 to 100.
  */
 import { affinity } from './elements.js';
 import { mix, STEP } from './rng.js';
+import { fromWall, innerRadius, keepIn, makePassage, sizeOf, wallsOf } from './room.js';
 import { BASICS, CHAINS, FEEL, MARKS, STYLE, activesOf, basicOf, byId, cutsOf, statsOf, strikeOf } from './roster.js';
 
 // ── the fight ──
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
-export const LONG = 26, WIDE = 7.4;                                     // the passage
 const PACE = 0.33, BITE = 4;          // how hard every blow lands, and how much harder monsters bite
 /** The slice of the circle an attack can touch, [from, to] in radians, 0 straight ahead, plus to the right. */
 export function sectorOf(d, sk) {
@@ -41,12 +42,15 @@ export function sectorOf(d, sk) {
 }
 const HIGH = 1.7, UP = 3.4;                                              // how high a wall run strikes from, and the top of the wall
 export class Battle {
-  constructor({ knights = [], monsters = [], seed = 1, demo = false } = {}) {
-    Object.assign(this, { s: seed >>> 0 || 1, time:0, units:[], events:[], over:null, demo, waves:[], drops:[], marks:[], duels:[], look:0 });
+  constructor({ knights = [], monsters = [], seed = 1, demo = false, room = makePassage() } = {}) {
+    Object.assign(this, { s: seed >>> 0 || 1, time:0, units:[], events:[], over:null, demo, waves:[], drops:[], marks:[], duels:[], look:0, room, walls:wallsOf(room), size:sizeOf(room) });
+    this.faces = this.walls.filter(w => !w.end);                        // walls that can be marked and climbed
     knights.forEach((id, i) => this.add(byId[id], 'knights', -7 - (i % 3 === 0 ? 0 : 1.6) - Math.floor(i / 3) * 3, ((i % 3) - 1) * 2.1));
     monsters.forEach((id, i) => this.add(byId[id], 'monsters', 5.5 + (i % 3 === 1 ? 0 : 1.6) + Math.floor(i / 3) * 3, ((i % 3) - 1) * 2.2));
     this.measureBoss(); if (monsters.length === 1) this.units[this.units.length - 1].z = 0;
+    if (!room.long) { const near = innerRadius(room), kx = Math.min(1, near / 10), kz = Math.min(1, near / 3.2); for (const u of this.units) Object.assign(u, this.keep(u.x * kx, u.z * kz, 0.3, u.r)); }   // the same line-up, drawn in to fit
   }
+  keep(x, z, air, r, end) { return keepIn(this.room, this.walls, x, z, air, r, end); }
   /** A boss is as hard as the party it meets. */
   measureBoss() { const n = this.units.filter(u => u.side === 'knights').length; for (const u of this.units) if (u.def.boss) u.life = u.max = Math.round(u.def.life * Math.max(0.4, n * 0.73 - 1.39)); }
   rand() { return mix(this.s += STEP); }
@@ -89,9 +93,9 @@ export class Battle {
     // everyone tied together by a lock is one duel, and every duel gets its own stretch of the passage
     const all = [...K, ...M], seen = new Set(), duels = [];
     for (const u of all) if (!seen.has(u)) { const g = [], q = [u]; seen.add(u); while (q.length) { const a = q.pop(); g.push(a); for (const b of all) if (!seen.has(b) && (a.lock === b || b.lock === a)) { seen.add(b); q.push(b); } } duels.push({ units:g }); }
-    const mid = (g, k) => g.reduce((n, u) => n + u[k], 0) / g.length, n = duels.length, gap = Math.min(7.2, 20 / Math.max(1, n - 1));
+    const mid = (g, k) => g.reduce((n, u) => n + u[k], 0) / g.length, n = duels.length, gap = Math.min(7.2, this.size.long * 20 / 26 / Math.max(1, n - 1)), kz = Math.min(1, this.size.wide / 7.4);
     duels.forEach(d => { d.x = mid(d.units, 'x'); d.z = mid(d.units, 'z'); }); duels.sort((a, b) => a.x - b.x);
-    duels.forEach((d, i) => { d.ax = (i - (n - 1) / 2) * gap; d.az = n > 3 ? (i % 2 ? 1.7 : -1.7) : n > 1 ? (i % 2 ? 0.7 : -0.7) : 0; for (const u of d.units) u.duel = d; });
+    duels.forEach((d, i) => { d.ax = (i - (n - 1) / 2) * gap; d.az = (n > 3 ? (i % 2 ? 1.7 : -1.7) : n > 1 ? (i % 2 ? 0.7 : -0.7) : 0) * kz; for (const u of d.units) u.duel = d; });
     this.duels = duels;
   }
   inside(u, sk, v) {
@@ -176,7 +180,7 @@ export class Battle {
   }
   // ── what skills do to the room ──
   mark(kind, x, z, size, o = {}) {
-    const K = MARKS[kind]; if (!K) return; if (!o.wall && (Math.abs(z) > WIDE / 2 - 0.1 || Math.abs(x) > LONG / 2 - 0.1)) return;
+    const K = MARKS[kind]; if (!K) return; if (!o.wall && this.walls.some(w => fromWall(w, x, z) < 0.1)) return;
     const near = this.marks.find(m => m.kind === kind && m.wall === o.wall && Math.hypot(m.x - x, m.z - z, (m.y || 0) - (o.y || 0)) < size * 0.45); if (near) { near.t = 0; near.hot = K.hot || 0; return near; }
     const m = { id:++this.look, kind, x, z, size, t:0, life:K.life, hot:o.wall ? 0 : K.hot || 0, turn:this.rand() * 6.283, ...o }; this.marks.push(m); if (this.marks.length > 70) this.marks.shift(); return m;
   }
@@ -188,19 +192,23 @@ export class Battle {
       if (sk.shape === 'ring') this.mark(el, u.x, u.z, R * 0.85, { by:u });
       if (sk.shape === 'arc') this.mark(el, u.x + c * R * 0.6, u.z + s * R * 0.6, R * 0.45, { by:u });
       if (sk.shape === 'line' && !u.def.high) for (let d = 1.2; d < R; d += 1.15) this.mark(el, u.x + c * d, u.z + s * d, 0.75, { by:u, turn:u.dir });
-      const w = this.wallHit(u.x, u.z, u.dir, R + (sk.shape === 'ring' ? 0 : 0.6)); if (w) this.mark(el, w.x, w.z, 1.1, { wall:w.side, y:1.1 + i * 0.5 });
+      const w = this.wallHit(u.x, u.z, u.dir, R + (sk.shape === 'ring' ? 0 : 0.6)); if (w) this.mark(el, w.x, w.z, 1.1, { wall:w.wall, y:1.1 + i * 0.5 });
     });
   }
   /** Where a line from here meets a side wall, if it does within reach. */
-  wallHit(x, z, a, reach) { const s = Math.sin(a), side = Math.sign(s); if (Math.abs(s) < 0.05) return null; const d = (side * WIDE / 2 - z) / s; return d < reach ? { x:x + Math.cos(a) * d, z:side * WIDE / 2, side, d } : null; }
+  wallHit(x, z, a, reach) {
+    const c = Math.cos(a), s = Math.sin(a); let best = null;
+    for (const wall of this.faces) { const f = -(wall.nx * c + wall.nz * s); if (f < 0.05) continue; const d = fromWall(wall, x, z) / f; if (d < reach && (!best || d < best.d)) best = { x:x + c * d, z:z + s * d, wall, d }; }
+    return best;
+  }
   /** A plain cut long enough to touch a wall scratches it at the angle of the swing. */
-  scar(u, sk) { for (const side of [-1, 1]) { const d = WIDE / 2 - side * u.z, a = Math.asin(Math.min(1, d / (sk.range[1] + 0.3))); if (d < sk.range[1] * 0.8 && d < 3) { const x = u.x + Math.cos(u.dir) * Math.cos(a) * 0.8, C = sk.cuts[0]; this.mark('slash', x, side * WIDE / 2, 0.9 + sk.power * 0.02, { wall:side, y:1.2 + (this.rand() - 0.5) * 0.7, turn:C.roll * Math.PI / 180 * (Math.cos(u.dir) < 0 ? -1 : 1) }); } } }
+  scar(u, sk) { for (const wall of this.faces) { const d = fromWall(wall, u.x, u.z), a = Math.asin(Math.min(1, d / (sk.range[1] + 0.3))); if (d < sk.range[1] * 0.8 && d < 3) { const f = Math.cos(u.dir) * wall.ex + Math.sin(u.dir) * wall.ez, on = f * Math.cos(a) * 0.8, C = sk.cuts[0]; this.mark('slash', u.x - wall.nx * d + wall.ex * on, u.z - wall.nz * d + wall.ez * on, 0.9 + sk.power * 0.02, { wall, y:1.2 + (this.rand() - 0.5) * 0.7, turn:C.roll * Math.PI / 180 * (f < 0 ? -1 : 1) }); } } }
   /** Fire dragged across the passage. It burns whoever it passes over, the floor under it, and the wall behind them. */
   breathe(u, dt) {
     const b = u.breath; b.t += dt; const p = Math.min(1, b.t / b.dur), a = u.dir + b.from + (b.to - b.from) * p; u.turn = a - u.dir; b.a = a; b.next -= dt;
     if (b.next <= 0) { b.next = 0.13; const w = this.wallHit(u.x, u.z, a, 11), far = Math.min(9.5, w ? w.d : 9.5); b.far = far;
       for (let d = 2.8 + this.rand() * 0.8; d < far; d += 1.7) this.mark('fire', u.x + Math.cos(a) * d, u.z + Math.sin(a) * d, 0.8 + d * 0.06, { by:u });
-      if (w) this.mark('fire', w.x, w.z, 1.35, { wall:w.side, y:0.9 + this.rand() * 1.4 });
+      if (w) this.mark('fire', w.x, w.z, 1.35, { wall:w.wall, y:0.9 + this.rand() * 1.4 });
       for (const v of this.foes(u)) { const d = Math.hypot(v.x - u.x, v.z - u.z), q = Math.atan2(v.z - u.z, v.x - u.x) - a, off = Math.abs(Math.atan2(Math.sin(q), Math.cos(q)));
         if (d < far + 0.6 && v.y < 1.1 && off < 0.17 + Math.asin(Math.min(1, v.r / Math.max(v.r, d))) && !(b.hurt.get(v) > this.time)) { b.hurt.set(v, this.time + 0.2); this.blow(u, v, b.x, ['fire'], b.sk, 'breath'); } } }
     if (p >= 1) { u.breath = null; u.turn = 0; u.throat = 3; this.say('throat', u); }
@@ -213,7 +221,7 @@ export class Battle {
   /** Blows that fall: the first where the foe stands, the rest around it. The floor shows each one before it lands. */
   rain(u, aim, sk, x, els) {
     const cx = aim ? aim.x : u.x + 3, cz = aim ? aim.z : 0;
-    for (let i = 0; i < sk.drops; i++) { const a = this.rand() * 6.283, d = i ? 0.8 + this.rand() * (1 + sk.drops * 0.28) : 0; this.drops.push({ id:++this.look, by:u, x:clamp(cx + Math.cos(a) * d, LONG / 2 - 0.6), z:clamp(cz + Math.sin(a) * d, WIDE / 2 - 0.6), r:0.95, t:0.42 + i * 0.09, full:0.42 + i * 0.09, power:x, el:els[i % els.length], sk }); }
+    for (let i = 0; i < sk.drops; i++) { const a = this.rand() * 6.283, d = i ? 0.8 + this.rand() * (1 + sk.drops * 0.28) : 0; this.drops.push({ id:++this.look, by:u, ...this.keep(cx + Math.cos(a) * d, cz + Math.sin(a) * d, 0.6), r:0.95, t:0.42 + i * 0.09, full:0.42 + i * 0.09, power:x, el:els[i % els.length], sk }); }
   }
   blow(u, v, x, els, sk, stray) {
     if (stray === 'breath') { const held = v.def.cls && !v.act && !v.tech && this.rand() < (v.def.shield ? 0.85 : v.def.cls === 'heavy' ? 0.45 : 0.2); if (held) { x *= 0.35; v.brace = 0.4; if (!(v.told > this.time)) { v.told = this.time + 1.5; this.say('block', v, { by:u }); } } this.wound(u, v, x * (1 - (v.stats.armour || 0)) * (1 - (v.stats.glance || 0)), 'fire'); if (v.burn <= 0) this.say('ignite', v); v.burn = 2; v.burnBy = u; return true; }
@@ -362,16 +370,27 @@ export class Battle {
 
   // ── the walls, for swift knights only ──
   /** Up the nearest wall, off it into the foe, through to the other wall, and again. One cut each time. */
-  climb(u, passes = 3) { const near = u.z > 0 || (Math.abs(u.z) < 0.1 && this.rand() < 0.5) ? 1 : -1; u.wall = { side:near, n:passes, leg:'run', t:0, over:0.24, from:[u.x, 0, u.z] }; this.wallTo(u, 'run'); u.wallCool = 3.2; u.load = null; u.slide = null; }
+  climb(u, passes = 3) {
+    const F = this.faces, on = this.room.long ? F[u.z > 0 || (Math.abs(u.z) < 0.1 && this.rand() < 0.5) ? 1 : 0] : F.slice().sort((a, b) => fromWall(a, u.x, u.z) - fromWall(b, u.x, u.z))[0];
+    u.wall = { on, n:passes, leg:'run', t:0, over:0.24, from:[u.x, 0, u.z] }; this.wallTo(u, 'run'); u.wallCool = 3.2; u.load = null; u.slide = null;
+  }
+  /** The wall across the room from this one. */
+  across(w) { return this.faces.slice().sort((a, b) => a.nx * w.nx + a.nz * w.nz - (b.nx * w.nx + b.nz * w.nz))[0]; }
+  /** Where a body stands against a wall, level with a point. */
+  against(w, x, z, r) {
+    if (this.room.long) return [x, (this.room.wide / 2 - 0.3 - r) * -w.nz];
+    const d = fromWall(w, x, z) - 0.3 - r, p = this.keep(x - w.nx * d, z - w.nz * d, 0.3, r); return [p.x, p.z];
+  }
   wallTo(u, leg) {
-    const w = u.wall, t = this.foe(u), edge = (WIDE / 2 - 0.3 - u.r) * w.side, tx = t ? t.x : u.x + 1.5, top = t && this.high(t) ? HIGH + 0.5 : 1.5, back = Math.sign(u.x - tx) || -1;
+    const w = u.wall, t = this.foe(u), on = w.on, tx = t ? t.x : u.x + 1.5, tz = t ? t.z : 0, top = t && this.high(t) ? HIGH + 0.5 : 1.5, b = Math.sign((u.x - tx) * on.ex + (u.z - tz) * on.ez) || -Math.sign(on.ex || 1), bx = b * on.ex, bz = b * on.ez;   // b: back the way it came
     Object.assign(w, { leg, t:0, from:[u.x, u.y, u.z] });
-    if (leg === 'run') { w.to = [tx + back * 1.5, 0, edge]; w.over = Math.max(0.16, Math.min(0.5, Math.hypot(w.to[0] - u.x, edge - u.z) / 11)); }
-    if (leg === 'climb') { w.to = [tx + back * 0.5, top, edge]; w.over = 0.26; }
-    if (leg === 'cut') { const sk = strikeOf(u.def, w.n === 1 ? -1 + CHAINS[u.def.id].beats.length : w.n % 2); w.to = [tx + back * 0.35, top - 0.35, t ? t.z + w.side * 0.35 : 0]; w.over = 0.17; u.act = { sk:{ ...sk, wind:0.14, time:0.3, step:undefined, leap:undefined, power:sk.power * 1.25 }, t:0, done:false, last:false, cuts:cutsOf(u.def, sk), n:0 }; }
-    if (leg === 'through') { w.side *= -1; w.to = [tx - back * 0.6, top, -edge]; w.over = 0.2; }
-    if (leg === 'fall') { w.to = [u.x + back * 0.6, 0, u.z * 0.6]; w.over = 0.34; }
-    const d = Math.hypot(w.to[0] - u.x, w.to[2] - u.z); if (leg !== 'fall' && leg !== 'climb' && d > 0.5) this.say('rush', u, { a:Math.atan2(w.to[2] - u.z, w.to[0] - u.x), d, over:w.over, air:u.y }); if (leg === 'climb') this.say('climb', u);
+    const put = (wall, k, y) => { const [x, z] = this.against(wall, tx + bx * k, tz + bz * k, u.r); w.to = [x, y, z]; };
+    if (leg === 'run') { put(on, 1.5, 0); w.over = Math.max(0.16, Math.min(0.5, Math.hypot(w.to[0] - u.x, w.to[2] - u.z) / 11)); }
+    if (leg === 'climb') { put(on, 0.5, top); w.over = 0.26; }
+    if (leg === 'cut') { const sk = strikeOf(u.def, w.n === 1 ? -1 + CHAINS[u.def.id].beats.length : w.n % 2); w.to = t ? [tx + bx * 0.35 - on.nx * 0.35, top - 0.35, tz + bz * 0.35 - on.nz * 0.35] : [tx + bx * 0.35, top - 0.35, 0]; w.over = 0.17; u.act = { sk:{ ...sk, wind:0.14, time:0.3, step:undefined, leap:undefined, power:sk.power * 1.25 }, t:0, done:false, last:false, cuts:cutsOf(u.def, sk), n:0 }; }
+    if (leg === 'through') { w.on = this.across(on); put(w.on, -0.6, top); w.over = 0.2; }
+    if (leg === 'fall') { w.to = [(this.room.long ? u.x : u.x * 0.6) + bx * 0.6, 0, u.z * 0.6 + bz * 0.6]; w.over = 0.34; }
+    const d = Math.hypot(w.to[0] - u.x, w.to[2] - u.z); if (leg !== 'fall' && leg !== 'climb' && d > 0.5) this.say('rush', u, { a:Math.atan2(w.to[2] - u.z, w.to[0] - u.x), d, over:w.over, air:u.y }); if (leg === 'climb') this.say('climb', u, { on:w.on });
   }
   scale(u, dt) {
     const w = u.wall, t = this.foe(u); w.t += dt; const p = Math.min(1, w.t / w.over), q = w.leg === 'fall' ? p * p : p, at = i => w.from[i] + (w.to[i] - w.from[i]) * (i === 1 ? q : p);
@@ -395,7 +414,7 @@ export class Battle {
     this.drops = this.drops.filter(q => q.t > 0);
     for (const m of this.marks) { m.t += dt; if (m.hot > 0) { m.hot -= dt; const K = MARKS[m.kind]; if (m.by && !this.demo) for (const v of this.foes(m.by)) if (v.y < 0.4 && !v.def.high && Math.hypot(v.x - m.x, v.z - m.z) < m.size * 0.8) { if (K.slow) v.slow = Math.max(v.slow, 0.15); if (K.dps && !(v.scald > this.time)) { v.scald = this.time + 0.5; this.wound(m.by, v, K.dps * 0.5 * (1 - (v.stats.armour || 0)), m.kind); } } } }
     this.marks = this.marks.filter(m => m.t < m.life);
-    this.waves = this.waves.filter(w => w.gone < w.reach && Math.abs(w.z) < WIDE / 2 && Math.abs(w.x) < LONG / 2);
+    this.waves = this.waves.filter(w => w.gone < w.reach && this.walls.every(q => fromWall(q, w.x, w.z) > 0));
     for (const u of this.units) {
       if (u.stop > 0) { u.stop -= dt; continue; }                        // held on the frame of contact
       if (u.slide) { const k = 2 * Math.max(0, u.slide.t - dt / 2) / u.slide.over; u.x += u.slide.x * k * dt; u.z += u.slide.z * k * dt; u.slide.t -= dt; if (u.slide.t <= 0) u.slide = null; }
@@ -449,7 +468,7 @@ export class Battle {
       const a = L[i], b = L[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, over = this.high(a) !== this.high(b) || a.wall || b.wall ? 0 : a.r + b.r + (a.slide || b.slide || a.y > 0.3 || b.y > 0.3 ? 0.1 : 0.45) - d;
       if (over > 0 && !this.demo) { const k = Math.min(over, dt * 4) / d / 2; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; }
     }
-    for (const u of L) { u.x = Math.max(-LONG / 2 + 1, Math.min(LONG / 2 - 1, u.x)); u.z = Math.max(-WIDE / 2 + 0.3 + u.r, Math.min(WIDE / 2 - 0.3 - u.r, u.z)); }
+    for (const u of L) Object.assign(u, this.keep(u.x, u.z, 0.3, u.r, 1));
     if (!this.over && !this.demo) for (const side of ['knights', 'monsters']) if (!L.some(u => u.side === side)) {
       this.over = side === 'knights' ? 'monsters' : 'knights'; this.overAt = this.time; this.say('over', L[0] || this.units[0], { won:this.over }); }
   }
