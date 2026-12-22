@@ -1,7 +1,7 @@
 /* Who is where, on a drawn map. A knight is a round token and a monster a square one set on its corner, in the colours of their elements.
- *   const people = lifeView(svg, life, floor);  people.draw();      // after drawMap, and again on every frame
+ *   const people = lifeView(svg, life, page);  people.draw();      // after drawMap, and again on every frame
  *   token(def)      the same token as text, for a list
- *   youView(svg, dungeon, floor).draw(you)      where you are and which way you face, while you walk (core/walk.js). Null hides it
+ *   youView(svg, dungeon, page).draw(you)      where you are and which way you face, while you walk (core/walk.js). Null hides it
  * It also draws what the elements do on the road, what fights left on the floors, and a ring round every room with a fight in it.
  * It reads the life of the dungeon (core/life.js) and never changes it.
  */
@@ -18,8 +18,8 @@ export function token(def) {
   return `${body}<path d="${glyph}" transform="scale(.36) translate(-12 -12)" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
-export function lifeView(svg, life, floor = 0) {
-  const rooms = life.field.rooms.filter(r => r.floor === floor), here = a => a.floor === floor;
+export function lifeView(svg, life, page = life.field) {
+  const { rooms, floor = 0, index = 0 } = page, here = a => a.page === index;
   svg.querySelector('.life')?.remove();
   const make = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
   const top = make('g', { class:'life', 'pointer-events':'none' }, svg), [ground, air, rings, bodies] = ['ground', 'air', 'rings', 'bodies'].map(() => make('g', {}, top));
@@ -28,11 +28,11 @@ export function lifeView(svg, life, floor = 0) {
   const ring = rooms.map(r => { const g = make('g', { visibility:'hidden' }, rings), pts = cornersOf(r, r.outer / r.radius * 1.14).map(v => `${f(v.x)},${f(v.z)}`).join(' ');
     make('polygon', { points:pts, fill:'none', stroke:'#2a0806', 'stroke-width':4.5, 'stroke-linejoin':'round' }, g); make('polygon', { points:pts, fill:'none', stroke:'#ff6a48', 'stroke-width':2, 'stroke-linejoin':'round' }, g);
     make('path', { d:'M-5 -5L5 5M5 -5L-5 5M-5.6 2L-2 5.6M5.6 2L2 5.6', transform:`translate(0 ${f(-r.outer * 1.14 - 6)})`, stroke:'#ffd9b0', 'stroke-width':1.8, 'stroke-linecap':'round' }, g); return g; });
-  const tokens = life.actors.map(a => { const g = make('g', {}, bodies); g.innerHTML = token(a.def); return { g, bar:make('circle', { r:R + 2.6, fill:'none', stroke:'#58c46a', 'stroke-width':1.5, pathLength:100, transform:'rotate(-90)' }, g) }; });
+  const tokens = new Map(), tokenOf = a => tokens.get(a) || (a => { const g = make('g', {}, bodies); g.innerHTML = token(a.def); const t = { g, bar:make('circle', { r:R + 2.6, fill:'none', stroke:'#58c46a', 'stroke-width':1.5, pathLength:100, transform:'rotate(-90)' }, g) }; tokens.set(a, t); return t; })(a);
 
   /** Tokens in one room step aside for each other, so everybody can be seen. Only the picture moves. */
-  function apart() {
-    const P = life.actors.map(a => ({ x:a.x, y:a.y, room:here(a) ? a.room : null, r:R * sizeOf(a.def) }));
+  function apart(L) {
+    const P = L.map(a => ({ x:a.x, y:a.y, room:here(a) ? a.room : null, r:R * sizeOf(a.def) }));
     for (let n = 0; n < 6; n++) P.forEach((p, i) => { if (p.room !== null) for (const q of P.slice(i + 1)) if (q.room === p.room) { const x = q.x - p.x || 0.1, y = q.y - p.y, d = Math.hypot(x, y), k = ((p.r + q.r) * 0.95 - d) / d / 2; if (k > 0) { p.x -= x * k; p.y -= y * k; q.x += x * k; q.y += y * k; } } });
     return P;
   }
@@ -43,8 +43,9 @@ export function lifeView(svg, life, floor = 0) {
     const C = life.actors.filter(a => a.cast && here(a)), F = fields(C.length); C.forEach((a, i) => { const e = F[i]; e.setAttribute('cx', f(a.x)); e.setAttribute('cy', f(a.y)); e.setAttribute('r', f(a.body.stats.reach)); for (const k of ['fill', 'stroke']) e.setAttribute(k, tint(a.cast)); e.setAttribute('fill-opacity', '.13'); e.setAttribute('stroke-opacity', '.6'); });
     const near = life.air.seeds.filter(s => s.floor === floor), D = seeds(near.length); near.forEach((s, i) => { D[i].setAttribute('cx', f(s.x)); D[i].setAttribute('cy', f(s.y)); });
     const drawn = life.air.marks.filter(m => m.floor === floor), P = lines(drawn.length); drawn.forEach((m, i) => { P[i].setAttribute('d', m.d); P[i].setAttribute('stroke', tint(m.el)); P[i].setAttribute('stroke-width', m.width); P[i].setAttribute('opacity', f(Math.max(0, m.life / m.full))); });
-    const at = apart(); life.actors.forEach((a, i) => {
-      const { g, bar } = tokens[i], down = a.fellAt !== null, gone = down && a.room === null || !here(a); g.setAttribute('visibility', gone ? 'hidden' : 'visible'); if (gone) return;
+    const L = life.actors.filter(a => here(a) && !(a.fellAt !== null && a.room === null)), at = apart(L); for (const { g } of tokens.values()) g.setAttribute('visibility', 'hidden');
+    L.forEach((a, i) => {
+      const { g, bar } = tokenOf(a), down = a.fellAt !== null; g.setAttribute('visibility', 'visible');
       g.setAttribute('transform', `translate(${f(at[i].x)} ${f(at[i].y)}) scale(${sizeOf(a.def)})`); g.setAttribute('opacity', down ? 0.35 : 1);
       const part = Math.max(0, a.unit.life / a.unit.max); bar.setAttribute('stroke-dasharray', `${f(part * 100)} 100`); bar.setAttribute('stroke', part < 0.35 ? '#ff5a4a' : '#58c46a');
     });
@@ -52,8 +53,8 @@ export function lifeView(svg, life, floor = 0) {
   draw(); return { draw };
 }
 
-export function youView(svg, dungeon, floor) {
+export function youView(svg, dungeon, page) {
   svg.querySelector('.you')?.remove(); const e = document.createElementNS(NS, 'path'); svg.appendChild(e);
   for (const [k, v] of Object.entries({ class:'you', d:'M0 -10L7 7L0 3L-7 7Z', fill:'#fff', stroke:'#07060c', 'stroke-width':2, 'paint-order':'stroke', 'pointer-events':'none', visibility:'hidden' })) e.setAttribute(k, v);
-  return { draw(you) { const r = you && dungeon.rooms[you.room], on = r && r.floor === floor; e.setAttribute('visibility', on ? 'visible' : 'hidden'); if (!on) return; const p = onMap(r, you.x, you.z); e.setAttribute('transform', `translate(${f(p.x)} ${f(p.y)}) rotate(${f(-you.look * 180 / Math.PI)})`); } };
+  return { draw(you) { const r = you && dungeon.rooms[you.room], on = r && r.page === page.index; e.setAttribute('visibility', on ? 'visible' : 'hidden'); if (!on) return; const p = onMap(r, you.x, you.z); e.setAttribute('transform', `translate(${f(p.x)} ${f(p.y)}) rotate(${f(-you.look * 180 / Math.PI)})`); } };
 }

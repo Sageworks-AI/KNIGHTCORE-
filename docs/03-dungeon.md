@@ -35,14 +35,25 @@ On the map a knight is a round token and a monster a square one (`view-svg/life.
 
 **The dial** (`dungeon.chaos`, 0 to 1). Floors change pace and may turn back for a while, rooms wander faster and further, corridors stretch more, elements stray, and those who live there ignore their own rule now and then. It never touches the two rules. Rooms are still held inside, no corridor is cut, and two floors that have had no open stair for a minute turn steadily until they have one. The test runs 20 dungeons at full dial, and no two floors may wait 300 seconds. Ashmaw's room stays its own at any setting, and fights keep their own rules.
 
-**From outside** (`view-svg/floors.js`). A floor's map keeps still, as if you stood on it, and the rooms of other floors that its stairs lead to pass over it as dashed outlines. **All floors** shows the whole stack turning, with a line of light for every open stair.
+**From outside** (`view-svg/floors.js`). A floor's map keeps still, as if you stood on it, and the rooms of other floors that its stairs lead to pass over it as dashed outlines. Buttons beside the floors lead to the next page north, east, south or west, where there is one, and a sleeping page is drawn dark. **All floors** shows the whole stack turning, sleeping pages in grey, with a line of light for every open stair.
 
 A link such as `dungeon.html?seed=43&room=5&time=240&chaos=50` lives the dungeon forward with the dial at that value all along. If you moved the dial on the way, the result differs.
 
-**On foot** (`core/walk.js`). **Step inside** puts you in the room on show, in first person. Walk into a door and you come out of the one that leads back, in the next room. A stair works the same way while it is open, and holds you back while it is shut. You have to face a door or stair to use it, so walking past one does nothing. A sign over each door names the room behind it, with ✓ if you have been there and ⚔ if there is a fight. An arrow on the map shows where you are. Nobody in the dungeon sees you, and you change nothing. `dungeon.html?seed=43&room=5&view=fp` opens on foot. The view is `view-3d/passage.js`, so whoever lives in the room is there too.
+**Without end** (`core/growth.js`). Every floor is made of pages, side by side like tiles. A page is one map from `buildField`, and the three floors a dungeon starts with are its home pages, unchanged.
+- *Growing.* Each page has a room nearest to each of its four sides. When a knight reaches that room, or you do on foot, the page beyond is made and a door to it opens. It is joined to every page already beside it. A new page has 8 to 40 rooms and about one monster for every eight, of the kinds that live on that floor.
+- *Sleeping.* A page is awake while a knight or you are on it, or in a room with a door to it. Otherwise its rooms, monsters and marks stand still until somebody comes. The home pages never sleep, because the stairs are there. Monsters do not walk onto a sleeping page.
+- *Explorers.* A knight who knows every room next door heads for the nearest room no knight has seen, at most twelve doors away. Knights look for a stair only on the home pages. One who falls further out comes back there half the time, and at home otherwise.
+- *The two rules.* Rooms stay on their own page and pages do not overlap, so nothing leaves the dungeon, which is the disc its pages need to turn. No door is ever taken away, so every room can be reached.
+- *Names.* A page and its rooms carry the tile: `Vestibule 4 N1 E2` is one page north and two east of home. A page is the same for a seed whoever finds it. Only the ids of its rooms depend on the order, so a link to such a room names its tile as well: `&tile=floor.east.south.room`, counting floors and rooms from 0.
 
-**Five views:** whole floor, one room, from above, first person with walking, and who is inside.
+In one hour dungeon 43 grows from 50 rooms to 886. A minute costs no more to work out at the end than at the start.
+
+**On foot** (`core/walk.js`). **Step inside** puts you in the room on show, in first person. Walk into a door and you come out of the one that leads back, in the next room. A stair works the same way while it is open, and holds you back while it is shut. You have to face a door or stair to use it, so walking past one does nothing. A sign over each door names the room behind it, with ✓ if you have been there and ⚔ if there is a fight. An arrow on the map shows where you are. Nobody in the dungeon sees you, and all you change is that new pages appear and wake where you go. So a link with a time does not bring back a dungeon you have walked far in. `dungeon.html?seed=43&room=5&view=fp` opens on foot. The view is `view-3d/passage.js`, so whoever lives in the room is there too.
+
+**Five views:** the whole map (one page of a floor), one room, from above, first person with walking, and who is inside.
 
 Known gaps:
+- Stairs are only on the home pages.
+- **Fight in this room** rebuilds a far page fresh, so its doors may hang a little differently than they did on the map.
 - A door leads straight into the next room. The corridor between is only on the map.
 - The fighting passage has its own six looks (`PASSAGE_LOOKS` in `core/looks.js`), beside the twelve presets. Both have the same shape, so any room can wear either.

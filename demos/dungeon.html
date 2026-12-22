@@ -263,6 +263,7 @@ html, body {
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; } #stats-overlay { z-index: 6; } .inside #view-hint, .inside > .panel-label, .inside #stats-overlay div:not(:first-child):not(#stair-line) { display: none; }
 #later { position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; background: #06050ad0; font-size: 1rem; } #later[hidden] { display: none; }
 #floor-tabs { flex: none; padding: 0 14px 8px; } #panel-exterior.looks #floor-tabs { display: none; }
+#where { color: #a195bd; font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; padding-left: 4px; } #exterior-svg { transition: opacity .4s; } #panel-exterior.asleep #exterior-svg { opacity: .45; }
 #stack-svg { display: none; flex: 1 1 0; min-height: 0; width: 100%; } #panel-exterior.stack:not(.looks) #stack-svg { display: block; } #panel-exterior.stack #exterior-svg, #panel-exterior.stack #distortion-bar { display: none; }
 #chaos-dial { display: inline-flex; align-items: center; gap: 8px; } #chaos-dial input { width: 90px; accent-color: #e04030; } #chaos-dial output { min-width: 4ch; }
 #dark { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; background: #020104; color: var(--gold2); font-family: 'Cinzel', serif; font-size: 1.1rem; opacity: 0; pointer-events: none; }
@@ -320,7 +321,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
     <div id="side-tabs" class="opts"><button data-side="looks" aria-pressed="true">Variations</button><button data-side="map" aria-pressed="false">SVG map</button></div>
     <div id="floor-tabs" class="opts" role="group" aria-label="Floors"></div>
     <div id="variations"></div>
-    <div class="panel-label">EXTERIOR·FIELD <span>↗ corridor vectors</span></div>
+    <div class="panel-label">EXTERIOR·FIELD <span>↗ corridor vectors</span> <small id="where"></small></div>
     <svg id="exterior-svg" viewBox="0 0 480 580" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
     <svg id="stack-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Every floor, one over the other"></svg>
     <div id="people" class="opts" role="group" aria-label="Who is where"></div>
@@ -377,6 +378,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   <div class="fitem">RAYS·<span id="f-rays">—</span></div>
   <div class="fitem">NODES·<span id="f-nodes">—</span></div>
   <div class="fitem">CORRIDORS·<span id="f-edges">—</span></div>
+  <div class="fitem">ROOMS SO FAR·<span id="f-all">—</span></div>
   <div class="fitem">ENGINE·<b>ANGLECORE·v0.3</b></div>
 </div>
 
@@ -392,18 +394,19 @@ import { createPassage } from '../view-3d/passage.js';
 import { createRoomView } from '../view-3d/room.js';
 import { stackView, stairsView } from '../view-svg/floors.js';
 import { lifeView, token, youView } from '../view-svg/life.js';
+import { SIDES, whereIs } from '../core/growth.js';
 import { drawMap, moveMap } from '../view-svg/map.js';
 import { roomSvg } from '../view-svg/room.js';
 
 const HINTS = {
   orbit:'Drag to turn, scroll or pinch to zoom',
   top:  'From above. Drag to rotate, scroll or pinch to zoom',
-  all:  'The whole floor. Tap a room to go inside it',
+  all:  'The whole map. Tap a room to go inside it',
   fp:   'W A S D, arrows or the pad to walk, drag to look. Walk into a door to go through it',
 };
 
 const $ = id => document.getElementById(id), asked = new URLSearchParams(location.search);
-const model = { seed:43, field:null, active:0, chaos:0 };      // field is the floor on show, active the id of a room
+const model = { seed:43, field:null, active:0, chaos:0 };      // field is the page on show (core/growth.js), active the id of a room
 let dungeon, stacked = false, steps, stack;                               // every floor, whether they are all shown at once, and the two drawings of them
 let life, people, inside = false, first = 0, from = 0;   // who lives here, their tokens, whether we look in on them, and the room and the second to open at
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
@@ -430,6 +433,7 @@ function setView(v) {
   if (inside) { $('inside').hidden = false; watching ??= watch.start(); if (watching) watch.follow(life.scenes[model.active]); else { $('inside').hidden = true; inside = walking = false; v = 'orbit'; } }
   room.sleep(inside); $('panel-interior').classList.toggle('inside', inside);
   if (!inside) { $('inside').hidden = true; watch.follow(null); if (was) room.build(); room.setView(v); }
+  life.visit(walking ? model.active : null);
   if (walking && you.room!==model.active) { you.enter(model.active); you.events.length = 0; }
   if (walking) $('stage').focus({ preventScroll:true });
   $('stage').classList.toggle('fp', walking); $('step').textContent = walking ? 'Step out' : 'Step inside'; $('dark').style.opacity = 0; mark?.draw(walking && you);
@@ -446,39 +450,49 @@ function paintMap() {
   $('f-anchors').textContent = anchors.length;
   $('f-rays').textContent = anchors.reduce((s,a)=>s+a.n,0);
   $('f-nodes').textContent = rooms.length;
-  $('f-edges').textContent = corridors.length;
+  $('f-edges').textContent = corridors.length; $('f-all').textContent = dungeon.rooms.length;
 }
 
 // ── Who is where ──
 const who = id => life.scenes[id].units.filter(u => u.alive).map(u => '<br/>'+u.def.name).join('');
+let listed = '';                                                         // who is in the list: every knight, and the monsters that are awake
 function buildPeople() {
-  drawFloor();
-  $('people').innerHTML = `<button class="to-fight">Go to a fight</button>` + life.actors.map(a => `<button data-a="${a.id}"><svg viewBox="-10 -10 20 20" aria-hidden="true">${token(a.def)}</svg><span>${a.def.name}<small></small></span></button>`).join('');
-  tellPeople();
+  drawFloor(); listPeople();
 }
-/** The tokens and stairs of the floor on show. drawMap has drawn the rest. */
+function listPeople() {
+  const L = life.actors.filter(a => a.side==='knights' || life.up.includes(a)), now = L.map(a => a.id).join(), box = $('people'), had = document.activeElement?.closest('#people button')?.dataset.a; if (now===listed && box.children.length) return tellPeople(); listed = now; const x = box.scrollLeft;
+  $('people').innerHTML = `<button class="to-fight">Go to a fight</button>` + L.map(a => `<button data-a="${a.id}"><svg viewBox="-10 -10 20 20" aria-hidden="true">${token(a.def)}</svg><span>${a.def.name}<small></small></span></button>`).join('');
+  box.scrollLeft = x; if (had) box.querySelector(`[data-a="${had}"]`)?.focus({ preventScroll:true }); tellPeople();
+}
+const drawStack = () => { stack = stackView($('stack-svg'), life, { active:model.active, onPick:k => showFloor(k) }); };
+/** The tokens and stairs of the page on show. drawMap has drawn the rest. */
 function drawFloor() {
-  mark = youView($('exterior-svg'), dungeon, model.field.floor); mark.draw(walking && you); steps = stairsView($('exterior-svg'), dungeon, model.field.floor); people = lifeView($('exterior-svg'), life, model.field.floor);
-  stack = stackView($('stack-svg'), life, { active:model.active, onPick:k => showFloor(k) });
-  $('floor-tabs').innerHTML = `<button data-f="all" aria-pressed="${stacked}">All floors</button>` + dungeon.floors.map((f, k) => `<button data-f="${k}" aria-pressed="${!stacked && f===model.field}">Floor ${k+1}</button>`).join('');
+  mark = youView($('exterior-svg'), dungeon, model.field); mark.draw(walking && you); steps = stairsView($('exterior-svg'), dungeon, model.field); people = lifeView($('exterior-svg'), life, model.field);
+  if (stacked || !stack) drawStack();
+  $('floor-tabs').innerHTML = `<button data-f="all" aria-pressed="${stacked}">All floors</button>` + dungeon.floors.map((f, k) => `<button data-f="${k}" aria-pressed="${!stacked && k===model.field.floor}">Floor ${k+1}</button>`).join('') + (stacked ? '' : SIDES.map((s, i) => model.field.next[i] ? `<button data-go="${i}" aria-label="Next page, ${WAYS[i]}">${'▴▸▾◂'[i]} ${s.name}</button>` : '').join('')); tellWhere();
   $('panel-exterior').classList.toggle('stack', stacked);
 }
-function showFloor(k) {
-  stacked = k==='all'; if (!stacked && walking) { model.field = dungeon.floors[k]; buildRoomSelector(); paintMap(); }          // another floor's map is only looked at
-  else if (!stacked && dungeon.floors[k]!==model.field) { model.field = dungeon.floors[k]; model.active = model.field.rooms[0].id; if (inside) setView('orbit'); buildRoomSelector(); updateActiveRoom(); tellPeople(); }
-  drawFloor(); $('floor-tabs').querySelector(`[data-f="${k}"]`).focus();
+const WAYS = ['north', 'east', 'south', 'west'];
+/** Which page this is, and whether it sleeps. */
+function tellWhere() { const w = $('where'), p = model.field; $('panel-exterior').classList.toggle('asleep', !stacked && p.asleep); if (w) { const t = stacked ? '' : `${whereIs(p) || 'Home'}${p.asleep ? ', asleep' : ''}`; if (w.textContent!==t) w.textContent = t; } }
+function showFloor(k) { showPage(k==='all' ? null : dungeon.floors[k], `[data-f="${k}"]`); }
+function showPage(page, button) {
+  stacked = !page; if (!stacked && walking) { model.field = page; buildRoomSelector(); paintMap(); }          // another page is only looked at
+  else if (!stacked && page!==model.field) { model.field = page; model.active = model.field.rooms[0].id; if (inside) setView('orbit'); buildRoomSelector(); updateActiveRoom(); tellPeople(); }
+  drawFloor(); ($('floor-tabs').querySelector(button) || $('floor-tabs').querySelector('[aria-pressed=true]')).focus();
 }
-$('floor-tabs').addEventListener('click', e => { const f = e.target.closest('button')?.dataset.f; if (f) showFloor(f==='all' ? f : +f); });
+$('floor-tabs').addEventListener('click', e => { const { f, go } = e.target.closest('button')?.dataset || {}; if (f) showFloor(f==='all' ? f : +f); else if (go) showPage(model.field.next[go], `[data-go="${go}"]`); });
 /** What the drawings on the left show now. */
-function moveDrawings() { if (stacked) stack.draw(); else { moveMap($('exterior-svg')); steps.draw(); people.draw(); } }
+function moveDrawings() { if (stacked) { if (stack.stale) drawStack(); else stack.draw(); } else { moveMap($('exterior-svg')); steps.draw(); people.draw(); } }
+const fights = () => life.awake.flatMap(p => p.rooms).map(r => r.id).filter(i => life.fighting(i));
 function tellPeople() {
   const put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
-  life.actors.forEach((a, i) => {
-    const b = $('people').children[i+1], R = dungeon.rooms, at = r => `${R[r].name}, floor ${R[r].floor+1}`, fell = a.fellAt!==null, fights = !fell && a.room!==null && life.fighting(a.room);
-    b.dataset.in = fell ? 'fell' : fights ? 'fight' : '';
-    put(b.querySelector('small'), fell ? 'fallen' : a.stairs ? `on the stair to floor ${R[a.to].floor+1}` : a.room===null ? `on the way to ${at(a.to)}` : `${fights ? 'fights' : 'is'} in ${at(a.room)}`);
+  [...$('people').children].slice(1).forEach(b => {
+    const a = life.actors[b.dataset.a], R = dungeon.rooms, at = r => `${R[r].name}, floor ${R[r].floor+1}`, fell = a.fellAt!==null, busy = !fell && a.room!==null && life.fighting(a.room);
+    b.dataset.in = fell ? 'fell' : busy ? 'fight' : '';
+    put(b.querySelector('small'), fell ? 'fallen' : a.stairs ? `on the stair to floor ${R[a.to].floor+1}` : a.room===null ? `on the way to ${at(a.to)}` : `${busy ? 'fights' : 'is'} in ${at(a.room)}`);
   });
-  $('people').firstChild.disabled = !life.scenes.some((s, i) => life.fighting(i));
+  $('people').firstChild.disabled = !fights().length;
   document.querySelectorAll('.room-btn').forEach((b, i) => { const r = model.field.rooms[i]; put(b, `${r.sides}∠ ${r.name}${r.stair ? r.stair.down ? ' ▼' : ' ▲' : ''}${life.fighting(r.id) ? ' ⚔' : ''}`); });
   const s = activeRoom().stair, soon = s && dungeon.stairs[s.link].soon; $('stair-line').hidden = !s;
   if (s) put($('s-stair'), `${s.down ? 'down' : 'up'} to floor ${dungeon.rooms[s.to].floor+1}, ${s.open ? 'open' : `opens in about ${Math.max(5, Math.round(soon/5)*5)} s`}`);
@@ -486,7 +500,7 @@ function tellPeople() {
 $('people').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.a) { const a = life.actors[b.dataset.a], to = a.room ?? a.to; if (to!==null) open(to); return; }
-  const on = life.scenes.map((s, i) => i).filter(i => life.fighting(i)); if (on.length) open(on.find(i => i > model.active) ?? on[0]);   // press again for the next one
+  const on = fights(); if (on.length) open(on.find(i => i > model.active) ?? on[0]);   // press again for the next one
 });
 
 // ── Variations: ready-made looks, each drawn as a small picture ──
@@ -515,7 +529,7 @@ function paintDock() {
   const set = (id,html) => { const e = $(id), x = e.scrollLeft; e.innerHTML = html; e.scrollLeft = x; };
   const opts = (kind,o,on) => Object.entries(o).map(([k,v]) =>
     `<button data-${kind}="${k}" aria-pressed="${k===on}">${kind==='light'?`<i style="background:${v.color||'conic-gradient('+MIX.join()+')'}"></i>`:''}${v.label}</button>`).join('');
-  set('o-view', opts('view',{all:{label:'Whole floor'},orbit:{label:'One room'},top:{label:'From above'},fp:{label:'First person'},inside:{label:'Who is inside'}},walking ? 'fp' : inside ? 'inside' : room.view));
+  set('o-view', opts('view',{all:{label:'Whole map'},orbit:{label:'One room'},top:{label:'From above'},fp:{label:'First person'},inside:{label:'Who is inside'}},walking ? 'fp' : inside ? 'inside' : room.view));
   const custom = !LIGHTS[look.light];
   document.querySelectorAll('#o-light button').forEach(b=>b.remove());
   $('o-light').insertAdjacentHTML('afterbegin', opts('light',LIGHTS,look.light));
@@ -526,8 +540,10 @@ function paintDock() {
   set('o-walls', opts('walls',WALLS,look.walls));
   set('o-ground', opts('ground',GROUNDS,look.ground));
 }
+/** A room beyond the home pages is named in a link by its tile as well, as its id depends on who found it first. */
+const tileOf = r => { const p = dungeon.pages[r.page]; return p.px || p.py ? { tile:[p.floor, p.px, p.py, r.id-p.rooms[0].id].join('.') } : {}; };
 /** Every room back in the one look asked for, or in its own. */
-function dress() { for (const f of dungeon.floors) f.rooms.forEach((r, i) => { r.look = { ...(lookAll || lookFor(f.seed, i)) }; }); }
+function dress(pages = dungeon.pages) { for (const f of pages) f.rooms.forEach((r, i) => { r.look = { ...(lookAll || lookFor(f.seed, i)) }; }); }
 function changeLook(part) {
   activeRoom().look = { ...activeRoom().look, ...part };
   paintDock(); room.build(); paintMap();
@@ -539,7 +555,7 @@ $('dock').addEventListener('click', e => {
   else if (key) changeLook({ [key]:d[key] });
   else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); paintMap(); }
   else if (b.id==='look-mix') { lookAll = null; dress(); updateActiveRoom(); }
-  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, light, bright, walls, ground }); }
+  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, ...tileOf(activeRoom()), light, bright, walls, ground }); }
   if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus();
 });
 $('custom-light').addEventListener('input', e => changeLook({ light:e.target.value }));
@@ -562,7 +578,7 @@ stage.sign = id => { const r = dungeon.rooms[id], s = activeRoom().stair, up = s
 function walkOn(dt) {
   const on = (...k) => k.some(q => keys.has(q)) ? 1 : 0;
   you.step(dt, { ahead:on('w','arrowup')-on('s','arrowdown'), side:on('d')-on('a'), turn:on('q','arrowleft')-on('e','arrowright') }, life.scenes[you.room].units);
-  for (const e of you.events.splice(0)) { model.active = e.room; updateActiveRoom(); $('view-hint').textContent = ''; }
+  for (const e of you.events.splice(0)) { life.visit(e.room); hear(); model.active = e.room; updateActiveRoom(); $('view-hint').textContent = ''; }
   if (you.going) $('dark').textContent = dungeon.rooms[you.going.to].name; $('dark').style.opacity = you.dark; mark.draw(you);
 }
 
@@ -571,7 +587,7 @@ function updateActiveRoom() {
   if (!model.field) return;
   const nd = activeRoom();
   if (!nd) return;
-  if (dungeon.floors[nd.floor]!==model.field) { model.field = dungeon.floors[nd.floor]; buildRoomSelector(); }
+  if (dungeon.pages[nd.page]!==model.field) { model.field = dungeon.pages[nd.page]; buildRoomSelector(); }
 
   $('s-room').textContent  = nd.name;
   $('s-sides').textContent = nd.sides;
@@ -648,23 +664,31 @@ $('chaos').addEventListener('change', () => { if (!inside) room.build(); });
 let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const paintDrift = () => { $('btn-drift').classList.toggle('active', moving); $('btn-drift').setAttribute('aria-pressed', moving); };
 $('btn-drift').onclick = () => { moving = !moving; paintDrift(); };
+/** What has happened: the dungeon may have grown. Returns the rooms whose doors were hung afresh. */
+function hear() {
+  const E = life.events.splice(0), turned = E.filter(e => e.type==='doors').map(e => e.room), grown = E.filter(e => e.type==='grew').map(e => dungeon.pages[e.page]);
+  if (grown.length) { if (lookAll) dress(grown); if (grown.some(p => p.next.includes(model.field))) { paintMap(); drawFloor(); } $('f-all').textContent = dungeon.rooms.length; }
+  return turned;
+}
 function moveOn(dt) {
-  life.step(dt); for (const s of life.scenes) if (s!==watch.fight || !inside) s.events.length = 0;
-  const turned = life.events.splice(0).filter(e => e.type==='doors').map(e => e.room);
+  life.step(dt); for (const p of life.awake) for (const r of p.rooms) { const s = life.scenes[r.id]; if (s!==watch.fight || !inside) s.events.length = 0; }
+  const turned = hear();
   if ($('main').classList.contains('map')) moveDrawings();
-  if ((told += dt) > 0.5) { told = 0; tellPeople(); }
+  if ((told += dt) > 0.5) { told = 0; listPeople(); tellWhere(); }
   stage.circles = life.fighting(model.active);
   if (inside) return;
-  if (room.view!=='all') { if (turned.includes(model.active)) room.build(); } else if (turned.some(i => dungeon.rooms[i].floor===model.field.floor)) room.build(); else room.move();
+  if (room.view!=='all') { if (turned.includes(model.active)) room.build(); } else if (turned.some(i => dungeon.rooms[i].page===model.field.index)) room.build(); else room.move();
 }
 /** A dungeon opened at a later second is lived through up to it first, a slice in every frame. */
-let told = 0, late = 0;
+let told = 0, late = 0, tile = null;
 function catchUp() {
-  for (const end = performance.now() + 40; late > 0 && performance.now() < end; late -= 0.5) life.step(Math.min(0.5, late));
+  room.sleep(true);                                                       // nothing behind the cover needs drawing
+  for (const end = performance.now() + 100; late > 0 && performance.now() < end; late -= 0.5) life.step(Math.min(0.5, late));
   $('later').hidden = late <= 0; $('later').textContent = `Living through the first ${Math.ceil(life.time / 60)} minutes`;
-  if (late > 0) return;
-  life.events.length = 0; for (const s of life.scenes) s.events.length = 0;
-  updateActiveRoom(); moveDrawings(); if (room.view==='all') room.move(); if (!walking && asked.has('room') && life.scenes[model.active].units.length) setView('inside');
+  if (late > 0) return; room.sleep(inside);
+  life.events.length = 0; for (const s of life.scenes) s.events.length = 0; if (lookAll) dress();
+  if (tile) { const [floor, px, py, i] = tile; tile = null; const rooms = life.reveal(floor, px, py).rooms; model.active = (rooms[i] || rooms[0]).id; hear(); if (walking) { you.enter(model.active); you.events.length = 0; life.visit(model.active); } }
+  updateActiveRoom(); listPeople(); moveDrawings(); if (room.view==='all') room.move(); if (!walking && asked.has('room') && life.scenes[model.active].units.length) setView('inside');
 }
 let last = 0;
 requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.1, (now-last)/1000); last = now; if (late > 0) catchUp(); else { if (moving && dt > 0) moveOn(dt); if (walking) walkOn(dt); } });
@@ -681,6 +705,7 @@ if (!room.start()) $('no-gl').style.display = 'grid';
 const num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
 first = num('room'); from = Math.min(3600, num('time'));                                  // ?seed=43&room=5 opens on that room, &time=60 after a minute of drifting
 model.seed = num('seed') || model.seed; $('chaos').value = Math.min(100, num('chaos')); dial();
+{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < 3 && Math.abs(t[1])+Math.abs(t[2]) <= 40 && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
 generate(model.seed); paintDrift(); setSide('map');
 setView(asked.get('view')==='fp' ? 'fp' : asked.has('room') ? 'orbit' : 'all'); room.settle();
 </script>

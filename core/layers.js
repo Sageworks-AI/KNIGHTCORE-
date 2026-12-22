@@ -1,7 +1,7 @@
 /* Several floors, one over the other. Each is a map of dungeon.js that turns about the middle at its own speed, its own way round.
  *   const dungeon = buildDungeon(43);  const layers = createLayers(dungeon);  layers.step(dt);
  *   dungeon.rooms, .corridors   of every floor together. A room's id is its place in rooms, and room.floor says which floor it is on
- *   dungeon.floors              one field for each floor, the top one first: { seed, anchors, rooms, corridors, W, H, floor, all }. all is dungeon.rooms
+ *   dungeon.floors              the home page of each floor, the top one first. It is a field, and floors grow by more pages beside it (growth.js)
  *   dungeon.turns               how far each floor has turned, in radians
  *   dungeon.stairs              [{ a, b, open, soon, shut }]. a is the room above, b the one below. soon: about how many seconds until they stand over
  *                               each other, at a steady pace. shut: seconds since it was open
@@ -17,13 +17,15 @@
  */
 import { createDrift, TICK } from './drift.js';
 import { RIM, buildField } from './dungeon.js';
+import { addPage, gatesOf } from './growth.js';
 import { between, mkRng } from './rng.js';
 import { areaOf, innerRadius } from './room.js';
 
 const LINKS = 4,            // stairs between two floors, where there are rooms for them
   REACH = 0.85,             // a stair is open while its rooms are closer than this much of their two sizes, so while they overlap
   PATIENCE = 60;            // seconds two floors may be without an open stair before they stop straying
-export const discOf = ({ W, H }) => Math.hypot(W / 2 + RIM, H / 2 + RIM);
+/** How far from the middle anything can be. It grows with the dungeon. */
+export const discOf = ({ W, H, pages = [{ px:0, py:0 }] }) => Math.max(...pages.map(p => Math.hypot((Math.abs(p.px) + 0.5) * (W + RIM * 2), (Math.abs(p.py) + 0.5) * (H + RIM * 2))));
 
 /** Where a room of any floor is, on the map of this one. */
 export function seenFrom(dungeon, floor, room) {
@@ -34,13 +36,10 @@ const reachOf = (a, b) => (a.outer + b.outer) * REACH;
 const apart = (dungeon, a, b) => { const p = seenFrom(dungeon, b.floor, a); return Math.hypot(p.x - b.x, p.y - b.y); };
 
 export function buildDungeon(seed, count = 3) {
-  const rooms = [], corridors = [], floors = [];
-  for (let k = 0; k < count; k++) {
-    const f = buildField(seed + k * 7919), n = rooms.length; if (k) for (const r of f.rooms) { r.id += n; r.floor = k; r.name = r.name.replace(/\d+$/, r.id + 1); for (const d of r.doors) d.to += n; }
-    for (const c of f.corridors) { c.from += n; c.to += n; } rooms.push(...f.rooms); corridors.push(...f.corridors); floors.push(Object.assign(f, { floor:k, all:rooms }));
-  }
+  const dungeon = { seed, floors:[], pages:[], places:new Map(), rooms:[], corridors:[], stairs:[], chaos:0 }, { floors } = dungeon;
+  for (let k = 0; k < count; k++) floors.push(addPage(dungeon, buildField(seed + k * 7919), k));
   const { W, H } = floors[0], rng = mkRng(seed * 29 + 11), turns = floors.map(() => rng() * 6.283), first = rng() < 0.5 ? 1 : -1, spins = floors.map((f, k) => first * (k % 2 ? -1 : 1) * between(rng, 0.55, 0.95) * Math.PI / 180);
-  const dungeon = { seed, floors, rooms, corridors, W, H, turns, spins, stairs:[], chaos:0 };
+  Object.assign(dungeon, { W, H, turns, spins });
 
   // stairs join rooms that pass over each other: as far from the middle as each other, and far enough out to pass
   const out = r => Math.hypot(r.x - W / 2, r.y - H / 2), free = r => !r.stair && r.id !== 0 && r !== quiet[r.floor], quiet = floors.map(f => f.rooms.slice().sort((a, b) => areaOf(b) - areaOf(a))[0]);   // the largest room of a floor is left in peace
@@ -52,7 +51,7 @@ export function buildDungeon(seed, count = 3) {
       for (const [r, o] of [[hit.a, hit.b], [hit.b, hit.a]]) { const q = rng() * 6.283, d = innerRadius(r) * 0.52; r.stair = { to:o.id, x:Math.cos(q) * d, z:Math.sin(q) * d, down:o.floor > r.floor, link }; }
     }
   }
-  look(dungeon); return dungeon;
+  for (const f of floors) f.gates = gatesOf(f); look(dungeon); return dungeon;
 }
 
 /** Which stairs are open now. Tells about each that changed. */

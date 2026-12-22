@@ -5,7 +5,7 @@
  *                  between two rooms, and then from, to and t say where, and stairs whether the way is a stair. cast is the element in use, or null.
  *   life.scenes    one for each room, by id: a battle that waits. Its units are whoever is in the room, its marks stay on the floor.
  *   life.fighting(id), life.air (seeds and marks of the elements, on the map), life.events.splice(0)
- * events: doors, stairs, meet, join, won, fell, back, cast.
+ * events: doors, stairs, meet, join, won, fell, back, cast, grew.
  *
  * MONSTERS  roam by the rule in their own entry: drift wanders, chase goes where a knight is near, orbit circles, keep never leaves.
  * KNIGHTS   seek the door they have not been through for longest, avoid a crowd, rest when hurt, and come when a friend fights next door.
@@ -15,11 +15,17 @@
  *           but whoever is on it arrives. Knights who have
  *           had enough of a floor go to one and wait. field.chaos, the dial, makes everybody ignore their own rule now and then.
  * THE LAIR  whoever has the rule keep gets the largest room, and no other monster goes in.
- * The same seed and time always give the same dungeon.
+ * GROWTH    a dungeon of pages (growth.js) has no end. When a knight reaches the room at the side of a page, the next page is there, and life with it.
+ *           Knights who know every room next door go to the nearest one that no knight has seen.
+ *           The home pages never sleep. Any other page does, unless a knight is on it or could step onto it: its rooms, monsters and marks stand still.
+ *           A knight who falls out there comes back on the page where it fell half the time, so not every search starts from home.
+ *           life.visit(id) counts you as an explorer in that room, null as gone. life.reveal(floor, px, py) opens a page at once. life.up is everyone who is awake.
+ * The same seed and time always give the same dungeon, if nobody visits.
  */
 import { battle, Battle } from './battle.js';
 import { TICK } from './drift.js';
 import { ELEMENTS, affinity } from './elements.js';
+import { grow, reachPage } from './growth.js';
 import { createLayers } from './layers.js';
 import { between, mkRng } from './rng.js';
 import { areaOf, doorAt, doorTo, innerRadius, onMap, onWay, wayBetween } from './room.js';
@@ -34,7 +40,8 @@ const FULL = 5,               // this many in a room is a crowd
   REACH = 90,                 // map units at which an element notices a foe
   AFTER = 2.5,                // seconds a won fight goes on ringing
   LIES = 7,                   // how long the fallen lie where they fell
-  LINGER = 0.4;               // how fast marks fade once a fight is over
+  LINGER = 0.4,               // how fast marks fade once a fight is over
+  SPARSE = 8;                 // rooms to one monster on a new page. Knights are often alone out there
 const pace = d => 1 + (d.speed || 2) * 0.45;    // metres a second at a walk
 
 /** The air of the whole map: the elements' own world, where only foes are touched and nobody dies. */
@@ -43,6 +50,7 @@ class Air extends World {
   hurt(from, to, n) { if (from.side !== to.side) to.hp = Math.max(Math.min(to.hp, 20), to.hp - n * 0.6 * affinity(from.el, to.el)); }
   ignite(from, to) { if (from.side !== to.side) super.ignite(from, to); }
   grow() {} starve() {}
+  keep(p) { const { ox = 0, oy = 0 } = this.pageOf(this.caster), q = super.keep({ x:p.x - ox, y:p.y - oy }); return { x:q.x + ox, y:q.y + oy }; }
 }
 
 /** Every monster once, and more of each but the boss where there is more dungeon: about one for every five rooms. */
@@ -51,6 +59,8 @@ export function crowdFor(field) {
   for (let i = 0; more.length && all.length < Math.min(24, field.rooms.length / 5); i++) all.push(more[i % more.length]); return all;
 }
 
+const newcomers = (field, floor) => { const last = field.floors.length - 1, all = MONSTERS.filter(d => !d.boss), own = all.filter(d => Math.round((SETS[d.set].depth ?? 0) * last) === floor); return (own.length ? own : all).map(d => d.id); };
+
 export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field) } = {}) {
   const { rooms } = field, layers = createLayers(field), rng = mkRng(field.seed * 71 + 5), events = [];
   const scenes = rooms.map(room => battle({ room, seed:room.seed })), nursery = battle({ seed:field.seed + 1 }), air = new Air({ w:field.W, h:field.H, chaos:0, seed:field.seed + 2 });
@@ -58,23 +68,50 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   const say = (type, o) => { if (events.length < 200) events.push({ type, at:time, ...o }); };
   let time = 0, owed = 0; field.chaos ??= 0;
 
-  const start = 0, last = rooms[rooms.length - 1].floor, floorOf = def => Math.round((SETS[def.set].depth ?? 0) * last), deepest = rooms.filter(r => r.floor === last && r.id !== start && !r.stair);
+  const start = 0, last = field.floors ? field.floors.length - 1 : 0, floorOf = def => Math.round((SETS[def.set].depth ?? 0) * last), deepest = rooms.filter(r => r.floor === last && r.id !== start && !r.stair);
   const lair = monsters.some(id => defs[id].roam === 'keep') && rooms.length > 2 && deepest.length ? deepest.sort((a, b) => areaOf(b) - areaOf(a) || b.outer - a.outer)[0].id : -1;
 
   // ── everyone ──
-  const actors = [...knights, ...monsters].map((id, i) => {
-    const def = defs[id], side = def.cls ? 'knights' : 'monsters';
-    const a = { id:i, def, side, unit:null, room:null, from:null, to:null, t:0, stairs:false, floor:0, x:0, y:0, goal:null, wait:0, seen:new Map(), gaveUp:new Map(), floorAt:0, home:0, turn:0, cast:null, castAt:between(rng, 4, 14), left:0, backAt:0, fellAt:null };
+  const known = new Set();                                               // rooms some knight has been in
+  const actors = [], pages = field.pages || null, pageOf = id => pages ? pages[rooms[id].page] : field; let up = [], awake = [], visitor = null;
+  air.pageOf = b => b ? pages ? pages[b.actor.page] : field : {};
+  function enlist(id, where) {
+    const i = actors.length, def = defs[id], side = def.cls ? 'knights' : 'monsters';
+    const a = { id:i, def, side, unit:null, room:null, from:null, to:null, t:0, stairs:false, floor:0, x:0, y:0, goal:null, wait:0, seen:new Map(), gaveUp:new Map(), floorAt:0, home:0, page:0, on:[], turn:0, cast:null, castAt:between(rng, 4, 14), left:0, backAt:0, fellAt:null };
     a.body = { id:i, actor:a, side, on:false, el:def.el || def.els[0], x:0, y:0, vx:0, vy:0, hp:100, max:100, level:1, phase:0, wait:0, held:false, burn:0, burnBy:null, drench:0, cold:0, frozen:0, stagger:0, silence:0, root:0, drag:0, stats:null };
-    air.bodies.push(a.body); a.home = def.roam === 'keep' && lair >= 0 ? lair : side === 'knights' ? start : pick([r => r.floor === floorOf(def) && r.id !== start && r.id !== lair, () => true].map(ok => rooms.filter(ok)).find(L => L.length)).id;
-    return a;
-  });
+    a.home = where ? pick(where).id : def.roam === 'keep' && lair >= 0 ? lair : side === 'knights' ? start : pick([r => r.floor === floorOf(def) && r.id !== start && r.id !== lair, () => true].map(ok => rooms.filter(ok)).find(L => L.length)).id;
+    a.page = rooms[a.home].page ?? 0; actors.push(a); return a;
+  }
   const here = id => scenes[id].units.filter(u => u.alive), of = (id, side) => here(id).filter(u => u.side === side);
   const fighting = id => scenes[id].hot;
+  const note = (a, id) => { a.seen.set(id, time); a.on[rooms[id].floor] = time; if (a.side === 'knights') { known.add(id); reach(id); } };
+
+  // ── growing, and sleeping ──
+  /** An explorer is here. If this is the way out to a side where there is nothing yet, there is something now. */
+  function reach(id) {
+    if (!pages) return; const p = pageOf(id), sides = p.gates.flatMap((g, side) => g === id && !p.next[side] ? [side] : []); for (const side of sides) open(p, side); if (sides.length) stir();
+  }
+  /** The page on that side, with somebody in it. */
+  function open(p, side) {
+    if (p.next[side]) return p.next[side]; const { page, hung } = grow(field, p, side);
+    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed })); const kinds = newcomers(field, page.floor), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
+    for (let n = Math.max(1, Math.round(page.rooms.length / SPARSE)); n > 0; n--) { const a = enlist(pick(kinds), quiet.length ? quiet : page.rooms); wake(a, a.home); place(a); }
+    say('grew', { page:page.index }); for (const room of hung) say('doors', { room }); return page;
+  }
+  /** Who and what is awake: the home pages, and every page an explorer is on or could step onto. */
+  function stir() {
+    if (pages) {
+      const on = new Set(field.floors.map(f => f.index)), add = id => { on.add(rooms[id].page); for (const d of rooms[id].doors) on.add(rooms[d.to].page); };
+      for (const a of actors) if (a.side === 'knights') for (const id of a.room !== null ? [a.room] : a.fellAt === null && a.from !== null ? [a.from, a.to] : []) add(id); if (visitor !== null) add(visitor);
+      awake = pages.filter(p => !(p.asleep = !on.has(p.index)));
+    } else awake = [field];
+    up = actors.filter(a => { const yes = !pages || a.side === 'knights' || !pages[a.page].asleep; if (!yes && a.cast) { a.cast = null; a.body.held = false; } return yes; }); air.bodies = up.map(a => a.body);
+  }
+
   /** On its feet again, whole, somewhere in this room. */
   function wake(a, id) {
     a.unit = nursery.add(a.def, a.side, 0, 0); a.unit.actor = a; nursery.units = []; a.fellAt = null; a.goal = null; a.wait = between(rng, 0.5, 4);
-    const r = innerRadius(rooms[id]) * 0.6; a.room = id; a.seen.set(id, time); scenes[id].enter(a.unit, between(rng, -r, r), between(rng, -r, r)); check(id);
+    const r = innerRadius(rooms[id]) * 0.6; a.room = id; note(a, id); scenes[id].enter(a.unit, between(rng, -r, r), between(rng, -r, r)); check(id);
   }
 
   // ── fights ──
@@ -95,14 +132,14 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   // ── elements on the road ──
   const end = a => { a.cast = null; a.body.held = false; a.castAt = time + between(rng, 10, 24); };
   function elements() {
-    for (const a of actors) {
+    for (const a of up) {
       const b = a.body, u = a.unit; b.floor = a.floor; b.on = a.fellAt === null && !a.stairs && !(a.room !== null && fighting(a.room)); if (!b.on) { Object.assign(b, { burn:0, drench:0, cold:0, frozen:0, stagger:0, silence:0, root:0, drag:0, vx:0, vy:0 }); continue; }
       b.x = b.x0 = a.x; b.y = b.y0 = a.y; b.hp = u.life / u.max * 100; b.stats = ELEMENTS[b.el].scale.at(b.level, b);
       const t = b.frozen > 0 ? 0 : TICK * (1 - b.drag); b.drag = 0; b.frozen = Math.max(0, b.frozen - TICK); b.cold = Math.max(0, b.cold - TICK * 0.3);
       for (const k of ['drench', 'stagger', 'silence', 'root']) b[k] = Math.max(0, b[k] - t);
       if (b.burn > 0) { b.burn = Math.max(0, b.burn - t); air.hurt(b.burnBy, b, 3 * t); }
     }
-    for (const a of actors) {
+    for (const a of up) {
       const b = a.body, code = () => ELEMENTS[b.el].code; if (!b.on) continue;
       if (!a.cast && time > a.castAt) {
         a.castAt = time + 1; if (b.silence > 0 || !air.bodies.some(o => o.on && o.side !== b.side && o.floor === b.floor && Math.hypot(o.x - b.x, o.y - b.y) < REACH)) continue;
@@ -114,7 +151,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
       for (const s of air.seeds) s.floor ??= b.floor; for (const m of air.marks.slice(marks)) m.floor = b.floor; if (other.length) air.seeds.push(...other);
     }
     air.time += TICK; air.tend(TICK);
-    for (const a of actors) if (a.body.on) {                             // what it did to them
+    for (const a of up) if (a.body.on) {                             // what it did to them
       const b = a.body, u = a.unit; u.life = Math.min(u.max, b.hp / 100 * u.max); const ease = Math.hypot(b.vx, b.vy) < 0.5 ? 0 : 1 - TICK * 2.5; b.vx *= ease; b.vy *= ease;
       const x = (b.x - b.x0) + b.vx * TICK * 0.3, y = (b.y - b.y0) + b.vy * TICK * 0.3; if (!x && !y || a.room === null && (a.t < 0.03 || a.t > 0.97)) continue;
       if (a.room !== null) { const r = rooms[a.room], k = r.outer * 0.76 / r.radius; Object.assign(u, scenes[a.room].keep(u.x + x / k, u.z + y / k, 0.3, u.r)); }
@@ -147,8 +184,8 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
       const u = a.unit, friends = of(a.room, 'knights').length; if (u.life < u.max * 0.6) { if (rng() < 0.4) amble(a); return; }
       const help = out.find(r => fighting(r) && of(r, 'knights').length > 0); if (help !== undefined) return leave(a, help);
       const risk = r => of(r, 'monsters').reduce((n, v) => n + (v.def.boss ? 3 : 1), 0), calm = out.filter(r => risk(r) <= friends + field.chaos * 3 || rng() < 0.06);
-      if (time - a.floorAt > RESTLESS && field.stairs?.length) {           // enough of this floor: to a stair, and wait there for it to open
-        const been = f => Math.max(-1e9, ...[...a.seen].filter(([r]) => rooms[r].floor === f).map(([, t]) => t)), leads = r => rooms[r].stair && time - been(rooms[rooms[r].stair.to].floor) > AWAY && field.stairs[rooms[r].stair.link].soon < STAY && !(time - (a.gaveUp.get(r) ?? -1e9) < AWAY), s = rooms[a.room].stair;
+      if (time - a.floorAt > RESTLESS && field.stairs?.length && (!pages || a.page < field.floors.length)) {           // enough of this floor, and not far out on it: to a stair, and wait there for it to open
+        const been = f => a.on[f] ?? -1e9, leads = r => rooms[r].stair && time - been(rooms[rooms[r].stair.to].floor) > AWAY && field.stairs[rooms[r].stair.link].soon < STAY && !(time - (a.gaveUp.get(r) ?? -1e9) < AWAY), s = rooms[a.room].stair;
         if (leads(a.room)) {
           if (field.stairs[s.link].open) { if (out.includes(s.to)) return leave(a, s.to); }
           else if (time - a.seen.get(a.room) < STAY) { const q = between(rng, -0.6, 0.6), c = Math.cos(q), n = Math.sin(q); a.goal = { x:(s.x * c - s.z * n) * 0.8, z:(s.x * n + s.z * c) * 0.8 }; return; }
@@ -156,11 +193,12 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
         }
         const next = toward(a.room, 12, leads, r => calm.includes(r) || !out.includes(r)); if (next !== null) return leave(a, next);
       }
+      if (pages && calm.every(r => known.has(r))) { const next = toward(a.room, 12, r => !known.has(r), r => calm.includes(r) || !out.includes(r)); if (next !== null) return leave(a, next); }   // to where nobody has been
       const to = calm.sort((p, q) => (a.seen.get(p) ?? -1) - (a.seen.get(q) ?? -1) || p - q)[0]; if (to === undefined) amble(a); else leave(a, to);
     }
   };
   function think(a) {
-    const may = r => (r !== lair || a.side === 'knights' || a.def.roam === 'keep') && here(r).length < FULL;
+    const may = r => (r !== lair || a.side === 'knights' || a.def.roam === 'keep') && here(r).length < FULL && (a.side === 'knights' || !pageOf(r).asleep);
     const out = waysOut(a.room).filter(may); const stair = rooms[a.room].stair;
     if (field.chaos && rng() < field.chaos * 0.3 && a.def.roam !== 'keep') return stair && out.includes(stair.to) ? leave(a, stair.to) : MINDS.drift(a, out);   // the dial: anywhere, and an open stair above all
     MINDS[a.side === 'knights' ? 'seek' : a.def.roam || 'drift'](a, out, may);
@@ -180,38 +218,46 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
     a.t += TICK / CLIMB; if (a.t < 1) return; const { x, z } = rooms[a.to].stair; a.stairs = false; arrive(a, x, z, x * 0.5, z * 0.5);
   }
   function arrive(a, x, z, gx, gz) {
-    const u = a.unit, id = a.to, s = scenes[id]; a.room = id; a.turned = false; a.seen.set(id, time); a.goal = null; a.wait = between(rng, 0.3, 1.5); s.enter(u, x, z); u.dir = Math.atan2(-z, -x);
+    const u = a.unit, id = a.to, s = scenes[id]; a.room = id; a.turned = false; note(a, id); a.goal = null; a.wait = between(rng, 0.3, 1.5); s.enter(u, x, z); u.dir = Math.atan2(-z, -x);
     if (s.hot) { end(a); say('join', { actor:a, room:id }); } check(id); if (!s.hot) a.goal = { x:gx, z:gz };
   }
   function onRoad(a) {
     const A = rooms[a.from], B = rooms[a.to], way = wayBetween(A, B), long = Math.hypot(way[3][0] - way[0][0], way[3][1] - way[0][1]) + 6, u = a.unit;
-    if (a.side === 'knights' && !a.turned) for (const o of actors) if (o.side === 'monsters' && o.room === null && !o.stairs && o.fellAt === null && o.from === a.to && o.to === a.from && a.t + o.t > 0.6 && a.t + o.t < 1) { [a.from, a.to, a.t, a.turned] = [a.to, a.from, 1 - a.t, true]; return; }   // no room to swing here: back to where there is
+    if (a.side === 'knights' && !a.turned) for (const o of up) if (o.side === 'monsters' && o.room === null && !o.stairs && o.fellAt === null && o.from === a.to && o.to === a.from && a.t + o.t > 0.6 && a.t + o.t < 1) { [a.from, a.to, a.t, a.turned] = [a.to, a.from, 1 - a.t, true]; return; }   // no room to swing here: back to where there is
     a.t += pace(u.stats) * 5 * free(a) * TICK / long; if (a.t < 1) return;
     const p = sill(B, A.id, u.r + 0.4); arrive(a, p.x, p.z, p.x * 0.45, p.z * 0.45);
   }
 
   function tick() {
     time += TICK; air.chaos = field.chaos; layers.step(TICK); for (const { type, ...e } of layers.events.splice(0)) say(type, e);
-    elements();
-    scenes.forEach((s, id) => {
-      if (s.hot) return fight(id);
-      if (!s.units.length && !s.marks.length) return; s.time += TICK; for (const m of s.marks) { m.t += TICK * LINGER; m.hot = 0; } s.marks = s.marks.filter(m => m.t < m.life);
+    if (pages && Math.round(time / TICK) % 15 === 0) stir(); elements();
+    for (const page of awake) for (const { id } of page.rooms) {
+      const s = scenes[id]; if (s.hot) { fight(id); continue; }
+      if (!s.units.length && !s.marks.length) continue; s.time += TICK; for (const m of s.marks) { m.t += TICK * LINGER; m.hot = 0; } s.marks = s.marks.filter(m => m.t < m.life);
       const L = s.units.filter(u => u.alive); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const p = L[i], q = L[j], x = q.x - p.x, z = q.z - p.z, d = Math.hypot(x, z) || 0.01, k = Math.min(TICK * 2, p.r + q.r + 0.5 - d) / d / 2; if (k > 0) { p.x -= x * k; p.z -= z * k; q.x += x * k; q.z += z * k; } }
       for (const u of L) Object.assign(u, s.keep(u.x, u.z, 0.3, u.r));
-    });
-    for (const a of actors) {
+    }
+    for (const a of up) {
       if (a.fellAt !== null) {
         if (a.room !== null && time - a.fellAt > LIES) { scenes[a.room].depart(a.unit); a.room = null; }
-        if (a.room === null && time > a.backAt) { const foe = a.side === 'knights' ? 'monsters' : 'knights', calm = rooms.filter(r => !of(r.id, foe).length && here(r.id).length < FULL && r.id !== lair && r.floor === rooms[a.home].floor), id = a.def.roam === 'keep' ? a.home : a.side === 'knights' ? (calm[0] || rooms[start]).id : (pick(calm) || rooms[a.home]).id; wake(a, id); say('back', { actor:a, room:id }); }
+        if (a.room === null && time > a.backAt) { const foe = a.side === 'knights' ? 'monsters' : 'knights', away = pages && a.side === 'knights' && a.page >= field.floors.length && rng() < 0.5, calm = (away ? pages[a.page] : pageOf(a.home)).rooms.filter(r => !of(r.id, foe).length && here(r.id).length < FULL && r.id !== lair), id = a.def.roam === 'keep' ? a.home : a.side === 'knights' ? (away && pick(calm) || calm[0] || rooms[start]).id : (pick(calm) || rooms[a.home]).id; wake(a, id); say('back', { actor:a, room:id }); }
       } else if (a.stairs) onStair(a); else if (a.room === null) onRoad(a); else if (!scenes[a.room].hot) inRoom(a);
-      const p = a.room !== null ? onMap(rooms[a.room], a.unit.x, a.unit.z) : a.stairs ? (r => onMap(r, r.stair.x, r.stair.z))(rooms[a.t < 0.5 ? a.from : a.to]) : a.fellAt === null ? (([x, y]) => ({ x, y }))(onWay(wayBetween(rooms[a.from], rooms[a.to]), a.t)) : a; a.x = p.x; a.y = p.y; const at = rooms[a.room ?? (a.stairs && a.t >= 0.5 ? a.to : a.from)]; if (at && a.floor !== at.floor) { a.floor = at.floor; a.floorAt = time; }
+      place(a);
     }
   }
+  /** Where somebody is on the map, and on which floor and page. */
+  function place(a) {
+    const p = a.room !== null ? onMap(rooms[a.room], a.unit.x, a.unit.z) : a.stairs ? (r => onMap(r, r.stair.x, r.stair.z))(rooms[a.t < 0.5 ? a.from : a.to]) : a.fellAt === null ? (([x, y]) => ({ x, y }))(onWay(wayBetween(rooms[a.from], rooms[a.to]), a.t)) : a; a.x = p.x; a.y = p.y; const at = rooms[a.room ?? (a.stairs && a.t >= 0.5 ? a.to : a.from)]; if (at) a.page = at.page ?? 0; if (at && a.floor !== at.floor) { a.floor = at.floor; a.floorAt = time; }
+  }
 
-  for (const a of actors) wake(a, a.home);
-  for (const a of actors) Object.assign(a, onMap(rooms[a.room], a.unit.x, a.unit.z), { floor:rooms[a.room].floor });
+  for (const id of [...knights, ...monsters]) enlist(id); stir();
+  for (const a of [...actors]) wake(a, a.home);
+  for (const a of actors) place(a);
   return {
-    field, actors, scenes, air, events, lair, fighting, get time() { return time; },
+    field, actors, scenes, air, events, lair, fighting, get time() { return time; }, get up() { return up; }, get awake() { return awake; },
+    visit(id) { if (id === visitor) return; visitor = id; if (id !== null) reach(id); stir(); },
+    /** The page of a tile, made now if nobody has been there. */
+    reveal(floor, px, py) { const p = reachPage(field, floor, px, py, open); stir(); return p; },
     /** Move on by dt seconds. */
     step(dt) { for (owed += dt; owed >= TICK - 1e-9; owed -= TICK) tick(); }
   };
