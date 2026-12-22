@@ -72,7 +72,7 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
 <body>
 <div id="app">
   <header style="order:0"><h1>Knights and monsters</h1>
-    <button id="to-duel" aria-pressed="true">The passage</button><button id="to-solo" aria-pressed="false">One character</button></header>
+    <button id="to-duel" aria-pressed="true">The passage</button><button id="to-solo" aria-pressed="false">One character</button><a id="to-map" hidden>Back to the dungeon</a></header>
   <section id="view" style="order:2">
     <div id="stage" aria-label="3D dungeon passage"><canvas id="gl"></canvas><div id="lines" aria-hidden="true"></div><div id="tags"></div><div id="cap"></div><div id="say" role="log"></div>
       <div id="nogl">This browser could not start 3D graphics (WebGL), so the passage can't be drawn. The character sheets still work.</div></div>
@@ -90,7 +90,8 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
 <script type="module">
 import { battle } from '../core/battle.js';
 import { ELEMENTS as ELS, affinity } from '../core/elements.js';
-import { PASSAGE_LOOKS } from '../core/looks.js';
+import { buildField } from '../core/dungeon.js';
+import { GROUNDS, LIGHTS, PASSAGE_LOOKS, WALLS } from '../core/looks.js';
 import { BASICS, CHAINS, CORES, FEEL, GUARDS, KNIGHTS, MONSTERS, ON_HIT, SETS, STYLE, ZONES, activesOf, basicOf, byId, statsOf, strikeOf, zoneOf } from '../core/roster.js';
 import { GLOW } from '../view-3d/figures.js';
 import { PALE, createPassage } from '../view-3d/passage.js';
@@ -100,6 +101,15 @@ const inSet = k => [...KNIGHTS, ...MONSTERS].filter(d => d.set === k).map(d => d
 const VIEWS = { side:'From the side', duel:'One duel', top:'From above', back:'Behind a knight' };
 const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', look:'keep', view:'side', speed:1, paused:false, seed:12, open:{}, circles:true };
 
+// ── where they fight: the passage, or ?dungeon=43&room=5, a room of that dungeon, with its look if one is given ──
+const asked = new URLSearchParams(location.search), num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
+const place = asked.has('room') ? buildField(num('dungeon') || 43).rooms[num('room')] : undefined;
+if (place) {
+  const { light, bright, walls, ground } = Object.fromEntries(asked), L = place.look, has = (o, k) => Object.hasOwn(o, k);
+  place.look = { light:has(LIGHTS, light) || /^#[0-9a-f]{6}$/i.test(light) ? light : L.light, bright:+bright >= 0.3 && +bright <= 2 ? +bright : L.bright, walls:has(WALLS, walls) ? walls : L.walls, ground:has(GROUNDS, ground) ? ground : L.ground };
+  state.look = 'own'; $('to-duel').textContent = place.name; $('stage').setAttribute('aria-label', '3D dungeon room'); $('to-map').hidden = false; $('to-map').href = `dungeon.html?seed=${num('dungeon') || 43}&room=${place.id}`;
+}
+
 let presses = [], wanted = null;                                      // the last skills pressed, and the one to perform next
 
 const passage = createPassage({ stage:$('stage'), canvas:$('gl'), lines:$('lines'), tags:$('tags'), caption:$('cap'), log:$('say'), state,
@@ -108,11 +118,11 @@ const passage = createPassage({ stage:$('stage'), canvas:$('gl'), lines:$('lines
 // ── who fights ──
 function startFight() {
   if (!passage.ready) return; const pick = (k, a, b) => k === 'both' ? [...inSet(a), ...inSet(b)] : SETS[k].pick || inSet(k);
-  passage.show(battle({ knights:pick(state.knights,'ember','night'), monsters:pick(state.monsters,'shallow','deep'), seed:state.seed * 7919 }));
+  passage.show(battle({ knights:pick(state.knights,'ember','night'), monsters:pick(state.monsters,'shallow','deep'), seed:state.seed * 7919, room:place }));
 }
 function startSolo() {
   if (!passage.ready) return; const d = byId[state.who], away = d.cls ? 1.6 : d.r + 1.9;
-  const fight = battle({ demo:true, seed:5 }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0), p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
+  const fight = battle({ demo:true, seed:5, room:place }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0), p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
   u.dir = 0; u.home = 0; p.home = away; p.dir = Math.PI; u.aura = 100; u.life = u.max; passage.show(fight); presses = []; wanted = null; showReach(null);
 }
 /** After each step: a lone character performs what was asked for, and a finished battle makes way for the next. */
@@ -189,7 +199,7 @@ $('sheet').addEventListener('click', e => {
 function paintDock() {
   const opts = (id, o, on, key) => { $(id).innerHTML = Object.entries(o).map(([k, v]) => `<button data-${key}="${k}" aria-pressed="${k === on}">${v.label || v.name || v}</button>`).join(''); };
   const side = s => ({ ...Object.fromEntries(Object.entries(SETS).filter(([, v]) => v.side === s)), both:'Both sets' });
-  opts('o-knights', side('knights'), state.knights, 'knights'); opts('o-monsters', side('monsters'), state.monsters, 'monsters'); opts('o-view', state.mode === 'solo' ? { side:'From the front', top:'From above', back:'From behind' } : VIEWS, state.view, 'view'); opts('o-look', PASSAGE_LOOKS, state.look, 'look');
+  opts('o-knights', side('knights'), state.knights, 'knights'); opts('o-monsters', side('monsters'), state.monsters, 'monsters'); opts('o-view', state.mode === 'solo' ? { side:'From the front', top:'From above', back:'From behind' } : VIEWS, state.view, 'view'); opts('o-look', place ? { own:'As in the dungeon', ...PASSAGE_LOOKS } : PASSAGE_LOOKS, state.look, 'look');
   $('circles').setAttribute('aria-pressed', state.circles); $('frame').hidden = !state.paused; $('pause').textContent = state.paused ? 'Carry on' : 'Pause'; document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === state.speed));
 }
 function go(mode, who) {

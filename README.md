@@ -25,6 +25,7 @@ The demos load three.js r128 and two fonts from the internet.
 import { battle } from './core/battle.js';
 
 const fight = battle({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7 });
+// add room:buildField(43).rooms[5] to fight in a room of a dungeon, in place of the passage
 fight.step(1 / 60);          // advance
 fight.units; fight.marks;    // state to draw
 fight.events.splice(0);      // what happened since last time

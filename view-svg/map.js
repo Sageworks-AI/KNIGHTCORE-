@@ -3,6 +3,7 @@
  * angles, vectors and distort switch the helper lines. Calling it again draws the whole map afresh.
  */
 import { D2R, polyVerts } from '../core/geometry.js';
+import { cornersOf, doorAt, doorTo, stretches, wallsOf } from '../core/room.js';
 
 const FILTERS = `
   <filter id="fx-glow-a">
@@ -18,7 +19,7 @@ const FILTERS = `
   </filter>`;
 
 export function drawMap(svg, field, { angles = true, vectors = true, distort = false, active = -1, onPick, onHover, onMove, onLeave } = {}) {
-  const { anchors, nodes, edges, W, H } = field;
+  const { anchors, rooms, corridors, W, H } = field;
   if (!svg.querySelector('.map-root')) svg.innerHTML = `<defs>${FILTERS}</defs><g class="map-root"></g>`;
   const root = svg.querySelector('.map-root'), defs = svg.querySelector('defs');
   root.innerHTML = '';
@@ -73,45 +74,36 @@ export function drawMap(svg, field, { angles = true, vectors = true, distort = f
     }
   }
 
-  // ── Corridor edges (phase 4)
+  // ── Corridors, from door to door
+  const at = (r, door) => { const p = doorAt(r, door, r.outer/r.radius); return { x:(r.x+p.x).toFixed(1), y:(r.y+p.z).toFixed(1) }; };
   const edgeG = el('g',{id:'edges'});
-  for (const edge of edges) {
-    const a=nodes[edge.from], b=nodes[edge.to];
-    el('line',{x1:a.x.toFixed(1),y1:a.y.toFixed(1),x2:b.x.toFixed(1),y2:b.y.toFixed(1),
-      stroke:'#000','stroke-width':edge.soft?'2':'4',opacity:'0.5'},edgeG);
-    el('line',{x1:a.x.toFixed(1),y1:a.y.toFixed(1),x2:b.x.toFixed(1),y2:b.y.toFixed(1),
-      stroke:edge.soft?'#2a2038':'#3a3058',
-      'stroke-width':edge.soft?'0.8':'1.8',
-      'stroke-dasharray':edge.soft?'4,7':'none',
-      opacity:edge.soft?'0.4':'0.7'},edgeG);
+  for (const c of corridors) if (!c.through) {
+    const a = rooms[c.from], b = rooms[c.to], p = at(a, doorTo(a,b.id)), q = at(b, doorTo(b,a.id)), line = { x1:p.x, y1:p.y, x2:q.x, y2:q.y };
+    el('line',{...line,stroke:'#000','stroke-width':c.soft?'2':'4',opacity:'0.5'},edgeG);
+    el('line',{...line,stroke:c.soft?'#6a5a92':'#7a6aa8','stroke-width':c.soft?'0.8':'1.8','stroke-dasharray':c.soft?'4,5':'none',opacity:'0.8'},edgeG);
   }
 
-  // ── Intersection nodes (rooms)
+  // ── Rooms: the same outline and the same doors as inside
   const nodeG = el('g',{id:'nodes'});
-  for (const nd of nodes) {
-    const g = el('g',{class:'node',style:'cursor:pointer'},nodeG);
-    const col = nd.distColor;
-    const r = 6 + (nd.weight||1)*1.5;
+  for (const nd of rooms) {
+    const g = el('g',{class:'node',style:'cursor:pointer'},nodeG), col = nd.tint, r = nd.outer, k = r/nd.radius;
+    const outline = grow => cornersOf(nd,k*grow).map(v => `${(nd.x+v.x).toFixed(1)},${(nd.y+v.z).toFixed(1)}`).join(' ');
 
-    // Glow
-    el('circle',{cx:nd.x.toFixed(1),cy:nd.y.toFixed(1),r:(r*3).toFixed(1),
-      fill:col,opacity:'0.08',filter:'url(#fx-glow-b)'},g);
-    // Outer ring
-    el('circle',{cx:nd.x.toFixed(1),cy:nd.y.toFixed(1),r:(r+5).toFixed(1),
-      fill:'none',stroke:col,'stroke-width':'0.6',opacity:'0.3'},g);
-    // Body
-    el('circle',{cx:nd.x.toFixed(1),cy:nd.y.toFixed(1),r:r.toFixed(1),
-      fill:col,opacity:'0.85',filter:'url(#fx-glow-a)'},g);
-    // Inner cross
-    el('line',{x1:(nd.x-r*0.5).toFixed(1),y1:nd.y.toFixed(1),x2:(nd.x+r*0.5).toFixed(1),y2:nd.y.toFixed(1),
-      stroke:'rgba(0,0,0,0.4)','stroke-width':'0.8'},g);
-    el('line',{x1:nd.x.toFixed(1),y1:(nd.y-r*0.5).toFixed(1),x2:nd.x.toFixed(1),y2:(nd.y+r*0.5).toFixed(1),
-      stroke:'rgba(0,0,0,0.4)','stroke-width':'0.8'},g);
+    // Glow, and a wide place to tap
+    el('circle',{cx:nd.x.toFixed(1),cy:nd.y.toFixed(1),r:Math.max(14,r*1.5).toFixed(1),fill:col,opacity:'0.1',filter:'url(#fx-glow-b)'},g);
+    // Floor
+    el('polygon',{points:outline(1),fill:'#0b0912'},g);
+    el('polygon',{points:outline(1),fill:col,opacity:'0.3'},g);
+    // Walls, open where the doors are
+    wallsOf(nd).forEach((w,i) => { for (const [from,to] of stretches(nd,w,i)) {
+      const p = t => [nd.x+(w.a.x+w.ex*t)*k, nd.y+(w.a.z+w.ez*t)*k].map(v => v.toFixed(1)), [x1,y1] = p(from), [x2,y2] = p(to);
+      el('line',{x1,y1,x2,y2,stroke:col,'stroke-width':'1.8','stroke-linecap':'round'},g);
+    } });
 
     // Debug: angle labels
     if (angles) {
-      txt(g, nd.n+'∠', {
-        x:(nd.x).toFixed(1), y:(nd.y-r-8).toFixed(1),
+      txt(g, nd.sides+'∠', {
+        x:(nd.x).toFixed(1), y:(nd.y-r-4).toFixed(1),
         'text-anchor':'middle','font-family':'Share Tech Mono,monospace',
         'font-size':'6.5', fill:col, opacity:'0.9',
       });
@@ -119,8 +111,7 @@ export function drawMap(svg, field, { angles = true, vectors = true, distort = f
 
     // Active highlight
     if (nd.id === active) {
-      el('circle',{cx:nd.x.toFixed(1),cy:nd.y.toFixed(1),r:(r+9).toFixed(1),
-        fill:'none',stroke:col,'stroke-width':'1.5',opacity:'0.9',filter:'url(#fx-glow-a)'},g);
+      el('polygon',{points:outline(1.4),fill:'none',stroke:col,'stroke-width':'1.5',opacity:'0.9',filter:'url(#fx-glow-a)'},g);
     }
 
     if (onHover) g.addEventListener('mouseenter', e => onHover(nd, e));

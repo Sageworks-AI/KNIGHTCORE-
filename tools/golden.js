@@ -17,5 +17,5 @@ export function goldenFight(knights, monsters, seed) {
 
 export function goldenMap(seed) {
   const f = buildField(seed);
-  return { seed, anchors:f.anchors.map(a => [a.n, near(a.cx), near(a.cy)]), rooms:f.nodes.length, corridors:f.edges.length, first:f.nodes.slice(0, 3).map(n => [n.name, near(n.x), near(n.y)]) };
+  return { seed, anchors:f.anchors.map(a => [a.n, near(a.cx), near(a.cy)]), rooms:f.rooms.length, corridors:f.corridors.length, first:f.rooms.slice(0, 3).map(n => [n.name, near(n.x), near(n.y)]) };
 }

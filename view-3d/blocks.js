@@ -47,3 +47,21 @@ export function makeTextures() {
     g.fillStyle = q; g.fillRect(0,0,s,s);
   });
 }
+
+/** Wall blocks cut back to the sides of these doors, so that nothing pokes into an opening. */
+export function openFor(doors, parts) {
+  for (const { at, width, height } of doors) parts = parts.flatMap(p => {
+    const a = p.x - p.w / 2, b = p.x + p.w / 2, l = at - width / 2, r = at + width / 2;
+    if (b <= l || a >= r || p.y - p.h / 2 >= height) return [p];
+    return [[a, l], [r, b]].filter(([from, to]) => to - from > 0.03).map(([from, to]) => ({ ...p, x:(from + to) / 2, w:to - from }));
+  });
+  return parts;
+}
+/** A doorway in a wall: the dark beyond, two posts and a lintel, placed along the wall the way blocks are. */
+export function doorway(door, wall) {
+  const { at, width, height } = door, k = Math.min(1, width / 3 + 0.25), stone = shape => matter({ rough:wall.rough, shape }, { color:new THREE.Color(wall.color).multiplyScalar(0.62) });
+  const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+  return [put(new THREE.PlaneGeometry(width, height), new THREE.MeshBasicMaterial({ color:0x030205 }), at, height / 2, 0.012),
+    ...[-1, 1].map(s => put(new THREE.CylinderGeometry(0.26 * k, 0.34 * k, height + 0.1, 8), stone(1), at + s * (width / 2 + 0.1 * k), height / 2 + 0.05, 0.16 * k)),
+    put(new THREE.BoxGeometry(width + 0.9 * k, 0.42 * k, 0.5 * k), stone(), at, height + 0.25 * k, 0.16 * k)];
+}

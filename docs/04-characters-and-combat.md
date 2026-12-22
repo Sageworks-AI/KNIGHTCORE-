@@ -3,7 +3,7 @@
 - `core/roster.js`: who everyone is. `core/battle.js`: every rule. No drawing, both run in Node.
 - `view-3d/figures.js`: the bodies, built from simple shapes, and how they pose.
 - `view-3d/blocks.js`: turns lists of blocks into walls and floors.
-- `view-3d/passage.js`: the hall, camera and effects. `view-3d/marks.js`: what fights leave on the room.
+- `view-3d/passage.js`: the room a fight is in, camera and effects. `view-3d/marks.js`: what fights leave on the room.
 - `demos/passage.html`: the page, with its controls and character sheets.
 - `test/battle.test.js` checks the rules. `tools/simulate.js` plays many fights and counts who wins: `node tools/simulate.js`.
 

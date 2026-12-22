@@ -4,10 +4,10 @@
  */
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { LONG, WIDE } from '../core/battle.js';
 import { ELEMENTS, GATES, LEVELS, METRE, STATS, affinity } from '../core/elements.js';
 import { distortionLabel, distortionScale, intAngle } from '../core/geometry.js';
 import { GROUNDS, LIGHTS, PRESETS, WALLS } from '../core/looks.js';
+import { makePassage } from '../core/room.js';
 import { BASICS, CHAINS, CLASSES, CORES, FEEL, GUARDS, KNIGHTS, MARKS, MONSTERS, SETS, STYLE, ZONES, statsOf } from '../core/roster.js';
 
 const each = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v, k)]));
@@ -19,7 +19,7 @@ export const tables = {
     affinity:each(ELEMENTS, (_, a) => each(ELEMENTS, (_, b) => affinity(a, b))) },
   'knights.json': KNIGHTS.map(k => ({ ...k, chain:CHAINS[k.id], style:STYLE[k.id], feel:FEEL[k.id], stats:statsOf(k) })),
   'monsters.json': { cores:CORES, monsters:MONSTERS },
-  'combat.json': { hall:{ long:LONG, wide:WIDE }, classes:CLASSES, zones:ZONES, sets:SETS, guards:GUARDS, basics:BASICS, marks:MARKS },
+  'combat.json': { hall:(({ long, wide }) => ({ long, wide }))(makePassage()), classes:CLASSES, zones:ZONES, sets:SETS, guards:GUARDS, basics:BASICS, marks:MARKS },
   'dungeon-looks.json': { lights:LIGHTS, walls:each(WALLS, plain), grounds:each(GROUNDS, plain), presets:PRESETS,
     sides:[3, 4, 5, 6, 7, 8].map(n => ({ sides:n, insideAngle:intAngle(n), scale:distortionScale(n), feels:distortionLabel(n) })) }
 };
