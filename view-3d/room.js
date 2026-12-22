@@ -3,7 +3,7 @@
  *   const room = createRoomView({ stage, canvas, model, onPick });
  *   if (room.start()) room.build();
  *
- * model is the page's own, and is only read here: { field, active, chaos }, where active is the id of a room and chaos runs from 0 to 1. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
+ * model is the page's own, and is only read here: { field, active, chaos }, where active is the id of a room and chaos runs from 0 to 1. heightOf(room), torch and door, in metres, are for a dungeon with metrics, whose rooms are as tall as whoever is in them. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
  * Views: 'all' the whole dungeon, 'orbit' one room, 'top' from above. Being in a room, on foot or to watch a fight, is passage.js.
  * onPick(id) runs when a room is tapped in the whole-dungeon view.
  */
@@ -252,7 +252,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     wallParts = []; torches = [];
     const add = (o, parent=roomRoot) => { parent.add(o); return o; };
 
-    const n = roomData.sides, scale = roomData.scale, floorR = roomData.radius, wallH = roomData.height, verts = cornersOf(roomData), sides = wallsOf(roomData);
+    const n = roomData.sides, scale = roomData.scale, floorR = roomData.radius, wallH = model.heightOf ? model.heightOf(roomData) : roomData.height, verts = cornersOf(roomData), sides = wallsOf(roomData);
     const col = new THREE.Color(roomData.tint);
     const rng = mkRng(roomData.seed);
     const wallSpec = WALLS[look.walls], groundSpec = GROUNDS[look.ground];
@@ -284,12 +284,12 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       add(blocks(groundSpec.build(rng,S), groundSpec, matter(groundSpec,{clippingPlanes:clip}), rng));
     }
 
-    well = roomData.stair ? stairwell(roomData) : null; if (well) add(well.root);
+    well = roomData.stair ? stairwell({ ...roomData, height:wallH }) : null; if (well) add(well.root);
 
     // ── Walls and corner posts
     const glow = wallSpec.glow ? { emissive:lamp.clone(), emissiveIntensity:wallSpec.glow } : {};
     sides.forEach((s,i) => {
-      const doors = roomData.doors.filter(d => d.wall===i);
+      const doors = roomData.doors.filter(d => d.wall===i).map(d => model.door ? { ...d, height:model.door } : d);
       const g = add(new THREE.Group());
       g.matrixAutoUpdate = false;
       g.matrix.makeBasis(new THREE.Vector3(s.ex,0,s.ez), new THREE.Vector3(0,1,0), new THREE.Vector3(s.nx,0,s.nz)).setPosition(s.a.x,0,s.a.z);
@@ -316,7 +316,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     const count = Math.min(n,4), mix = look.light==='mixed';
     for (let i=0;i<count;i++) {
       const q = Math.floor(i*n/count), s = sides[q], at = clearSpot(roomData,s,q), c = new THREE.Color(mix ? MIX[i] : lamp);
-      const x = s.a.x+s.ex*at, z = s.a.z+s.ez*at, y = Math.min(wallH*0.6,2.6);
+      const x = s.a.x+s.ex*at, z = s.a.z+s.ez*at, y = model.torch || Math.min(wallH*0.6,2.6);
       const light = add(new THREE.PointLight(c, 1, floorR*(mix?1.5:3.4), 1.4));
       light.position.set(x+s.nx*0.62, y+0.12, z+s.nz*0.62);
       light.castShadow = true; light.shadow.mapSize.set(512,512); light.shadow.bias = -0.004; light.shadow.camera.near = 0.1;

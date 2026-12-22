@@ -1,5 +1,6 @@
 /* Figures: the bodies of the knights and monsters, built from simple shapes (three.js r128).
- *   const f = make(def);  scene.add(f.root);  f.pose(state, dt);
+ *   const f = make(def, { tall, size });  scene.add(f.root);  f.pose(state, dt);      // tall: a knight's height in metres, size: a monster's, as a multiple
+ * f.k is how much larger than drawn it stands. The height a monster floats at is never scaled.
  * Every figure faces +x. state: { time, moving, v (m/s), fwd, lat (-1 to 1), y, crouch, dash, brace, act:{move,p,wind}, hurt, fallen, open, coreOff, tech, guard }
  * act.cuts are the swing angles from roster.js; the sword arm is aimed along them, so blade and arc agree.
  * act.p runs 0 to 1 over the skill; act.wind is the moment the blow lands.
@@ -105,7 +106,7 @@ const MOVES = {   // [at the top of the wind-up, as the blow lands]
 };
 const KEYS = ['yaw','lean','rs','ra','re','rw','ls','la','le','lw','low','spin'];
 
-function knight(def) {
+function knight(def, tall) {
   const heavy = def.cls === 'heavy', light = def.cls === 'light', el = EL[def.el].color, root = new T.Group();
   const night = def.set === 'night';
   const m = {
@@ -240,7 +241,7 @@ function knight(def) {
     const yaw = cur.yaw + pull('yaw', turn, FOL, dt), hip = pull('hip', turn * 0.5, FOL * 0.62, dt), lean = cur.lean + pull('lean', bend, FOL, dt) + crouch * 0.42 + dash * (light ? 0.35 : 0.2) - Math.max(0, -fwd) * 0.16, tip2 = pull('side', side + (st.act ? 0 : -lat * 0.12), FOL, dt), fore = pull('lunge', lunge, FOL * 0.9, dt);
     body.rotation.y = whirl * Math.PI * 2;
     // legs: the stride is as long as the build allows, and turns over exactly as fast as the ground goes by
-    const v = st.v || 0, go = clamp(v / (heavy ? 0.7 : 1.1), 0, 1) * (1 - air), reachL = STRIDE * (0.35 + 0.65 * clamp(v / (light ? 4 : 2), 0, 1)); walk += dt * v * Math.PI / (2 * (th + sh) * Math.sin(reachL * 0.9) + 0.05) * (fwd < -0.1 ? -1 : 1);
+    const v = (st.v || 0) / root.scale.x, go = clamp(v / (heavy ? 0.7 : 1.1), 0, 1) * (1 - air), reachL = STRIDE * (0.35 + 0.65 * clamp(v / (light ? 4 : 2), 0, 1)); walk += dt * v * Math.PI / (2 * (th + sh) * Math.sin(reachL * 0.9) + 0.05) * (fwd < -0.1 ? -1 : 1);
     const s = Math.sin(walk), c = Math.cos(walk), low = clamp(cur.low + crouch * (light ? 0.75 : 0.35), 0, 1.25), split = (1 - go) * (0.16 + low * 0.5) + dash * 0.45, ahead = Math.abs(fwd) >= Math.abs(lat) ? 1 : 0.25; let stand = 0;
     legs.forEach((L, i) => { const q = i ? -1 : 1, f = q * s * reachL * go * ahead - q * split * 0.8 - fore * q * 0.9, lift = Math.max(0, q * c * (fwd < -0.1 ? -1 : 1)) * go * (heavy ? 0.85 : light ? 1.35 : 0.95);
       L.a.rotation.z = lerp(low * 0.85 + f + lift * 0.4, i ? 1.45 : 0.35, air); L.a.rotation.x = lat * s * q * 0.42 * go; L.k.rotation.z = lerp(-low * 1.7 - lift - (f < 0 ? 0.12 : 0), i ? -1.9 : -1.25, air); L.f.rotation.z = lerp(-(L.a.rotation.z + L.k.rotation.z) * 0.9 - lift * 0.3, -0.35, air);
@@ -262,7 +263,8 @@ function knight(def) {
     m.glow.emissiveIntensity = st.stain ? 0.05 : st.tech ? 2 : hit ? 1.6 : 0.95; m.ether.emissiveIntensity = st.burnlife ? 3 : 1.4;
     fall(root, body, st, 0.16);
   }
-  return { root, pose, tip, height: 1.95 * H, tint: el };
+  const k = tall ? tall / (1.95 * H) : 1; root.scale.setScalar(k);
+  return { root, pose, tip, k, height: 1.95 * H * k, tint: el };
 }
 function fall(root, body, st, lift) { const f = ease(clamp(st.fallen || 0, 0, 1)); body.rotation.z = f * 1.5; body.position.y = f * lift; }
 
@@ -278,7 +280,7 @@ function coreMesh(kind, els, r) {
   g.userData.mats = [a, b]; return g;
 }
 
-function monster(def) {
+function monster(def, size = 1) {
   const [A, B] = def.els.map(e => EL[e].color), root = new T.Group(), body = G(root), a = lit(A, 0.95), b = lit(B, 0.95), anim = [];
   const hide = (c, o) => mat(c, { roughness:0.8, metalness:0.1, ...o });
   const core = coreMesh(def.core, def.els, { loom:0.24, cairn:0.27, squall:0.2, silt:0.24, coil:0.22, watcher:0.24, leech:0.2, ashmaw:0.36 }[def.id]);
@@ -299,7 +301,7 @@ function monster(def) {
     for (let i = 0; i < 5; i++) put(b0, cyl(0.006, 0.006, 0.9, 3), b, -0.62 + i * 0.1, -0.35, Math.sin(i * 2) * 0.18);
     tip.position.set(0.7, 0, 0); b0.add(tip);
     anim.push((st, w, h) => { b0.position.y = 1.15 + Math.sin(st.time * 1.7) * 0.05 + w * 0.3 - h * 0.35; b0.rotation.z = w * 0.3 - h * 0.35;
-      for (const L of legs) { const q = Math.sin(st.time * 9 + L.i * 2.2) * st.moving; L.g.rotation.y = -L.ang + q * 0.22; L.up.rotation.z = 0.95 + Math.max(0, q) * 0.3 + (L.i < 4 ? w * 0.6 - h * 0.7 : 0) - (b0.position.y - 1.15) * 0.5; L.lo.rotation.z = -2.35 - (b0.position.y - 1.15) * 0.25; } });
+      for (const L of legs) { const q = Math.sin(st.gait * 9 + L.i * 2.2) * st.moving; L.g.rotation.y = -L.ang + q * 0.22; L.up.rotation.z = 0.95 + Math.max(0, q) * 0.3 + (L.i < 4 ? w * 0.6 - h * 0.7 : 0) - (b0.position.y - 1.15) * 0.5; L.lo.rotation.z = -2.35 - (b0.position.y - 1.15) * 0.25; } });
   }
 
   if (def.id === 'cairn') {                       // stacked slabs on four stumps, fire in the joints
@@ -313,7 +315,7 @@ function monster(def) {
     core.position.set(-0.05, 0.82, 0); b0.add(core); for (const s of [-1, 1]) { put(b0, flat([[-0.13,-0.13],[0.13,-0.13],[0.13,0.13],[-0.13,0.13]], 0.02), b, -0.34, 0.22, s * 0.475, 0, 0, 0.785); put(b0, bev(0.03, 0.26, 0.03, 0.008), b, 0.3, 0.24, s * 0.475); put(b0, bev(0.18, 0.03, 0.03, 0.008), b, 0.36, 0.3, s * 0.475, 0, 0, 0.6); }
     const legs = []; for (const x of [0.42, -0.42]) for (const s of [-1, 1]) { const g = G(b0, x, -0.22, s * 0.3); put(g, bev(0.3, 0.5, 0.28, 0.06), rock, 0, -0.18); put(g, bev(0.34, 0.24, 0.32, 0.06), dark, 0.03, -0.6); legs.push({ g, p:(x > 0 ? 0 : 1.57) + (s > 0 ? Math.PI : 0) }); }
     tip.position.set(0.7, -0.2, 0); hd.add(tip);
-    anim.push((st, w, h) => { const rear = st.act && st.act.move !== 'strike' ? w : w * 0.5; b0.rotation.z = rear * 0.42 - h * 0.18; b0.position.y = 0.95 + rear * 0.2 + Math.abs(Math.sin(st.time * 6)) * 0.05 * st.moving; hd.rotation.z = -0.1 - w * 0.4 + h * 0.4 + Math.sin(st.time * 1.4) * 0.04; for (const L of legs) L.g.rotation.z = Math.sin(st.time * 6 + L.p) * 0.5 * st.moving; });
+    anim.push((st, w, h) => { const rear = st.act && st.act.move !== 'strike' ? w : w * 0.5; b0.rotation.z = rear * 0.42 - h * 0.18; b0.position.y = 0.95 + rear * 0.2 + Math.abs(Math.sin(st.gait * 6)) * 0.05 * st.moving; hd.rotation.z = -0.1 - w * 0.4 + h * 0.4 + Math.sin(st.time * 1.4) * 0.04; for (const L of legs) L.g.rotation.z = Math.sin(st.gait * 6 + L.p) * 0.5 * st.moving; });
   }
 
   if (def.id === 'squall') {                      // a bird only by arrangement: loose splinters around an open core
@@ -338,7 +340,7 @@ function monster(def) {
     for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const z = s * (0.265 - i * 0.017); put(up, cone(0.032, 0.14, 4), ice, 0.36 + i * 0.1, -0.06, z, Math.PI); put(lo, cone(0.028, 0.12, 4), ice, 0.4 + i * 0.09, 0.07, z * 0.8); }
     core.position.set(0.2, -0.02, 0); hd.add(core); const legs = []; for (const x of [0.25, -0.5]) for (const s of [-1, 1]) { const g = G(b0, x, -0.08, s * 0.42); put(g, bev(0.2, 0.18, 0.34, 0.05), hideM, 0, -0.04, s * 0.08, s * 0.4); put(g, bev(0.15, 0.32, 0.15, 0.04), hideM, 0, -0.24, s * 0.2); put(g, bev(0.3, 0.08, 0.24, 0.03), pale, 0.07, -0.38, s * 0.22); legs.push({ g, q:(x > 0 ? 0 : Math.PI) + (s > 0 ? Math.PI : 0) }); }
     tip.position.set(0.95, 0, 0); hd.add(tip);
-    anim.push((st, w, h) => { const gape = 0.16 + Math.sin(st.time * 1.3) * 0.05 + w * 0.75 - h * 0.2; up.rotation.z = Math.max(0.02, gape * 0.75); lo.rotation.z = -Math.max(0.02, gape * 0.4); hd.rotation.y = Math.sin(st.time * 0.9) * 0.1; for (const s of segs) s.p.rotation.y = Math.sin(st.time * (2 + st.moving * 4) - s.i * 0.7) * (0.1 + 0.08 * st.moving) + w * 0.12; for (const L of legs) L.g.rotation.y = Math.sin(st.time * 7 + L.q) * 0.5 * st.moving; b0.rotation.z = w * 0.18 - h * 0.08; });
+    anim.push((st, w, h) => { const gape = 0.16 + Math.sin(st.time * 1.3) * 0.05 + w * 0.75 - h * 0.2; up.rotation.z = Math.max(0.02, gape * 0.75); lo.rotation.z = -Math.max(0.02, gape * 0.4); hd.rotation.y = Math.sin(st.time * 0.9) * 0.1; for (const s of segs) s.p.rotation.y = Math.sin(st.time * (2 + st.moving * 4) - s.i * 0.7) * (0.1 + 0.08 * st.moving) + w * 0.12; for (const L of legs) L.g.rotation.y = Math.sin(st.gait * 7 + L.q) * 0.5 * st.moving; b0.rotation.z = w * 0.18 - h * 0.08; });
   }
 
   if (def.id === 'coil') {                        // a floating chain of vertebrae with flame between them
@@ -378,7 +380,7 @@ function monster(def) {
     const hind = [1, -1].map(s => { const u1 = G(b0, -0.42, -0.02, s * 0.18), l1 = G(u1, 0.05, -0.42, 0); put(u1, cyl(0.085, 0.055, 0.46, 6), dark, 0.02, -0.21, 0, 0, 0, 0.1); put(l1, cyl(0.05, 0.035, 0.46, 6), skin, -0.04, -0.22, 0, 0, 0, -0.15); put(l1, bev(0.24, 0.06, 0.12, 0.02), bone, 0.02, -0.45); return { u1, l1, s }; });
     const shells = [0, 1, 2].map(i => { const g = G(b0, [0.18, -0.12, -0.38][i], 0.38, 0); put(g, plate([[-0.04, 0.3, 0.26, 0.42], [0.08, 0.24, 0.22, 0.34], [0.17, 0.08, 0.08, 0.12]]), bone).userData.solo = true; put(g, oct(0.06), a, 0, 0.17).userData.solo = true; g.scale.setScalar(0.001); return { g, k:0 }; });
     tip.position.set(0.4, 0, 0); hd.add(tip);
-    anim.push((st, w, h, dt) => { const id = st.act && st.act.id, q = st.time * (3 + st.moving * 6), leap = id === 'latch' ? 1 : 0, dig = id === 'exhume' ? 1 : 0; b0.position.y = 1.12 - w * 0.2 * (1 + leap) + h * 0.12 + Math.abs(Math.sin(q)) * 0.05 * st.moving; b0.rotation.z = 0.35 + w * (dig ? 0.75 : 0.2) - h * (0.3 + leap * 0.35); nk.rotation.z = -0.35 - w * 0.2 + h * 0.3 + Math.sin(st.time * 2.1) * 0.06; hd.rotation.y = Math.sin(st.time * 1.3) * 0.25 * (1 - w);
+    anim.push((st, w, h, dt) => { const id = st.act && st.act.id, q = st.gait * 9 + st.time * 0.6, leap = id === 'latch' ? 1 : 0, dig = id === 'exhume' ? 1 : 0; b0.position.y = 1.12 - w * 0.2 * (1 + leap) + h * 0.12 + Math.abs(Math.sin(q)) * 0.05 * st.moving; b0.rotation.z = 0.35 + w * (dig ? 0.75 : 0.2) - h * (0.3 + leap * 0.35); nk.rotation.z = -0.35 - w * 0.2 + h * 0.3 + Math.sin(st.time * 2.1) * 0.06; hd.rotation.y = Math.sin(st.time * 1.3) * 0.25 * (1 - w);
       petals.forEach((p, i) => p.rotation.z = 0.25 + w * 0.75 - h * 0.2 + Math.sin(st.time * 5 + i) * 0.05); armsL.forEach((A, i) => { const strike = id === 'rake' || dig || leap ? 1 : 0.4, sw = Math.sin(q * 0.5 + i * Math.PI) * 0.55 * st.moving; A.u1.rotation.z = 0.1 + sw + w * 1.5 * strike * (dig ? 1.5 : 1) + h * (0.9 - i * 0.3) * strike; A.u1.rotation.x = A.s * (-0.25 - w * 0.35 + h * 0.25); A.l1.rotation.z = -0.35 + w * 0.5 + h * 0.3 - Math.max(0, -sw) * 0.8; });
       hind.forEach((L, i) => { const sw = Math.sin(q * 0.5 + i * Math.PI + 1.6) * 0.5 * st.moving; L.u1.rotation.z = 0.35 + sw - w * 0.2; L.l1.rotation.z = -1.0 - sw * 0.6; }); shells.forEach((s, i) => { s.k += ((st.shell > i ? 1 : 0) - s.k) * Math.min(1, dt * 14); s.g.scale.setScalar(Math.max(0.001, s.k)); s.g.position.y = 0.36 + (1 - s.k) * 0.4; }); });
   }
@@ -407,23 +409,25 @@ function monster(def) {
       const rear = id === 'breath' ? w * (1 - br) : id === 'embers' ? w * 0.9 : roar * 0.6, claw = id === 'claw' ? 1 : 0, spin = id === 'tail' ? 1 : 0; b0.position.y = 1.72 + Math.sin(t * 1.4) * 0.03 + rear * 0.1 - w * claw * 0.05; b0.rotation.set(0, spin * (w * 0.35 - h * 0.5), rear * 0.14 + claw * (w * 0.12 - h * 0.1) + Math.sin(t * 1.4) * 0.008);
       const turn = st.turn || 0; neck.forEach((n, i) => { const curve = [0.62, 0.34, 0.12, -0.12, -0.36, -0.42][i]; n.rotation.set(0, -turn / 6 - Math.sin(t * 0.8 - i * 0.4) * 0.03 * (1 - br), curve + rear * (i < 3 ? 0.16 : -0.05) - br * (i < 3 ? 0.17 : 0.02) + (id === 'embers' ? (w + h) * 0.13 : 0) - claw * h * 0.06 + Math.sin(t * 1.4 - i * 0.5) * 0.015); }); hd.rotation.z = -0.25 - br * 0.12 + (id === 'embers' ? h * 0.4 : 0) + roar * 0.35; up.rotation.z = 0.05 + snap * 0.38; lo.rotation.z = -0.08 - snap * 0.5; maw.scale.setScalar(0.4 + snap * 1.2 + (st.throat ? 0.5 : 0));
       tail.forEach(T0 => { T0.g.rotation.set(0, Math.sin(t * 1.1 - T0.i * 0.5) * 0.09 + spin * (w * 0.2 - h * 0.42), T0.i < 3 ? 0.13 : T0.i < 6 ? -0.03 : -0.13); });
-      legs.forEach(L => { const q = Math.sin(t * 4.2 + L.q) * st.moving, lift = Math.max(0, Math.cos(t * 4.2 + L.q)) * st.moving, hit = claw && L.F && L.s > 0 ? 1 : 0; L.u1.rotation.z = (L.F ? 0.08 : 0.16) + q * 0.32 + hit * (w * 1.35 + h * 0.75); L.l1.rotation.z = (L.F ? -0.12 : -0.24) - lift * 0.5 + hit * (-w * 0.9 + h * 0.2); L.ft.rotation.z = -(L.u1.rotation.z + L.l1.rotation.z) * 0.9; });
+      legs.forEach(L => { const q = Math.sin(st.gait * 4.2 + L.q) * st.moving, lift = Math.max(0, Math.cos(st.gait * 4.2 + L.q)) * st.moving, hit = claw && L.F && L.s > 0 ? 1 : 0; L.u1.rotation.z = (L.F ? 0.08 : 0.16) + q * 0.32 + hit * (w * 1.35 + h * 0.75); L.l1.rotation.z = (L.F ? -0.12 : -0.24) - lift * 0.5 + hit * (-w * 0.9 + h * 0.2); L.ft.rotation.z = -(L.u1.rotation.z + L.l1.rotation.z) * 0.9; });
       wings.forEach(W1 => { W1.g.rotation.set(W1.s * (0.42 + spread * 0.55 + Math.sin(t * 1.6) * 0.03), W1.s * -0.35 * spread, 0.55 - spread * 0.5); W1.g2.rotation.set(W1.s * spread * 0.2, 0, 0.75 - spread * 0.95); }); });
   }
 
   const mats = core.userData.mats;
-  let W = 0, S = 0;
+  // big bodies breathe and step slower, and their steps are as long as they are large, so feet stay with the floor
+  const slow = size ** -0.35, PACE = { ashmaw:1.9, coil:2, squall:2.4, watcher:2 }[def.id] || 1.5; let W = 0, S = 0, gait = Math.random() * 6; body.scale.setScalar(size);
   function pose(st, dt) {
+    if (st.moving > 0.01) gait += dt * clamp((st.v ?? PACE) / (PACE * size), 0.25, 2.6); st = { ...st, gait, time:st.time * slow };
     const act = st.act; let w = 0, h = 0; if (act) { if (act.p < act.wind) w = ease(act.p / act.wind); else h = Math.max(0, 1 - (act.p - act.wind) / (1 - act.wind) * 1.6); }
     W += (w - W) * Math.min(1, dt * 16); S += (h - S) * Math.min(1, dt * 28);
     for (const f of anim) f(st, W, S, dt);
     core.rotation.y += dt * (st.open ? 5 : 1.2); if (def.core === 'hunger') core.rotation.y = 0;
     core.scale.setScalar((st.throat ? (def.boss ? 1.25 : 1.6) : st.open ? 1.45 : 1) * (1 + Math.sin(st.time * (st.open ? 11 : 3)) * 0.08));
     for (const q of mats) q.emissiveIntensity = st.coreOff ? 0.04 : st.open ? 2 : 1.1; if (def.id !== 'cairn') a.emissiveIntensity = 0.7 + W * 0.9 + (st.breath ? 1.2 : 0) + (st.throat ? 0.9 : 0) + (st.rage || 0) * 0.35; b.emissiveIntensity = 0.65 + W;
-    const f = ease(clamp(st.fallen || 0, 0, 1)), hv = (st.fly ?? fly) * (1 - f); root.children[0].position.y = hv + (fly ? Math.sin(st.time * 1.6) * 0.07 * (1 - f) : 0) + (def.id === 'coil' ? 0 : 0) + (fly > 1 ? f * 0.45 : 0);
-    body.rotation.x = f * (def.id === 'watcher' ? 0.5 : def.boss ? 0.3 : 1.25); body.position.x = -(st.hurt || 0) * 0.12; body.scale.y = 1 - f * (def.boss ? 0.55 : 0.45);
+    const f = ease(clamp(st.fallen || 0, 0, 1)), hv = (st.fly ?? fly) * (1 - f); root.children[0].position.y = hv + (fly ? Math.sin(st.time * 1.6) * 0.07 * (1 - f) : 0) + (def.id === 'coil' ? 0 : 0) + (fly > 1 ? f * 0.45 * size : 0);
+    body.rotation.x = f * (def.id === 'watcher' ? 0.5 : def.boss ? 0.3 : 1.25); body.position.x = -(st.hurt || 0) * 0.12; body.scale.y = size * (1 - f * (def.boss ? 0.55 : 0.45));
   }
-  return { root, pose, tip, height: height + fly * (def.id === 'coil' ? 0.6 : 1), tint: A, tint2: B };
+  return { root, pose, tip, k:size, height: height * size + fly * (def.id === 'coil' ? 0.6 : 1), tint: A, tint2: B };
 }
 
 // join the still pieces of each limb that share a material, so a whole fight stays light to draw
@@ -442,7 +446,7 @@ function join(root) {
 function post() {                                  // the practice post for trying skills
   const root = new T.Group(), b = G(root), w = mat('#6b4a2c', { roughness:1, metalness:0 }), s = mat('#b59a5c', { roughness:1, metalness:0 }), r = mat('#7a2a20', { roughness:1 });
   put(b, cyl(0.09, 0.11, 1.5, 7), w, 0, 0.75); put(b, cyl(0.24, 0.2, 0.62, 9), s, 0, 1.12); put(b, cyl(0.07, 0.07, 0.95, 6), w, 0, 1.22, 0, Math.PI / 2); put(b, ico(0.17, 1), s, 0, 1.6); for (const y of [0.92, 1.3]) put(b, cyl(0.245, 0.24, 0.05, 9), r, 0, y); put(b, bev(0.6, 0.1, 0.6, 0.03), w, 0, 0.05);
-  return { root, tip:b, height:1.8, tint:'#b59a5c', pose(st) { b.rotation.z = -(st.hurt || 0) * 0.35 * Math.cos(st.time * 24); } };
+  return { root, tip:b, k:1, height:1.8, tint:'#b59a5c', pose(st) { b.rotation.z = -(st.hurt || 0) * 0.35 * Math.cos(st.time * 24); } };
 }
 
-export function make(d) { const f = d.id === 'post' ? post() : d.cls ? knight(d) : monster(d); join(f.root); return f; }
+export function make(d, { tall, size } = {}) { const f = d.id === 'post' ? post() : d.cls ? knight(d, tall) : monster(d, size); join(f.root); return f; }

@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { sectorOf } from '../core/battle.js';
+import { headOf, riseTo } from '../core/measure.js';
 import { isAcute, isObtuse } from '../core/geometry.js';
 import { GROUNDS, MIX, PASSAGE_LOOKS, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
@@ -19,6 +20,7 @@ import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, op
 import { FEEL, statsOf } from '../core/roster.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
 import { ETHER, GLOW, make } from './figures.js';
+import { bandOf, raise } from './hall.js';
 import { createMarks } from './marks.js';
 import { stairwell } from './stairs.js';
 
@@ -59,30 +61,30 @@ const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
   let clock2 = 0, shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, duelText = '';
-  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], bits, bitList = [], fx = [], fight, figs = new Map(), live = true, follows = false, hung = null, well = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
+  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, tall = 0, metric = null, bits, bitList = [], fx = [], fight, figs = new Map(), live = true, follows = false, hung = null, well = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
   // ── the passage ──
   function buildHall() {
     if (hall) { scene.remove(hall); hall.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
     hall = new THREE.Group(); scene.add(hall); walls = []; flames = []; lids = [];
-    const L = state.look === 'own' ? room.look : PASSAGE_LOOKS[state.look].look, W = WALLS[L.walls], F = GROUNDS[L.ground], rng = mkRng(room.seed), H = room.height;
+    const L = state.look === 'own' ? room.look : PASSAGE_LOOKS[state.look].look, W = WALLS[L.walls], F = GROUNDS[L.ground], rng = mkRng(room.seed), M = fight && fight.M, H = M ? bandOf(M, room).band : room.height, ways = M ? room.doors.map(d => ({ ...d, height:M.rooms.door })) : room.doors; upper = null;   // with metrics this is only the lowest band of the wall, and hall.js has the rest
     const mixed = !lightHex(L.light), lamp = new THREE.Color(lightHex(L.light) || '#ffffff'), sides = wallsOf(room);
     INSIDE = sides.map(s => new THREE.Plane(new THREE.Vector3(s.nx, 0, s.nz), s.c));
     const floorMat = F.molten ? new THREE.MeshBasicMaterial({ color:F.back }) : new THREE.MeshStandardMaterial({ color:F.bumpy || F.flat ? F.color : F.back, roughness:1 }), y = F.molten ? -0.02 : F.bumpy || F.flat ? 0 : -0.05;
     const base = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(cornersOf(room).map(v => new THREE.Vector2(v.x, v.z))), { depth:0.3, bevelEnabled:false }).rotateX(Math.PI / 2), floorMat); base.position.y = y; base.receiveShadow = true; hall.add(base);
     if (!F.flat) { const floor = blocks(F.build(rng, room.long || room.radius * 2 + 0.4).filter(p => sides.every(s => fromWall(s, p.x, p.z) > (room.long ? 0.05 : -0.4))), F, matter(F, room.long ? {} : { clippingPlanes:INSIDE }), rng); floor.castShadow = false; hall.add(floor); }
-    well = room.stair ? stairwell(room) : null; if (well) hall.add(well.root);
+    well = room.stair ? stairwell(M ? { ...room, height:headOf(M, room).rest } : room) : null; if (well) hall.add(well.root);
     const glow = W.glow ? { emissive:lamp.clone(), emissiveIntensity:W.glow } : {};
     sides.forEach((s, i) => {
-      const doors = room.doors.filter(d => d.wall === i), g = new THREE.Group(); g.matrixAutoUpdate = false; hall.add(g);
+      const doors = ways.filter(d => d.wall === i), g = new THREE.Group(); g.matrixAutoUpdate = false; hall.add(g);
       g.matrix.makeBasis(new THREE.Vector3(s.ex,0,s.ez), new THREE.Vector3(0,1,0), new THREE.Vector3(s.nx,0,s.nz)).setPosition(s.a.x,0,s.a.z);
       const slab = new THREE.Mesh(new THREE.BoxGeometry(s.L,H,0.2), new THREE.MeshStandardMaterial({ color:s.end ? 0x030205 : W.back || W.color, roughness:1 })); slab.position.set(s.L/2,H/2,-0.1); slab.receiveShadow = true; g.add(slab);
-      if (!W.flat) { const m = blocks(room.long ? W.build(rng, s.L, H).filter(p => !inDoor(room, i, p.x, p.y)) : openFor(doors, W.build(rng, s.L, H)), W, matter(W, glow), rng); m.castShadow = false; g.add(m); }
+      if (!W.flat) { const m = blocks(room.long ? W.build(rng, s.L, H).filter(p => !inDoor({ doors:ways }, i, p.x, p.y)) : openFor(doors, W.build(rng, s.L, H)), W, matter(W, glow), rng); m.castShadow = false; g.add(m); }
       for (const d of doors) g.add(...doorway(d, W));
       if (!s.end) {
         const bays = room.long ? Math.max(1, Math.round(s.L / 6.5)) : 0, posts = bays ? Array.from({ length:bays + 1 }, (_, k) => clamp(k * s.L / bays, 0.3, s.L - 0.3)) : W.flat ? [] : [0];
-        const spots = bays ? posts.slice(1).map((x, k) => (x + posts[k]) / 2) : [clearSpot(room, s, i)], up = Math.min(2.35, H * 0.6);
+        const spots = bays ? posts.slice(1).map((x, k) => (x + posts[k]) / 2) : [clearSpot(room, s, i)], up = M ? M.rooms.torch : Math.min(2.35, H * 0.6);
         for (const x of posts) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, H, 8), matter({ rough:W.rough, shape:1 }, { color:new THREE.Color(W.color).multiplyScalar(0.62) })); p.position.set(x, H/2, bays ? 0.16 : 0); g.add(p); }
         for (const x of spots) {
           const c = mixed ? new THREE.Color(MIX[i % MIX.length]) : lamp, cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.04,0.36,8), new THREE.MeshStandardMaterial({ color:0x2a2018, metalness:0.5, roughness:0.6 })); cup.position.set(x, up, 0.42);
@@ -92,16 +94,19 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       }
       walls.push({ g, s });
     });
-    if (!room.long) lids = ceiling(W); for (const l of lids) hall.add(l);
+    if (M) { upper = raise({ room, M, spec:W, sides, walls, doors:ways, rng, glow }); lids = [upper.vault, ...(room.long ? [] : ceiling(W, H).slice(1))]; rise(0); } else if (!room.long) lids = ceiling(W); for (const l of lids) hall.add(l);
     const far = room.radius + 2; Object.assign(sun.shadow.camera, room.long ? { left:-15, right:15, top:8, bottom:-6, far:30 } : { left:-far, right:far, top:far, bottom:-far, far:40 }); sun.shadow.camera.updateProjectionMatrix();
     const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; });
     lamps.forEach(l => (l.tone ? l.color.set(l.tone) : l.color.copy(lamp)).lerp(new THREE.Color('#fff'), 0.25)); ambient.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.55); ambient.groundColor.copy(lamp).multiplyScalar(0.3); sun.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.6);
     if (F.molten) ambient.groundColor.set('#a03a10');
   }
 
+  /** The room as tall as the fight says it is now. When another fight starts here the walls travel there from where they stand, at the speed of the room. */
+  function rise(sec = 99) { const M = fight && fight.M; tall = !M ? room.height : calm || !tall ? fight.height : riseTo(M, tall, fight.height, sec); if (upper) upper.set(tall, (room.scale - 1) * 0.5 * (state.chaos || 0)); }
+
   /** Seen on foot only. The narrower the angles of a room, the more the dial lifts its ceiling, and wide rooms have a fold in it. */
-  function ceiling(W) {
-    const { radius:R, height:H, scale, sides:n, tint } = room, bent = state.chaos || 0, out = [];
+  function ceiling(W, H = room.height) {
+    const { radius:R, scale, sides:n, tint } = room, bent = state.chaos || 0, out = [];
     const lid = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(cornersOf(room).map(v => new THREE.Vector2(v.x, v.z))), { depth:0.1, bevelEnabled:false }).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color:W.back || 0x0a0810, roughness:1 })); lid.position.y = (H + 0.1) * (1 + (scale - 1) * 0.5 * bent); out.push(lid);
     if (isAcute(n) && bent) { const m = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.4, R * 1.4, 0.05, n), new THREE.MeshBasicMaterial({ color:tint, wireframe:true, transparent:true, opacity:0.35 * bent })); m.rotation.y = Math.PI / n; m.position.y = H * 0.5; out.push(m); }
     if (isObtuse(n)) {
@@ -112,7 +117,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   /** What is written over every door and stair, for whoever walks. */
   function drawSigns(on) {
-    const ways = on ? [...room.doors.map(d => { const p = doorAt(room, d); return { to:d.to, x:p.x, y:d.height + 0.55, z:p.z }; }), ...(room.stair ? [{ to:room.stair.to, x:room.stair.x, y:1.9, z:room.stair.z }] : [])] : [];
+    const ways = on ? [...room.doors.map(d => { const p = doorAt(room, d); return { to:d.to, x:p.x, y:(fight.M ? fight.M.rooms.door : d.height) + 0.55, z:p.z }; }), ...(room.stair ? [{ to:room.stair.to, x:room.stair.x, y:1.9, z:room.stair.z }] : [])] : [];
     while (signs.length < ways.length) { const e = document.createElement('div'); e.className = 'sign'; signs.push(e); } signs.forEach((e, i) => { if (i >= ways.length) e.remove(); });
     ways.forEach((w, i) => { const e = signs[i], t = state.sign(w.to); if (!e.isConnected) tags.append(e); if (e.textContent !== t) e.textContent = t; place(e, w.x, w.y, w.z, true); });
   }
@@ -134,10 +139,12 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
 
   // ── who is on stage ──
+  /** A knight as tall as the metrics make it, a monster as large as it was born. */
+  const sized = u => u.def.cls ? { tall:fight.M?.bodies[u.def.id]?.tall } : { size:u.size };
   function drop(u) { const f = figs.get(u); scene.remove(f.root); if (f.zone) dropGroup(f.zone.g); if (f.aura) { scene.remove(f.aura.m); f.aura.m.geometry.dispose(); f.aura.m.material.dispose(); } f.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); f.tag?.remove(); figs.delete(u); }
   function clearFigures() { for (const u of [...figs.keys()]) drop(u); { const old = fx; fx = []; old.forEach(e => e.end()); fx = []; } for (const m of waves.values()) m.end(); waves.clear(); for (const m of rainFx.values()) m.end(); rainFx.clear(); marks?.clear(); if (fireLight) fireLight.intensity = 0; focus = null; duelText = ''; bitList = []; tags.innerHTML = ''; }
   function bring(u) {
-    const D = u.def, f = gl ? make(D) : { root:null, pose() {}, height:2 }; if (gl) scene.add(f.root);
+    const D = u.def, f = gl ? make(D, sized(u)) : { root:null, pose() {}, height:2, k:1 }; if (u.top) f.height = u.top; if (gl) scene.add(f.root);
     if (state.mode === 'duel') { const t = document.createElement('div'); t.className = 'tag'; t.textContent = D.name;
       t.insertAdjacentHTML('beforeend', `<u><i style="background:${D.cls ? 'var(--life)' : '#d8573c'}"></i></u>` + (D.cls ? `<u><i style="background:var(--aura)"></i>${D.tech.holds.map(h => `<s style="left:${h}%"></s>`).join('')}</u>` : '')); tags.append(t); f.tag = t; f.bars = t.querySelectorAll('i'); }
     figs.set(u, f);
@@ -155,7 +162,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     const W = statsOf(u.def).weight, R = Math.max(1.5, sk.shape === 'line' && !c.thrust ? 2.6 : sk.range[1] + 0.2), life = 0.24 + W * 0.08 + (sk.last ? 0.1 : 0);
     if (sk.thrown) throwEdge(u, c, hit);
     for (const roll of c.hand === 'both' && !c.thrust ? [c.roll, 180 - c.roll] : [c.roll]) {
-      const g = arcMesh({ ...c, roll }, R, R * (0.13 + W * 0.075) * (sk.last ? 1.25 : 1), u.def.el, hit); g.position.set(u.x, (sk.low ? 0.55 : 1.12) + (u.y || 0), u.z); g.rotation.y = -u.dir; scene.add(g);
+      const g = arcMesh({ ...c, roll }, R, R * (0.13 + W * 0.075) * (sk.last ? 1.25 : 1), u.def.el, hit); g.position.set(u.x, (sk.low ? 0.55 : 1.12) * figs.get(u).k + (u.y || 0), u.z); g.rotation.y = -u.dir; scene.add(g);
       fx.push({ t:0, life, step(k) { const all = SEG, head = Math.min(1, 0.45 + k * 3.5), tail = Math.max(0, (k - 0.4) / 0.6); for (const m of g.children) { if (!c.thrust) { const a = Math.floor(tail * all); m.geometry.setDrawRange(a * 6, Math.max(0, Math.ceil(head * all) - a) * 6); } m.material.opacity = m.userData.op * (k > 0.6 ? (1 - k) / 0.4 : 1); } }, end() { dropGroup(g); } });
     }
   }
@@ -168,8 +175,9 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color, transparent:true, depthTest:false, depthWrite:false, rotation:rot, toneMapped:false })); s.position.set(x, y, z); s.renderOrder = 9; scene.add(s);
     fx.push({ t:0, life, step(k) { const g = size * (k < 0.3 ? 0.7 + k : 1); s.scale.set(g * wide, g, 1); s.material.opacity = k > 0.6 ? (1 - k) / 0.4 : 1; }, end() { scene.remove(s); s.material.dispose(); } });
   }
+  const struck = v => v.size ? clamp(v.top * 0.42, 0.5, 1.9) : 1.15;             // where a blade meets a body: knights reach no higher than their arms
   function impact(e) {
-    const v = e.u, b = e.by, a = Math.atan2(b.z - v.z, b.x - v.x), f = figs.get(v), x = v.x + Math.cos(a) * v.r * 0.8, z = v.z + Math.sin(a) * v.r * 0.8, y = v.def.fly ? v.def.fly * 0.95 : (v.y || 0) + Math.min(1.15, f.height * 0.55), big = (0.55 + e.weight * 0.3) * (e.last ? 1.45 : 1) * (e.blocked ? 0.6 : 1) * (state.mode === 'solo' ? 0.65 : 1), c = e.el ? GLOW[e.el] : ETHER;
+    const v = e.u, b = e.by, a = Math.atan2(b.z - v.z, b.x - v.x), f = figs.get(v), x = v.x + Math.cos(a) * v.r * 0.8, z = v.z + Math.sin(a) * v.r * 0.8, y = v.def.fly ? v.def.fly * 0.95 : (v.y || 0) + Math.min(struck(v), f.height * 0.55), big = (0.55 + e.weight * 0.3) * (e.last ? 1.45 : 1) * (e.blocked ? 0.6 : 1) * (state.mode === 'solo' ? 0.65 : 1), c = e.el ? GLOW[e.el] : ETHER;
     sprite(starTex, x, y, z, big, 0.1 + e.weight * 0.035, Math.random() * 6); sprite(streakTex, x, y, z, big * 1.9, 0.2, (e.roll || 30) * Math.PI / 180, e.blocked ? '#cfe0ff' : '#ffffff');
     for (let i = 0; i < 4 + e.weight * 3; i++) { const q = a + Math.PI + (Math.random() - 0.5) * 1.5, s = 3 + Math.random() * 3 * e.weight; bit(x, y, z, Math.cos(q) * s, 1 + Math.random() * 3, Math.sin(q) * s, 0.04 + e.weight * 0.018, 0.3 + Math.random() * 0.25, i % 3 ? c : '#ffffff'); }
     if (!calm) shake = Math.max(shake, [0, 0.015, 0.045, 0.12][e.weight] * (e.last ? 1.5 : 1)); f.hurt = Math.min(1, 0.4 + e.weight * 0.2);
@@ -203,7 +211,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     if (u.def.id === 'post') return; const A = f.aura || (f.aura = auraMesh(u)), D = u.def, [, H, W, speed, sway, jag] = (FEEL[D.id] || { aura:[9, 0.9, 0.16, 0.9, 0.12, 0.2] }).aura, wind = u.act && !u.act.done ? u.act.t / u.act.sk.wind : 0;
     const want = !u.alive || u.stain > 0 || u.off > 0 ? 0 : D.cls ? (u.tech ? 1.5 : 0.12 + u.aura / 100 * 0.55 + wind * 0.3) : 0.12 + wind * 0.55 + (fight.open(u) ? 0.35 : 0); A.lvl += (want - A.lvl) * Math.min(1, dt * 7);
     A.m.visible = A.lvl > 0.03; if (!A.m.visible) return; A.m.material.opacity = Math.min(0.9, 0.12 + A.lvl * 0.75); A.m.position.set(u.x, (u.y || 0) + (D.fly ? D.fly - 0.6 : 0), u.z);
-    const P = A.m.geometry.attributes.position, B = P.array, r = D.cls ? 0.36 : D.r * 0.8, tall = H * (0.55 + A.lvl * 0.9), cx = cam3.position.x - u.x, cz = cam3.position.z - u.z, l = Math.hypot(cx, cz) || 1, ax = -cz / l, az = cx / l; let i = 0;
+    const P = A.m.geometry.attributes.position, B = P.array, r = D.cls ? 0.36 : u.r * 0.8, tall = H * (0.55 + A.lvl * 0.9), cx = cam3.position.x - u.x, cz = cam3.position.z - u.z, l = Math.hypot(cx, cz) || 1, ax = -cz / l, az = cx / l; let i = 0;
     const lagX = -(u.slide ? u.slide.x * 0.05 : (u.vx || 0) * 0.09), lagZ = -(u.slide ? u.slide.z * 0.05 : (u.vz || 0) * 0.09);
     for (let w = 0; w < A.n; w++) { const s0 = A.seed[w], life = (((clock * speed * (0.7 + s0 * 0.6) + s0 * 7) % 1) + 1) % 1, a = w / A.n * 6.283 + s0, bx = Math.cos(a) * r, bz = Math.sin(a) * r, y0 = 0.1 + life * 1.1, h = tall * (0.5 + s0 * 0.7) * Math.sin(Math.PI * (0.12 + life * 0.8)), wd = W * (0.6 + s0 * 0.7) * Math.sin(Math.PI * (0.1 + life * 0.85));
       const pt = k => { const j = jag ? (Math.sin(w * 31 + Math.floor(k * WS + 0.5) * 17 + Math.floor(clock * 14)) * jag * 0.22) : 0, sw = Math.sin(clock * 3 * Math.abs(speed) + w * 2 - k * 3) * sway * k + j; return [bx * (1 - k * 0.45) + ax * sw + lagX * k * k * 6, y0 + k * h, bz * (1 - k * 0.45) + az * sw + lagZ * k * k * 6, wd * Math.pow(1 - k, 0.7) * (k < 0.2 ? 0.5 + k * 2.5 : 1)]; };
@@ -294,7 +302,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       case 'shellbreak': note(u, 'Plate breaks', '#e8dcc0'); burst(u.x, 1.3, u.z, '#d8cdb4', 18, 3.6, 0.085); break;
       case 'breath': shout(u, 'Fire breath', '#ffb35a'); break;
       case 'throat': shout(u, 'Throat open', '#ffd0a0'); if (!u.toldThroat) tell(`${n}'s throat glows, still open. <b>It takes 60% more.</b>`); u.toldThroat = 1; break;
-      case 'roar': f.roar = 1.2; shout(u, 'Roar', '#ff9c5a'); if (!calm) { shake = 0.22; cue = { x:u.x, y:2.4, z:u.z, t:0, life:1, zoom:0.72, tilt:0.05 }; } for (let i = 0; i < 3; i++) flash(flatRing(0.8, 1.05), '#ffd9b0', 0.5 + i * 0.16, 0.6, (m, k) => m.scale.setScalar(1 + k * 6), m => m.position.set(u.x, 0.2 + i * 0.35, u.z)); for (let i = 0; i < 26; i++) bit(u.x + (Math.random() - 0.5) * 9, 4.4, (Math.random() - 0.5) * 6.4, 0, -0.5, 0, 0.06 + Math.random() * 0.09, 1.3, '#6b5a4c', 7); tell(`${n} roars${e.phase === 2 ? '. It is nearly finished, and knows it' : ' and throws everyone back'}.`); break;
+      case 'roar': f.roar = 1.2; shout(u, 'Roar', '#ff9c5a'); if (!calm) { shake = 0.22; cue = { x:u.x, y:2.4, z:u.z, t:0, life:1, zoom:0.72, tilt:0.05 }; } for (let i = 0; i < 3; i++) flash(flatRing(0.8, 1.05), '#ffd9b0', 0.5 + i * 0.16, 0.6, (m, k) => m.scale.setScalar(1 + k * 6), m => m.position.set(u.x, 0.2 + i * 0.35, u.z)); for (let i = 0; i < 26; i++) bit(u.x + (Math.random() - 0.5) * 9, Math.min(tall, 7) * 0.95, (Math.random() - 0.5) * 6.4, 0, -0.5, 0, 0.06 + Math.random() * 0.09, 1.3, '#6b5a4c', 7); tell(`${n} roars${e.phase === 2 ? '. It is nearly finished, and knows it' : ' and throws everyone back'}.`); break;
       case 'jump': flash(flatRing(0.25, 0.7), '#ffffff', 0.3, 0.5, (m, k) => m.scale.setScalar(0.6 + k * 1.4), m => m.position.set(u.x, 0.12, u.z)); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; bit(u.x, 0.1, u.z, Math.cos(a) * 2.2, 0.7, Math.sin(a) * 2.2, 0.045, 0.35, '#d8ccb4'); } if (e.over) note(u, 'Over it', '#c8fff2'); break;
       case 'climb': for (let i = 0; i < 10; i++) bit(u.x + (Math.random() - 0.5) * 0.4, 0.3 + i * 0.25, u.z, (Math.random() - 0.5) * 1.5 + e.on.nx * 1.6, 0.6, e.on.nz * 1.6, 0.05, 0.5, '#d8ccb4'); break;
       case 'miss': note(e.at || u, 'Miss', '#c9c2d8'); break;
@@ -366,24 +374,24 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     // camera
     const asp = cam3.aspect, ease = real > 1 ? 1 : Math.min(1, real * 3); let fov = 40;
     if (state.mode === 'solo') {
-      const u = fight.units[0], h = figs.get(u).height, big = u.def.cls ? 1 : u.def.boss ? 2.35 : u.def.id === 'squall' ? 1.45 : 1.3, d = (state.view === 'top' ? 8.5 : 5.6) * big * look.zoom * Math.max(1, 1.15 / asp), a = look.yaw + 0.72, p = state.view === 'top' ? 1.2 : state.view === 'back' ? 0.28 : look.pitch * 0.55;
+      const u = fight.units[0], h = figs.get(u).height, big = u.def.cls ? 1 : Math.max(0.7, (u.size || 1) ** 0.9) * (u.def.boss ? 2.35 : u.def.id === 'squall' ? 1.45 : 1.3), d = (state.view === 'top' ? 8.5 : 5.6) * big * look.zoom * Math.max(1, 1.15 / asp), a = look.yaw + 0.72, p = state.view === 'top' ? 1.2 : state.view === 'back' ? 0.28 : look.pitch * 0.55;
       const wideOf = u.def.cls ? Math.max(1, u.strike.range[1] / 3.1) : 1, cx = u.def.cls ? 0.5 + clamp(u.x - 0.9, 0, 4) * 0.55 : 0.5, wide = d * wideOf + (cx - 0.5) * 0.9 + (u.y || 0) * 0.8; look.sx = (look.sx ?? 0.5) + (cx - (look.sx ?? 0.5)) * Math.min(1, ease * 2.5); look.sd = (look.sd ?? d) + (wide - (look.sd ?? d)) * Math.min(1, ease * 2.5);
       const yaw = state.view === 'back' ? a - 2.4 : a; cam3.position.set(look.sx + Math.sin(yaw) * Math.cos(p) * look.sd, h * 0.45 + Math.sin(p) * look.sd, Math.cos(yaw) * Math.cos(p) * look.sd); aim.set(look.sx, h * 0.47 + (u.y || 0) * 0.45, 0); cam3.lookAt(aim);
     } else if (state.view === 'walk') {
-      const y = state.walker; fov = 72; cam3.position.set(y.x, Math.min(1.6, room.height * 0.55) + (y.moving && !calm ? Math.sin(clock2 * 9) * 0.03 : 0), y.z); cam3.rotation.set(y.tilt, y.look, 0, 'YXZ');
+      const y = state.walker; fov = 72; cam3.position.set(y.x, (fight.M ? fight.M.rooms.eye : Math.min(1.6, room.height * 0.55)) + (y.moving && !calm ? Math.sin(clock2 * 9) * 0.03 : 0), y.z); cam3.rotation.set(y.tilt, y.look, 0, 'YXZ');
     } else {
       let L = fight.units.filter(u => u.alive); const talk = fight.duels.map(d => { const s = k => d.units.filter(u => u.alive && u.side === k).map(u => u.def.name).join(' and '); return s('knights') && s('monsters') ? `<div>${s('knights')} <i>against</i> ${s('monsters')}</div>` : ''; }).join(''); if (talk !== duelText && !fight.over) caption.innerHTML = duelText = talk;
       if (state.view === 'duel') { if (!focus || !focus.alive || clock > focusTill) { const D = fight.duels.filter(d => d.units.some(u => u.alive && u.side === 'knights') && d.units.some(u => u.alive && u.side === 'monsters')), i = D.findIndex(d => focus && d.units.includes(focus)); focus = D.length ? D[(i + 1) % D.length].units.find(u => u.alive) : null; focusTill = clock + 7; } const d = focus && fight.duels.find(d => d.units.includes(focus)); if (d) L = d.units.filter(u => u.alive); }
-      const xs = L.map(u => u.x), a = Math.min(...xs), b = Math.max(...xs), mid = L.length ? (a + b) / 2 : 0, want = state.view === 'duel' ? clamp((b - a) * 0.9 + (L.some(u => u.def.boss) ? 8.2 : 4.8), 5.8, 15) : clamp((b - a) * 0.92 + 5.6, 8, 22);
+      const xs = L.map(u => u.x), a = Math.min(...xs), b = Math.max(...xs), mid = L.length ? (a + b) / 2 : 0, want = state.view === 'duel' ? clamp((b - a) * 0.9 + (L.some(u => u.def.boss) ? 8.2 : 4.8), 5.8, 15) : clamp((b - a) * 0.92 + 5.6, 8, 22), top = Math.max(0, ...L.map(u => u.top || 0)), far = Math.max(0, top - 2.6);
       const midZ = state.view === 'duel' && L.length ? L.reduce((n, u) => n + u.z, 0) / L.length : 0; look.z = (look.z || 0) + (midZ - (look.z || 0)) * ease;
-      look.x += (clamp(mid, -7, 7) - look.x) * ease; look.d += (want - look.d) * ease;
-      look.up = (look.up || 0) + ((L.some(u => u.def.boss) ? 0.75 : L.some(u => u.def.high) ? 0.55 : 0) - (look.up || 0)) * ease;
+      look.x += (clamp(mid, -7, 7) - look.x) * ease; look.d += (want + far * 2.6 - look.d) * ease;
+      look.up = (look.up || 0) + ((top ? Math.max(0, top - 2.2) * 0.42 : L.some(u => u.def.boss) ? 0.75 : L.some(u => u.def.high) ? 0.55 : 0) - (look.up || 0)) * ease;
       if (state.view === 'back' && fight.units.length) {
         const u = L.find(q => q.def.id === state.who && q.def.cls) || L.find(q => q.def.cls) || fight.units[0]; look.turn += Math.atan2(Math.sin(u.dir - look.turn), Math.cos(u.dir - look.turn)) * Math.min(1, real * 2.2); fov = 58;
-        const t = look.turn - look.yaw + 0.12, d = 3.6 * look.zoom; const p = keepIn(room, fight.walls, u.x - Math.cos(t) * d, u.z - Math.sin(t) * d + Math.cos(t) * 0.7, 0.6, 0, 0.6); V.set(p.x, Math.min(2.5, room.height * 0.8), p.z); cam3.position.lerp(V, Math.min(1, real * 5)); aim.set(u.x + Math.cos(t) * 3, 1.05, u.z + Math.sin(t) * 3); cam3.lookAt(aim);
+        const t = look.turn - look.yaw + 0.12, d = 3.6 * look.zoom; const p = keepIn(room, fight.walls, u.x - Math.cos(t) * d, u.z - Math.sin(t) * d + Math.cos(t) * 0.7, 0.6, 0, 0.6); V.set(p.x, Math.min(2.5, tall * 0.8), p.z); cam3.position.lerp(V, Math.min(1, real * 5)); aim.set(u.x + Math.cos(t) * 3, 1.05, u.z + Math.sin(t) * 3); cam3.lookAt(aim);
       } else { const p = state.view === 'top' ? 1.42 : look.pitch, d = look.d * look.zoom * Math.max(0.8, 1.45 / asp) * (state.view === 'top' ? 1.05 : 1); cam3.position.set(look.x + Math.sin(look.yaw) * Math.cos(p) * d, 1.3 + (look.up || 0) + Math.sin(p) * d, look.z + Math.cos(look.yaw) * Math.cos(p) * d); aim.set(look.x, 1.3 + (look.up || 0), look.z); cam3.lookAt(aim); }
     }
-    const afoot = state.view === 'walk'; for (const l of lids) l.visible = afoot;
+    const afoot = state.view === 'walk'; rise(real); for (const l of lids) l.visible = afoot || l === upper?.vault && state.view === 'back' && state.mode !== 'solo';
     for (const w of walls) w.g.visible = afoot || fromWall(w.s, cam3.position.x, cam3.position.z) > 0;
     if (cue && !afoot && state.view !== 'top') {                                     // lean in, tilt, let go
       const k = cue.t / cue.life, e = k < 0.12 ? k / 0.12 : Math.pow(1 - (k - 0.12) / 0.88, 2), tx = cue.x, ty = cue.y, tz = cue.z, pull = (1 - cue.zoom) * e; cam3.position.x += (tx - cam3.position.x) * pull; cam3.position.y += (ty + 0.4 - cam3.position.y) * pull; cam3.position.z += (tz - cam3.position.z) * pull; aim.x += (tx - aim.x) * e * 0.75; aim.y += (ty - aim.y) * e * 0.75; aim.z += (tz - aim.z) * e * 0.75; cam3.lookAt(aim); cam3.rotateZ(cue.tilt * e); }
@@ -414,7 +422,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     s.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive:false }); }
 
   return {
-    look, advance, draw, buildHall, fit,
+    state, look, advance, draw, buildHall, fit,
     /** Start three.js and the frame loop. False if this browser has no WebGL. */
     start() {
       try { init(); } catch (err) { gl = null; console.error(err); return false; }
@@ -423,9 +431,9 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     get ready() { return !!gl; },
     get fight() { return fight; },
     /** Put another battle on stage, in the room it is fought in. */
-    show(next) { follows = false; clearFigures(); log.innerHTML = ''; fight = next; if (room !== fight.room && (room.id !== fight.room.id || room.seed !== fight.room.seed)) { room = fight.room; buildHall(); } fight.units.forEach(bring); },
+    show(next) { follows = false; clearFigures(); log.innerHTML = ''; fight = next; const other = room !== fight.room && (room.id !== fight.room.id || room.seed !== fight.room.seed); if (other) room = fight.room; if (other || metric !== fight.M || !tall) { metric = fight.M; tall = metric ? headOf(metric, room).height : 0; buildHall(); } fight.units.forEach(bring); },
     /** Look in on a battle that is moved on elsewhere. Null stops looking, and costs nothing until the next. */
-    follow(next) { live = !!next; if (!next) return; const on = follows && fight === next; follows = true; if (on) return; clearFigures(); log.innerHTML = caption.innerHTML = ''; fight = next; fight.events.length = 0; room = fight.room; hung = { time:fight.time }; rebuild(); fit(); },
+    follow(next) { live = !!next; if (!next) return; const on = follows && fight === next; follows = true; if (on) return; clearFigures(); log.innerHTML = caption.innerHTML = ''; fight = next; fight.events.length = 0; room = fight.room; metric = fight.M; tall = 0; hung = { time:fight.time }; rebuild(); fit(); },
     /** Portraits to draw, one per frame: [{ d, canvas }]. */
     portraits(list) { thumbs = list; },
     thumbsNow() { while (thumbs.length) thumb(thumbs.shift()); },

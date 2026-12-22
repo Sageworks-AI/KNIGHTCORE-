@@ -88,6 +88,7 @@ import { buildDungeon, createLayers } from '../core/layers.js';
 import { GROUNDS, LIGHTS, PASSAGE_LOOKS, WALLS } from '../core/looks.js';
 import { BASICS, CHAINS, CORES, FEEL, GUARDS, KNIGHTS, MONSTERS, ON_HIT, SETS, STYLE, ZONES, activesOf, basicOf, byId, statsOf, strikeOf, zoneOf } from '../core/roster.js';
 import { GLOW } from '../view-3d/figures.js';
+import { METRICS } from '../core/metrics.js';
 import { PALE, createPassage } from '../view-3d/passage.js';
 
 const $ = id => document.getElementById(id);
@@ -115,11 +116,11 @@ const passage = createPassage({ stage:$('stage'), canvas:$('gl'), lines:$('lines
 // ── who fights ──
 function startFight() {
   if (!passage.ready) return; const pick = (k, a, b) => k === 'both' ? [...inSet(a), ...inSet(b)] : SETS[k].pick || inSet(k);
-  passage.show(battle({ knights:pick(state.knights,'ember','night'), monsters:pick(state.monsters,'shallow','deep'), seed:state.seed * 7919, room:place }));
+  passage.show(battle({ knights:pick(state.knights,'ember','night'), monsters:pick(state.monsters,'shallow','deep'), seed:state.seed * 7919, room:place, metrics:METRICS }));
 }
 function startSolo() {
   if (!passage.ready) return; const d = byId[state.who], away = d.cls ? 1.6 : d.r + 1.9;
-  const fight = battle({ demo:true, seed:5, room:place }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0), p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
+  const fight = battle({ demo:true, seed:5, room:place, metrics:METRICS }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0), p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
   u.dir = 0; u.home = 0; p.home = away; p.dir = Math.PI; u.aura = 100; u.life = u.max; passage.show(fight); presses = []; wanted = null; showReach(null);
 }
 /** After each step: a lone character performs what was asked for, and a finished battle makes way for the next. */
