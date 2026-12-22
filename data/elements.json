@@ -1,0 +1,286 @@
+{
+ "levels": 84,
+ "gates": [
+  "Root",
+  "Sacral",
+  "Solar",
+  "Heart",
+  "Throat",
+  "Third Eye",
+  "Crown"
+ ],
+ "stats": {
+  "STR": 45,
+  "AGI": 50,
+  "VIT": 42,
+  "AUR": 55,
+  "INT": 48
+ },
+ "metre": 14,
+ "elements": {
+  "lightning": {
+   "name": "Lightning",
+   "color": "#a8d8f0",
+   "glyph": "M13 2L5 14h6l-1 8 8-12h-6z",
+   "code": {
+    "name": "Recursion",
+    "every": 1.8,
+    "says": "The strike calls itself. It hits the nearest body, then runs again from there, 15% weaker each time."
+   },
+   "scale": {
+    "name": "One call deeper",
+    "feeds": "every jump it lands",
+    "says": "Each gate adds one more jump. It gains depth much faster than it gains force.",
+    "skill": "Aura Instinct",
+    "draws": {
+     "AGI": 0.6,
+     "AUR": 0.7
+    },
+    "show": {
+     "label": "jumps in a chain"
+    }
+   }
+  },
+  "fire": {
+   "name": "Fire",
+   "color": "#e85d20",
+   "glyph": "M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 3 3 3 0-3-1-5 0-8z",
+   "code": {
+    "name": "Loop",
+    "every": 0,
+    "says": "For everything in reach: set it burning. Whatever burns passes the flame to whatever it touches."
+   },
+   "scale": {
+    "name": "Compound",
+    "feeds": "every second something burns",
+    "says": "Each level multiplies the last by 1.02, so it starts small and runs away. With nothing to burn it shrinks, but never below its gate.",
+    "skill": "Aura Pressure",
+    "draws": {
+     "AUR": 1.3
+    },
+    "show": {
+     "label": "burn damage per second"
+    }
+   }
+  },
+  "wind": {
+   "name": "Wind",
+   "color": "#7ecfcf",
+   "glyph": "M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7",
+   "code": {
+    "name": "Override",
+    "every": 0,
+    "says": "It never strikes first. It rewrites the speed and direction of everything in its field."
+   },
+   "scale": {
+    "name": "Straight line",
+    "feeds": "every metre it travels",
+    "says": "Ground covered becomes field, evenly, level after level. Hold it still and it stops growing.",
+    "skill": "Speed",
+    "draws": {
+     "AGI": 1.3
+    },
+    "show": {
+     "label": "field in metres"
+    }
+   }
+  },
+  "earth": {
+   "name": "Earth",
+   "color": "#c49a3a",
+   "glyph": "M2 20l7-12 4 6 3-4 6 10zM7 14l2 2",
+   "code": {
+    "name": "Constant",
+    "every": 0,
+    "says": "It walks, then sets. Once set its position cannot be changed, nothing passes through it, and what runs into it staggers."
+   },
+   "scale": {
+    "name": "Stair",
+    "feeds": "every second it stands still",
+    "says": "Eleven levels of nothing, then a whole step at the gate. What it has gained it never loses, even when it falls.",
+    "skill": "Defense",
+    "draws": {
+     "VIT": 1.4,
+     "STR": 0.3
+    },
+    "show": {
+     "label": "wall radius in metres"
+    }
+   }
+  },
+  "water": {
+   "name": "Water",
+   "color": "#3c9ee0",
+   "glyph": "M2 9q2.5-3 5 0t5 0 5 0 5 0M2 15q2.5-3 5 0t5 0 5 0 5 0",
+   "code": {
+    "name": "Flow",
+    "every": 2.6,
+    "says": "It runs toward empty space and sends waves that push, drench and put out fire. From the Heart Gate it also evens out health between bodies."
+   },
+   "scale": {
+    "name": "Pool",
+    "feeds": "every body it drenches",
+    "says": "Water adds up. Each other water within 8 metres lends half its level, so two streams make a river.",
+    "skill": "Flow Control",
+    "draws": {
+     "AUR": 0.8,
+     "VIT": 0.4
+    },
+    "show": {
+     "label": "wave in metres, alone"
+    }
+   }
+  },
+  "ice": {
+   "name": "Ice",
+   "color": "#c0c0d0",
+   "glyph": "M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9 4.5l3 2 3-2M9 19.5l3-2 3 2",
+   "code": {
+    "name": "Throttle",
+    "every": 0,
+    "says": "Time runs slower near it. Every timer, step and burn inside its field ticks late, and five layers of cold stop it dead."
+   },
+   "scale": {
+    "name": "Approach",
+    "feeds": "every second it steals from others",
+    "says": "It closes in on a full stop and never arrives. Early levels are worth a lot, late ones almost nothing.",
+    "skill": "Vision",
+    "draws": {
+     "INT": 0.8,
+     "AUR": 0.4
+    },
+    "show": {
+     "label": "% of time removed"
+    }
+   }
+  },
+  "nature": {
+   "name": "Nature",
+   "color": "#7da87d",
+   "glyph": "M5 19C5 9 11 5 19 5c0 8-4 14-14 14zM5 19l8-8",
+   "code": {
+    "name": "Clone",
+    "every": 3,
+    "says": "It copies itself into the ground. Each seedling roots whoever steps on it and heals the one that planted it."
+   },
+   "scale": {
+    "name": "Branch",
+    "feeds": "every body its seedlings root",
+    "says": "It grows the way plants do, each gate the sum of the two before: 1, 2, 3, 5, 8, 13, 21 seedlings.",
+    "skill": "Endurance",
+    "draws": {
+     "VIT": 1.2,
+     "STR": 0.5
+    },
+    "show": {
+     "label": "seedlings alive at once"
+    }
+   }
+  },
+  "void": {
+   "name": "Void",
+   "color": "#9a55c4",
+   "glyph": "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0",
+   "code": {
+    "name": "Delete",
+    "every": 6,
+    "says": "It removes effects instead of adding one. Flames, frost, water and seedlings in reach are erased, and every code effect there is silenced."
+   },
+   "scale": {
+    "name": "Inverse",
+    "feeds": "every effect it erases, taken from its owner",
+    "says": "It grows on what others lose, and it is strongest when nearly gone. Its own life drains 1% a second to pay for it.",
+    "skill": "Aura Vision",
+    "draws": {
+     "AUR": 0.8,
+     "INT": 0.7
+    },
+    "show": {
+     "label": "reach in metres, at half life"
+    }
+   }
+  }
+ },
+ "affinity": {
+  "lightning": {
+   "lightning": 1,
+   "fire": 1,
+   "wind": 1.25,
+   "earth": 0.8,
+   "water": 1.25,
+   "ice": 1,
+   "nature": 1,
+   "void": 1
+  },
+  "fire": {
+   "lightning": 1,
+   "fire": 1,
+   "wind": 1,
+   "earth": 0.8,
+   "water": 0.8,
+   "ice": 1.25,
+   "nature": 1.25,
+   "void": 1
+  },
+  "wind": {
+   "lightning": 0.8,
+   "fire": 1,
+   "wind": 1,
+   "earth": 1.25,
+   "water": 1,
+   "ice": 0.8,
+   "nature": 1,
+   "void": 1
+  },
+  "earth": {
+   "lightning": 1.25,
+   "fire": 1.25,
+   "wind": 0.8,
+   "earth": 1,
+   "water": 0.8,
+   "ice": 1,
+   "nature": 0.8,
+   "void": 1
+  },
+  "water": {
+   "lightning": 0.8,
+   "fire": 1.25,
+   "wind": 1,
+   "earth": 1.25,
+   "water": 1,
+   "ice": 0.8,
+   "nature": 0.8,
+   "void": 1
+  },
+  "ice": {
+   "lightning": 1,
+   "fire": 0.8,
+   "wind": 1.25,
+   "earth": 1,
+   "water": 1.25,
+   "ice": 1,
+   "nature": 1,
+   "void": 1
+  },
+  "nature": {
+   "lightning": 1,
+   "fire": 0.8,
+   "wind": 1,
+   "earth": 1.25,
+   "water": 1.25,
+   "ice": 1,
+   "nature": 1,
+   "void": 1
+  },
+  "void": {
+   "lightning": 1.1,
+   "fire": 1.1,
+   "wind": 1.1,
+   "earth": 1.1,
+   "water": 1.1,
+   "ice": 1.1,
+   "nature": 1.1,
+   "void": 1
+  }
+ }
+}

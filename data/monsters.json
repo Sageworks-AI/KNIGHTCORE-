@@ -1,0 +1,678 @@
+{
+ "cores": {
+  "energy": {
+   "name": "Energy core",
+   "says": "Every second attack fuses both elements. Other cores need four."
+  },
+  "corruption": {
+   "name": "Corruption core",
+   "says": "Its hits can stain a knight's element core. That is the only thing that stops a technique once its last skill has begun."
+  },
+  "hunger": {
+   "name": "Hunger core",
+   "says": "Eats burnt life. Whenever a knight nearby burns ether, it heals by twice as much."
+  },
+  "husk": {
+   "name": "Husk core",
+   "says": "Every time it attacks it grows a plate of bone, up to three. Each plate swallows most of one blow, then breaks."
+  },
+  "furnace": {
+   "name": "Furnace core",
+   "says": "After it breathes fire its throat stays open for three seconds and takes 60% more. At two thirds and one third of its life it roars, and everyone is thrown back."
+  },
+  "pressure": {
+   "name": "Pressure core",
+   "says": "The more it is hurt, the harder it hits, up to 70% harder."
+  }
+ },
+ "monsters": [
+  {
+   "id": "loom",
+   "name": "Hollow Loom",
+   "rank": "D",
+   "set": "shallow",
+   "els": [
+    "void",
+    "nature"
+   ],
+   "core": "corruption",
+   "life": 210,
+   "speed": 2.3,
+   "hold": [
+    1.8,
+    3
+   ],
+   "r": 0.8,
+   "dodge": 0.1,
+   "armour": 0.1,
+   "says": "It does not hunt. It ties the passage shut and waits.",
+   "attacks": [
+    {
+     "id": "tug",
+     "name": "Thread tug",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      5
+     ],
+     "wind": 0.5,
+     "time": 1.3,
+     "cost": 0,
+     "cool": 5,
+     "power": 17,
+     "move": "cleave",
+     "el": 0,
+     "says": "A black thread, pulled tight."
+    },
+    {
+     "id": "snare",
+     "name": "Root snare",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      2.4
+     ],
+     "wind": 0.5,
+     "time": 1.3,
+     "cost": 0,
+     "cool": 5,
+     "power": 18,
+     "move": "cleave",
+     "el": 1,
+     "says": "Eight legs close at once."
+    },
+    {
+     "id": "unweave",
+     "name": "Unweave",
+     "kind": "active",
+     "shape": "ring",
+     "range": [
+      0,
+      3.4
+     ],
+     "wind": 0.8,
+     "time": 1.8,
+     "cost": 0,
+     "cool": 5,
+     "power": 24,
+     "move": "cleave",
+     "el": 2,
+     "says": "Every thread in reach is cut."
+    }
+   ]
+  },
+  {
+   "id": "cairn",
+   "name": "Cairnback",
+   "rank": "C",
+   "set": "shallow",
+   "els": [
+    "earth",
+    "fire"
+   ],
+   "core": "pressure",
+   "life": 295,
+   "speed": 1.8,
+   "hold": [
+    1.8,
+    3.1
+   ],
+   "r": 1.05,
+   "dodge": 0.02,
+   "armour": 0.3,
+   "says": "A burial mound that learned to run.",
+   "attacks": [
+    {
+     "id": "gore",
+     "name": "Slab charge",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      4.5
+     ],
+     "wind": 0.7,
+     "time": 1.6,
+     "cost": 0,
+     "cool": 5,
+     "power": 22,
+     "move": "cleave",
+     "el": 0,
+     "dash": 2.6,
+     "says": "Head down, straight ahead."
+    },
+    {
+     "id": "vent",
+     "name": "Kiln breath",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      3
+     ],
+     "wind": 0.6,
+     "time": 1.5,
+     "cost": 0,
+     "cool": 5,
+     "power": 20,
+     "move": "cleave",
+     "el": 1,
+     "says": "The cracks in its back open."
+    },
+    {
+     "id": "cavein",
+     "name": "Cave-in",
+     "kind": "active",
+     "shape": "ring",
+     "range": [
+      0,
+      3.8
+     ],
+     "wind": 0.9,
+     "time": 2,
+     "cost": 0,
+     "cool": 5,
+     "power": 29,
+     "move": "cleave",
+     "el": 2,
+     "says": "It rears, and brings the floor down."
+    }
+   ]
+  },
+  {
+   "id": "squall",
+   "name": "Squall Splinter",
+   "rank": "C",
+   "set": "shallow",
+   "els": [
+    "wind",
+    "lightning"
+   ],
+   "core": "energy",
+   "life": 190,
+   "speed": 3.4,
+   "hold": [
+    2.5,
+    5
+   ],
+   "r": 0.7,
+   "dodge": 0.2,
+   "armour": 0.04,
+   "fly": 2.5,
+   "high": true,
+   "says": "Broken glass that still remembers flying.",
+   "attacks": [
+    {
+     "id": "shear",
+     "name": "Splinter rain",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      7
+     ],
+     "wind": 0.5,
+     "time": 1.3,
+     "cost": 0,
+     "cool": 5,
+     "power": 13,
+     "move": "cleave",
+     "el": 0,
+     "drops": 4,
+     "says": "It lets go of its feathers from above."
+    },
+    {
+     "id": "spark",
+     "name": "Falling spark",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      7
+     ],
+     "wind": 0.45,
+     "time": 1.2,
+     "cost": 0,
+     "cool": 5,
+     "power": 14,
+     "move": "cleave",
+     "el": 1,
+     "says": "One charge, thrown straight down the line."
+    },
+    {
+     "id": "eye",
+     "name": "Eye of it",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      7
+     ],
+     "wind": 0.8,
+     "time": 1.8,
+     "cost": 0,
+     "cool": 5,
+     "power": 16,
+     "move": "cleave",
+     "el": 2,
+     "drops": 8,
+     "says": "Wind turns overhead and lightning falls out of it."
+    }
+   ]
+  },
+  {
+   "id": "silt",
+   "name": "Siltjaw",
+   "rank": "B",
+   "set": "deep",
+   "els": [
+    "water",
+    "ice"
+   ],
+   "core": "hunger",
+   "life": 260,
+   "speed": 1.9,
+   "hold": [
+    1.8,
+    2.9
+   ],
+   "r": 1,
+   "dodge": 0.04,
+   "armour": 0.24,
+   "says": "The cold end of the river, with teeth.",
+   "attacks": [
+    {
+     "id": "surge",
+     "name": "Undertow",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      6
+     ],
+     "wind": 0.55,
+     "time": 1.4,
+     "cost": 0,
+     "cool": 5,
+     "power": 19,
+     "move": "cleave",
+     "el": 0,
+     "says": "A wave along the floor."
+    },
+    {
+     "id": "snap",
+     "name": "Ice snap",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      2.6
+     ],
+     "wind": 0.5,
+     "time": 1.3,
+     "cost": 0,
+     "cool": 5,
+     "power": 24,
+     "move": "cleave",
+     "el": 1,
+     "says": "The jaw shuts and the wound freezes."
+    },
+    {
+     "id": "drown",
+     "name": "Black ice",
+     "kind": "active",
+     "shape": "ring",
+     "range": [
+      0,
+      3.8
+     ],
+     "wind": 0.85,
+     "time": 1.9,
+     "cost": 0,
+     "cool": 5,
+     "power": 26,
+     "move": "cleave",
+     "el": 2,
+     "says": "It floods the floor, then freezes it."
+    }
+   ]
+  },
+  {
+   "id": "coil",
+   "name": "Cinder Coil",
+   "rank": "A",
+   "set": "deep",
+   "els": [
+    "fire",
+    "wind"
+   ],
+   "core": "pressure",
+   "life": 275,
+   "speed": 2.2,
+   "hold": [
+    2,
+    3.4
+   ],
+   "r": 0.9,
+   "dodge": 0.1,
+   "armour": 0.16,
+   "fly": 0.5,
+   "says": "A chimney fire with no chimney.",
+   "attacks": [
+    {
+     "id": "lance",
+     "name": "Fire lance",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      7
+     ],
+     "wind": 0.6,
+     "time": 1.4,
+     "cost": 0,
+     "cool": 5,
+     "power": 21,
+     "move": "cleave",
+     "el": 0,
+     "says": "One long breath."
+    },
+    {
+     "id": "lash",
+     "name": "Tail lash",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      3.4
+     ],
+     "wind": 0.45,
+     "time": 1.2,
+     "cost": 0,
+     "cool": 5,
+     "power": 20,
+     "move": "cleave",
+     "el": 1,
+     "says": "The far end arrives first."
+    },
+    {
+     "id": "storm",
+     "name": "Firestorm",
+     "kind": "active",
+     "shape": "ring",
+     "range": [
+      0,
+      4
+     ],
+     "wind": 0.85,
+     "time": 1.9,
+     "cost": 0,
+     "cool": 5,
+     "power": 28,
+     "move": "cleave",
+     "el": 2,
+     "says": "Wind feeds the flame and the flame feeds the wind."
+    }
+   ]
+  },
+  {
+   "id": "watcher",
+   "name": "The Unblinking",
+   "rank": "S",
+   "set": "deep",
+   "els": [
+    "void",
+    "lightning"
+   ],
+   "core": "corruption",
+   "life": 200,
+   "speed": 1.7,
+   "hold": [
+    3,
+    5.5
+   ],
+   "r": 0.85,
+   "dodge": 0.06,
+   "armour": 0.12,
+   "fly": 2.6,
+   "high": true,
+   "says": "It has already seen how this ends.",
+   "attacks": [
+    {
+     "id": "gaze",
+     "name": "Long gaze",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      8
+     ],
+     "wind": 0.7,
+     "time": 1.5,
+     "cost": 0,
+     "cool": 5,
+     "power": 20,
+     "move": "cleave",
+     "el": 1,
+     "says": "A thin white line."
+    },
+    {
+     "id": "lid",
+     "name": "Closing lids",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      8
+     ],
+     "wind": 0.6,
+     "time": 1.4,
+     "cost": 0,
+     "cool": 5,
+     "power": 16,
+     "move": "cleave",
+     "el": 0,
+     "drops": 4,
+     "says": "Pieces of dark fall where you stand."
+    },
+    {
+     "id": "verdict",
+     "name": "Second sight",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      8
+     ],
+     "wind": 1,
+     "time": 2,
+     "cost": 0,
+     "cool": 5,
+     "power": 19,
+     "move": "cleave",
+     "el": 2,
+     "drops": 9,
+     "says": "It looks everywhere at once, and everywhere is struck."
+    }
+   ]
+  },
+  {
+   "id": "leech",
+   "name": "Grave Leech",
+   "rank": "B",
+   "set": "grave",
+   "els": [
+    "void",
+    "nature"
+   ],
+   "core": "husk",
+   "life": 200,
+   "speed": 2.6,
+   "hold": [
+    1.7,
+    2.9
+   ],
+   "r": 0.75,
+   "dodge": 0.08,
+   "armour": 0.08,
+   "says": "It feeds on what was buried, and wears what it finds.",
+   "attacks": [
+    {
+     "id": "rake",
+     "name": "Grave rake",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      3
+     ],
+     "wind": 0.42,
+     "time": 1.15,
+     "cost": 0,
+     "cool": 5,
+     "power": 15,
+     "move": "cleave",
+     "el": 0,
+     "says": "Both long arms, one after the other."
+    },
+    {
+     "id": "latch",
+     "name": "Latch",
+     "kind": "active",
+     "shape": "line",
+     "range": [
+      0,
+      4.6
+     ],
+     "wind": 0.5,
+     "time": 1.25,
+     "cost": 0,
+     "cool": 5,
+     "power": 16,
+     "move": "cleave",
+     "el": 1,
+     "dash": 2.6,
+     "says": "It throws itself at you and feeds."
+    },
+    {
+     "id": "exhume",
+     "name": "Exhume",
+     "kind": "active",
+     "shape": "ring",
+     "range": [
+      0,
+      3.4
+     ],
+     "wind": 0.8,
+     "time": 1.7,
+     "cost": 0,
+     "cool": 5,
+     "power": 16,
+     "move": "cleave",
+     "el": 2,
+     "says": "The floor gives up its dead."
+    }
+   ]
+  },
+  {
+   "id": "ashmaw",
+   "name": "Ashmaw",
+   "rank": "Boss",
+   "set": "boss",
+   "boss": true,
+   "els": [
+    "fire",
+    "earth"
+   ],
+   "core": "furnace",
+   "life": 1450,
+   "speed": 1.5,
+   "hold": [
+    1.7,
+    4.2
+   ],
+   "r": 1.75,
+   "dodge": 0,
+   "armour": 0.2,
+   "says": "The passage was not built around it. It burnt its way in.",
+   "attacks": [
+    {
+     "id": "claw",
+     "name": "Claw",
+     "kind": "active",
+     "shape": "arc",
+     "range": [
+      0,
+      3.4
+     ],
+     "wind": 0.6,
+     "time": 1.3,
+     "cost": 0,
+     "cool": 5,
+     "power": 17,
+     "move": "cleave",
+     "el": 1,
+     "says": "One foreleg, all its weight."
+    },
+    {
+     "id": "breath",
+     "name": "Fire breath",
+     "kind": "active",
+     "shape": "breath",
+     "range": [
+      0,
+      9.5
+     ],
+     "wind": 0.95,
+     "time": 3.1,
+     "cost": 0,
+     "cool": 5,
+     "power": 5.5,
+     "move": "cleave",
+     "el": 0,
+     "dur": 1.55,
+     "says": "A river of fire, dragged from one wall to the other."
+    },
+    {
+     "id": "tail",
+     "name": "Tail sweep",
+     "kind": "active",
+     "shape": "ring",
+     "range": [
+      0,
+      3.6
+     ],
+     "wind": 0.7,
+     "time": 1.5,
+     "cost": 0,
+     "cool": 5,
+     "power": 20,
+     "move": "cleave",
+     "el": 1,
+     "says": "Everything beside and behind it."
+    },
+    {
+     "id": "embers",
+     "name": "Falling embers",
+     "kind": "active",
+     "shape": "rain",
+     "range": [
+      0,
+      10
+     ],
+     "wind": 0.7,
+     "time": 1.6,
+     "cost": 0,
+     "cool": 5,
+     "power": 15,
+     "move": "cleave",
+     "el": 0,
+     "drops": 8,
+     "says": "It spits at the ceiling. The ceiling answers."
+    }
+   ]
+  }
+ ]
+}

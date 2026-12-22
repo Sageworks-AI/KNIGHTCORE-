@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ELEMENTS, METRE as M, affinity } from '../core/elements.js';
+import { createWorld } from '../core/world.js';
+
+const W=()=>createWorld({chaos:0,seed:3});const at=(w,el,x,y,level)=>w.add(el,{x,y,level});const run=(w,s)=>{for(let i=0;i<s*60;i++)w.step(1/60)};
+const fire1=(w,b)=>ELEMENTS[b.el].code.run(b,w,1/60);
+test('lightning chains 4 at gate I, 10 at gate VII, each 15% weaker',()=>{for(const[L,j]of[[1,4],[84,10]]){const w=W(),b=at(w,'lightning',20,100,L);const v=[...Array(12)].map((_,i)=>at(w,'void',20+(i+1)*60,100));fire1(w,b);const hit=v.map(x=>100-x.hp);assert.equal(hit.filter(h=>h>0).length,j);assert(Math.abs(hit[1]/hit[0]-.85)<1e-9)}});
+test('fire spreads beyond its own reach through a burning body',()=>{const w=W(),b=at(w,'fire',100,100);const a=at(w,'wind',150,100),c=at(w,'wind',170,100);assert(Math.hypot(70,0)>b.stats.reach);fire1(w,b);fire1(w,b);assert(a.burn>0&&c.burn>0)});
+test('fire shrinks with nothing to burn but keeps its gate',()=>{const w=W(),b=at(w,'fire',100,100,20);run(w,120);assert.equal(b.level,13)});
+test('wind changes velocity, not health',()=>{const w=W(),b=at(w,'wind',100,100),a=at(w,'fire',140,100);fire1(w,b);assert(Math.hypot(a.vx,a.vy)>0);assert.equal(a.hp,100)});
+test('set earth is not moved by wind and blocks bodies',()=>{const w=W(),e=at(w,'earth',300,300);e.phase=3;at(w,'wind',330,300);const x=e.x;run(w,3);assert.equal(e.x,x);w.bodies.forEach(o=>o===e||assert(Math.hypot(o.x-e.x,o.y-e.y)>=e.stats.reach-6))});
+test('water puts out fire, blocks reignition and pools',()=>{const w=W(),b=at(w,'water',100,100),a=at(w,'ice',130,100),f=at(w,'fire',140,100);w.ignite(f,a);fire1(w,b);assert.equal(a.burn,0);w.ignite(f,a);assert.equal(a.burn,0);const alone=ELEMENTS.water.scale.at(1,b,w).reach;at(w,'water',120,100,40);assert(ELEMENTS.water.scale.at(1,b,w).reach>alone)});
+test('water evens health only from the Heart Gate',()=>{for(const[L,up]of[[36,false],[37,true]]){const w=W(),b=at(w,'water',100,100,L),a=at(w,'wind',130,100);a.hp=40;fire1(w,b);assert.equal(a.hp>40,up)}});
+test('ice slows another clock and freezes at five',()=>{const w=W(),b=at(w,'ice',100,100),l=at(w,'lightning',120,100);l.wait=1;fire1(w,b);w.step(1/60);assert(Math.abs((1-l.wait)*60-.6)<.01);l.cold=4.999;fire1(w,b);assert(l.frozen>0)});
+test('nature holds 1 then 21 seedlings, and roots',()=>{for(const[L,s]of[[1,1],[84,21]]){const w=W(),b=at(w,'nature',400,300,L);for(let i=0;i<60;i++)fire1(w,b);assert.equal(w.seeds.length,s)}const w=W(),b=at(w,'nature',400,300);fire1(w,b);const a=at(w,'wind',w.seeds[0].x,w.seeds[0].y);w.step(1/60);assert(a.root>0)});
+test('void erases effects and seedlings and silences',()=>{const w=W(),b=at(w,'void',400,300),a=at(w,'lightning',420,300),n2=at(w,'nature',410,310);a.burn=2;a.drench=2;fire1(w,n2);assert.equal(w.seeds.length,1);fire1(w,b);assert(a.burn===0&&a.drench===0&&a.silence>0&&w.seeds.length===0)});
+test('void reaches further when nearly gone',()=>{const w=W(),b=at(w,'void',400,300),at0=ELEMENTS.void.scale.at;const full=at0(1,b).reach;b.hp=10;assert(at0(1,b).reach>full*1.5)});
+test('affinity follows the codex',()=>{assert.equal(affinity('water','fire'),1.25);assert.equal(affinity('fire','water'),.8);assert.equal(affinity('void','ice'),1.1);assert.equal(affinity('fire','wind'),1)});
+test('no scaling number falls as levels rise',()=>{for(const id in ELEMENTS)for(let L=2;L<=84;L++)assert(ELEMENTS[id].scale.show.at(L)>=ELEMENTS[id].scale.show.at(L-1),id)});
+test('doubling the stats an element draws on doubles its growth; others do nothing',()=>{const w=W();const a=w.add('wind',{core:{AGI:100}}),b=w.add('wind',{core:{STR:200}}),c=w.add('wind');for(const x of[a,b,c])w.grow(x,1);assert(Math.abs(a.fuel-2)<1e-9&&b.fuel===1&&c.fuel===1)});
+test('40 mixed worlds, 3 minutes each, stay finite, in bounds, all eight survive',()=>{for(let s=1;s<=40;s++){const w=createWorld({chaos:(s%5)/4,seed:s});for(const id in ELEMENTS)for(let i=0;i<3;i++)w.add(id);for(let i=0;i<180*60;i++){w.step(1/60);if(i%60===0)for(const b of w.bodies){for(const k of['x','y','vx','vy','hp','fuel','level'])assert(Number.isFinite(b[k]),b.el+k);assert(b.x>=16&&b.x<=w.w-16&&b.y>=16&&b.y<=w.h-16)}}assert.equal(w.bodies.length+w.fallen.length,24);}});

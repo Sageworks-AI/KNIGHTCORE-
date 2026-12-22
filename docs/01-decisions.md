@@ -1,0 +1,55 @@
+# What is decided, and what is still a guess
+
+**Yours** means you said it. **Guess** means it was filled in so the work could go on, and you have not confirmed it.
+
+## The project
+| | |
+|---|---|
+| Dungeon first, skill tree later | Yours |
+| One complete dungeon matters more than endless variation | Yours |
+| The core engine is free first. Lore and the game come after | Yours |
+| May be posted on itch. Blender only later, light version for now | Yours |
+| SVG is the dungeon, three.js is a window into one room | Guess. First person needs 3D |
+| The seven phases | Guess, not approved line by line |
+| The licence is Apache 2.0 | Yours |
+| Repo name | Open |
+
+## Elements
+| | |
+|---|---|
+| Every element has a code effect and a scaling effect of its own | Yours |
+| Which effect belongs to which element | Guess. You called the result splendid |
+| The eight elements, what beats what, the seven gates | From your codex |
+
+## Knights
+| | |
+|---|---|
+| One element, an ether core (life force that heals or is burnt) and an element core, both with passives and actives | Yours |
+| Swordsmen are split by weapon only: heavy, middle, light | Yours |
+| Light is fastest and deals least. Middle is a slow or a speedy build. Heavy is slow and hits hardest | Yours |
+| Techniques are Easter eggs: three skills in a pattern, gated by aura, mostly not ended by a miss. The kill skill stops only if the knight's internal system is changed | Yours |
+| Heavy fights at mid range, balanced at sub-mid and mid, swift up close | Yours. The metres are a guess |
+| The range circle closes to where the sword is going, and ends with the arc | Yours |
+| The sword is the point, and the body follows | Yours |
+| Full plate for everyone, weight by class. Pale arcs | Yours |
+| Only swift knights climb walls | Yours |
+| Fights are mostly basic sword work, skills are used sparingly, pauses are filled with sword motion | Yours |
+| The eight guards, eleven basics, and which knight prefers which | Guess, built from the ideas in your pictures |
+| Parry, step back and go under, then answer | Guess, from the same pictures |
+| Two sets of three knights | Guess |
+
+## Monsters
+| | |
+|---|---|
+| Pure offence, two elements, and a core that makes each different | Yours |
+| Floating monsters that rain attacks | Yours |
+| Grave Leech as a regular attacker. It gains a plate whenever it attacks | Yours, from your card |
+| A fire-breathing dragon as a real boss, with scorches on walls and floor | Yours |
+| The name Ashmaw, its open throat after breathing, and its two roars | Guess |
+| What the cores do | Guess |
+
+## The room
+| | |
+|---|---|
+| Skills leave marks on the dungeon | Yours |
+| Fire and roots hurt or hold, ice slows, the rest only show | Guess. See `data/combat.json` |

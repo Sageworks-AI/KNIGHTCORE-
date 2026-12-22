@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dungeon variations</title>
+<meta name="description" content="A dungeon made from angles: the map from outside, any room from inside, twelve looks and four views. Night Core engine demo.">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --ink:     #06050a;
+  --stone:   #0e0c14;
+  --vellum:  #d8cfa8;
+  --gold:    #c8941a;
+  --gold2:   #f0c840;
+  --aura:    #5a3a9e;
+  --aura2:   #8a60e0;
+  --ember:   #9e2a10;
+  --ice:     #2a6a8e;
+  --moss:    #2a5a1a;
+  --dim:     #3a3020;
+  --mono:    'Share Tech Mono', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--ink);
+  color: var(--vellum);
+  font-family: 'IM Fell English', serif;
+  overflow: hidden;
+}
+
+/* ── HEADER ── */
+#header {
+  position: fixed; top: 0; left: 0; right: 0;
+  height: 44px;
+  background: #08060e;
+  border-bottom: 1px solid #1e1828;
+  display: flex; align-items: center;
+  padding: 0 16px;
+  gap: 16px;
+  z-index: 100;
+}
+
+#header h1 {
+  font-family: 'Cinzel', serif;
+  font-size: 0.85rem;
+  letter-spacing: 0.28em;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+#header .sep { width: 1px; height: 20px; background: #2a1f3a; }
+
+.hbtn {
+  font-family: 'Cinzel', serif;
+  font-size: 0.55rem;
+  letter-spacing: 0.14em;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid #2a1f3a;
+  color: #7a6a9a;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.hbtn:hover { border-color: var(--aura2); color: var(--aura2); background: #100c1a; }
+.hbtn.active { border-color: var(--gold); color: var(--gold); background: #120e06; }
+.hbtn.danger { border-color: var(--ember); color: #e04030; }
+.hbtn.danger:hover { background: #180808; }
+
+#seed-tag {
+  font-family: var(--mono);
+  font-size: 0.58rem;
+  color: #3a3050;
+  margin-left: auto;
+  letter-spacing: 0.08em;
+}
+#seed-tag span { color: #5a5070; }
+
+/* ── MAIN LAYOUT ── */
+#main {
+  position: fixed;
+  top: 44px; left: 0; right: 0; bottom: 32px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+
+/* ── LEFT PANEL: Exterior Field (SVG) ── */
+#panel-exterior {
+  position: relative;
+  border-right: 1px solid #1a1428;
+  overflow: hidden;
+  background: #07060d;
+}
+
+#panel-exterior .panel-label {
+  position: absolute; top: 10px; left: 14px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  color: #3a3050;
+  z-index: 10;
+}
+#panel-exterior .panel-label span { color: var(--aura2); }
+
+#exterior-svg {
+  width: 100%; height: 100%;
+  display: block;
+}
+
+/* ── RIGHT PANEL: Interior 3D ── */
+#panel-interior {
+  position: relative;
+  overflow: hidden;
+  background: #050408;
+}
+
+#panel-interior .panel-label {
+  position: absolute; top: 10px; left: 14px;
+  font-family: 'Cinzel', serif;
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  color: #3a3020;
+  z-index: 10;
+  pointer-events: none;
+}
+#panel-interior .panel-label span { color: var(--gold); }
+
+#three-canvas {
+  position: absolute; inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Room selector (right panel) */
+#room-selector {
+  position: absolute; bottom: 14px; left: 0; right: 0;
+  display: flex; justify-content: center; gap: 6px;
+  z-index: 10; flex-wrap: wrap; padding: 0 10px;
+}
+
+.room-btn {
+  font-family: var(--mono);
+  font-size: 0.52rem;
+  padding: 3px 8px;
+  background: #0a0810;
+  border: 1px solid #2a2038;
+  color: #6a5a8a;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.06em;
+}
+.room-btn:hover { border-color: var(--aura2); color: var(--aura2); }
+.room-btn.active { border-color: var(--gold); color: var(--gold); background: #0e0c06; }
+
+/* ── STAT PANEL overlay on 3D ── */
+#stats-overlay {
+  position: absolute; top: 32px; right: 10px;
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  color: #3a3050;
+  line-height: 1.9;
+  z-index: 10;
+  pointer-events: none;
+  text-align: right;
+}
+#stats-overlay .val { color: var(--aura2); }
+#stats-overlay .val.gold { color: var(--gold); }
+#stats-overlay .val.ember { color: #e06050; }
+
+/* ── DISTORTION LEGEND ── */
+#distortion-bar {
+  position: absolute; bottom: 14px; left: 10px;
+  z-index: 10; pointer-events: none;
+}
+#distortion-bar .title {
+  font-family: 'Cinzel', serif;
+  font-size: 0.5rem;
+  letter-spacing: 0.15em;
+  color: #3a3050;
+  margin-bottom: 4px;
+}
+.dist-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+.dist-swatch { width: 24px; height: 3px; }
+.dist-label { font-family: var(--mono); font-size: 0.5rem; color: #4a4060; }
+
+/* ── FOOTER ── */
+#footer {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  height: 32px;
+  background: #07060d;
+  border-top: 1px solid #1a1428;
+  display: flex; align-items: center;
+  padding: 0 16px;
+  gap: 20px;
+  font-family: var(--mono);
+  font-size: 0.52rem;
+  color: #2a2838;
+}
+#footer .fitem span { color: #4a4060; }
+#footer .fitem b { color: var(--gold); font-weight: normal; }
+
+/* ── TOOLTIP ── */
+#tooltip {
+  position: fixed;
+  background: #0a0814;
+  border: 1px solid var(--aura);
+  color: var(--vellum);
+  padding: 7px 12px;
+  font-size: 0.66rem;
+  font-style: italic;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  z-index: 200;
+  line-height: 1.6;
+  max-width: 180px;
+}
+
+/* ── DEBUG OVERLAY ── */
+#debug-layer { display: none; }
+#debug-layer.visible { display: block; }
+
+/* ════ ROOM LOOKS (added) ════ */
+#main { grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
+#header { overflow-x: auto; scrollbar-width: none; }
+#header h1, .hbtn { flex: none; }
+.hbtn { font-size: 0.72rem; padding: 6px 11px; color: #a596c6; }
+#seed-tag { font-size: 0.75rem; color: #8a7fa6; flex: none; } #seed-tag span { color: #b6abd0; }
+#panel-exterior .panel-label, #panel-interior .panel-label { font-size: 0.75rem; letter-spacing: 0.12em; color: #8f84ab; pointer-events: none; }
+#panel-interior { display: flex; flex-direction: column; }
+#panel-exterior { display: flex; flex-direction: column; } #exterior-svg { flex: 1 1 0; min-height: 0; }
+#panel-exterior .panel-label { position: static; padding: 0 14px 6px; }
+#side-tabs { padding: 10px 14px; flex: none; }
+#variations { display: none; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 14px 14px; grid-template-columns: repeat(auto-fill,minmax(140px,1fr)); gap: 8px; align-content: start; scrollbar-width: thin; scrollbar-color: #3a3058 transparent; }
+#panel-exterior.looks #variations { display: grid; }
+#panel-exterior.looks .panel-label, #panel-exterior.looks #exterior-svg, #panel-exterior.looks #distortion-bar { display: none; }
+#variations button { background: #0a0810; border: 1px solid #3a3058; color: var(--vellum); padding: 0; cursor: pointer; font: 0.95rem 'IM Fell English', serif; text-align: left; }
+#variations button:hover { border-color: var(--gold); } #variations canvas { width: 100%; display: block; background: #050408; } #variations span { display: block; padding: 5px 8px; }
+#stage { position: relative; flex: 1 1 0; min-height: 0; touch-action: none; cursor: grab; outline: none; }
+#stage:active { cursor: grabbing; }
+#stage:focus-visible { box-shadow: inset 0 0 0 2px var(--gold); }
+#stats-overlay { font-size: 0.75rem; line-height: 1.6; color: #a99fc0; text-shadow: 0 0 4px #000, 0 0 2px #000; }
+#stats-overlay, #view-hint { background: #06050ab8; padding: 5px 9px; } #panel-interior .panel-label { background: #06050ab8; padding: 3px 7px; margin: -3px -7px; }
+#stats-overlay .val { color: #b79bff; } #stats-overlay .val.gold { color: var(--gold2); } #stats-overlay .val.ember { color: #ff8a78; }
+.dist-label, #distortion-bar .title { font-size: 0.7rem; color: #a195bd; }
+#footer { font-size: 0.72rem; color: #8278a0; overflow-x: auto; scrollbar-width: none; } #footer .fitem { flex: none; } #footer .fitem span { color: #b6abd0; }
+#tooltip { font-size: 0.85rem; }
+#view-hint { position: absolute; left: 14px; bottom: 10px; font-family: var(--mono); font-size: 0.8rem; color: #d8cfa8; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: none; max-width: 62%; }
+#no-gl { display: none; position: absolute; inset: 0; place-content: center; text-align: center; padding: 24px; font-size: 1rem; }
+#pad { position: absolute; right: 12px; bottom: 12px; display: none; grid-template-columns: repeat(3,44px); gap: 4px; z-index: 11; }
+#stage.fp #pad { display: grid; }
+#pad button { height: 44px; background: #0a0810cc; border: 1px solid #4a3f66; color: var(--vellum); font-size: 1rem; touch-action: none; user-select: none; cursor: pointer; }
+#pad button:active { border-color: var(--gold); color: var(--gold2); }
+#dock { flex: none; background: #0a0810; border-top: 1px solid #2a2038; padding: 8px 14px 10px; display: grid; gap: 6px; }
+.row { display: grid; grid-template-columns: 62px minmax(0,1fr); align-items: center; gap: 8px; }
+.row > b { font-family: 'Cinzel', serif; font-size: 0.82rem; font-weight: 600; color: var(--gold); }
+.opts { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3a3058 transparent; align-items: center; }
+.opts button, .opts label { flex: none; min-height: 34px; padding: 0 11px; font-family: var(--mono); font-size: 0.82rem; background: #110e1a; border: 1px solid #3a3058; color: #c9bfdf; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.opts button:hover { border-color: var(--aura2); }
+.opts button[aria-pressed=true], .room-btn.active { border-color: var(--gold); color: var(--gold2); background: #1c1508; }
+.opts i { width: 13px; height: 13px; border-radius: 50%; display: inline-block; }
+.opts input[type=color] { width: 26px; height: 24px; border: 0; padding: 0; background: none; cursor: pointer; }
+.opts input[type=range] { width: 96px; accent-color: var(--gold); }
+#room-selector { position: static; display: flex; flex-wrap: nowrap; justify-content: flex-start; padding: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3a3058 transparent; }
+.room-btn { flex: none; min-height: 34px; font-size: 0.82rem; color: #c9bfdf; border-color: #3a3058; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); outline-offset: -2px; }
+@media (max-width: 820px) {
+  #main { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) minmax(0,2.6fr); }
+  #panel-interior { order: -1; grid-row: 1 / 2; } #main { grid-template-rows: minmax(0,1fr) 176px; }
+  #panel-exterior { border-right: 0; border-top: 1px solid #1a1428; } #distortion-bar { display: none; }
+  #dock { padding: 6px 10px 8px; } .opts button, .opts label, .room-btn { min-height: 40px; }
+  #variations { display: none; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 132px; overflow: auto hidden; }
+  #side-tabs { padding: 6px 10px; } #stage.fp #stats-overlay { display: none; } #stage.fp #view-hint { max-width: 48%; } #footer { display: none; } #main { bottom: 0; }
+  .row { grid-template-columns: 56px minmax(0,1fr); }
+}
+@media (pointer: coarse) { .opts button, .opts label, .room-btn { min-height: 44px; } }
+</style>
+</head>
+<body>
+
+<div id="header">
+  <h1>⟁ ANGLECORE</h1>
+  <div class="sep"></div>
+  <button class="hbtn active" id="btn-regen">⟳ GENERATE</button>
+  <button class="hbtn active" id="btn-debug">∠ ANGLES</button>
+  <button class="hbtn active" id="btn-vectors">→ VECTORS</button>
+  <button class="hbtn" id="btn-distort">◈ DISTORTION</button>
+  <button class="hbtn danger" id="btn-chaos">⚡ CHAOS MODE</button>
+  <div id="seed-tag">SEED·<span id="seed-display">—</span></div>
+</div>
+
+<div id="main">
+
+  <!-- LEFT: Exterior angle field SVG -->
+  <div id="panel-exterior" class="looks">
+    <div id="side-tabs" class="opts"><button data-side="looks" aria-pressed="true">Variations</button><button data-side="map" aria-pressed="false">SVG map</button></div>
+    <div id="variations"></div>
+    <div class="panel-label">EXTERIOR·FIELD <span>↗ corridor vectors</span></div>
+    <svg id="exterior-svg" viewBox="0 0 480 580" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+    <div id="distortion-bar">
+      <div class="title">INTERIOR·DISTORTION</div>
+      <div class="dist-row"><div class="dist-swatch" style="background:linear-gradient(90deg,#8a60e0,#5a3a9e)"></div><div class="dist-label">ACUTE → EXPANDED</div></div>
+      <div class="dist-row"><div class="dist-swatch" style="background:linear-gradient(90deg,#c8941a,#8a5a00)"></div><div class="dist-label">OBTUSE → COMPRESSED</div></div>
+      <div class="dist-row"><div class="dist-swatch" style="background:linear-gradient(90deg,#2a9e6a,#1a5a3a)"></div><div class="dist-label">RIGHT → NEUTRAL</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Interior 3D view -->
+  <div id="panel-interior">
+    <div class="panel-label">INTERIOR·SPACE <span>↗ angle distortion</span></div>
+    <div id="stage" tabindex="0" aria-label="3D room view">
+    <canvas id="three-canvas"></canvas>
+    <div id="stats-overlay">
+      <div>ROOM <span class="val" id="s-room">—</span></div>
+      <div>SIDES <span class="val gold" id="s-sides">—</span></div>
+      <div>INT·∠ <span class="val gold" id="s-int">—°</span></div>
+      <div>EXT·∠ <span class="val" id="s-ext">—°</span></div>
+      <div>SCALE <span class="val ember" id="s-scale">—×</span></div>
+      <div>TYPE <span class="val" id="s-type">—</span></div>
+    </div>
+    <div id="view-hint">Drag to turn, scroll or pinch to zoom</div>
+    <div id="no-gl">This browser could not start 3D graphics (WebGL), so the room can't be drawn.</div>
+    <div id="pad">
+      <button data-k="q" aria-label="Turn left">↺</button><button data-k="w" aria-label="Walk forward">▲</button><button data-k="e" aria-label="Turn right">↻</button>
+      <button data-k="a" aria-label="Step left">◀</button><button data-k="s" aria-label="Walk back">▼</button><button data-k="d" aria-label="Step right">▶</button>
+    </div>
+    </div>
+    <div id="dock">
+      <div class="row"><b>View</b><div class="opts" id="o-view"></div></div>
+      <div class="row"><b>Light</b><div class="opts" id="o-light">
+        <label>Any colour <input type="color" id="custom-light" value="#ff66cc"></label>
+        <label>Brightness <input type="range" id="bright" min="0.3" max="2" step="0.1" value="1"></label></div></div>
+      <div class="row"><b>Walls</b><div class="opts" id="o-walls"></div></div>
+      <div class="row"><b>Ground</b><div class="opts" id="o-ground"></div></div>
+      <div class="row"><b>Rooms</b><div id="room-selector"></div></div>
+      <div class="row"><b>Apply</b><div class="opts"><button id="look-all">Use this look in every room</button><button id="look-mix">Give each room its own</button></div></div>
+    </div>
+  </div>
+
+</div>
+
+<div id="footer">
+  <div class="fitem">ANCHORS·<span id="f-anchors">—</span></div>
+  <div class="fitem">RAYS·<span id="f-rays">—</span></div>
+  <div class="fitem">NODES·<span id="f-nodes">—</span></div>
+  <div class="fitem">CORRIDORS·<span id="f-edges">—</span></div>
+  <div class="fitem">ENGINE·<b>ANGLECORE·v0.3</b></div>
+</div>
+
+<div id="tooltip"></div>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
+<script type="module">
+import { buildField } from '../core/dungeon.js';
+import { GROUNDS, LIGHTS, MIX, PRESETS, WALLS, lookFor } from '../core/looks.js';
+import { createRoomView } from '../view-3d/room.js';
+import { drawMap } from '../view-svg/map.js';
+
+const HINTS = {
+  orbit:'Drag to turn, scroll or pinch to zoom',
+  top:  'From above. Drag to rotate, scroll or pinch to zoom',
+  all:  'The whole dungeon. Tap a room to go inside it',
+  fp:   'First person. W A S D or the pad to walk, drag to look',
+};
+
+const $ = id => document.getElementById(id);
+const model = { seed:43, field:null, active:0, chaos:false, lookOf(nd) { return looks[nd.id] || lookAll || lookFor(model.seed, nd.id); } };
+let looks = {};               // looks picked by hand, by room id
+let lookAll = null;           // one look for every room, if asked for
+const lines = { angles:true, vectors:true, distort:false };   // the helper lines on the map
+
+const room = createRoomView({ stage:$('stage'), canvas:$('three-canvas'), model, onPick(i) { model.active = i; updateActiveRoom(); setView('orbit'); } });
+
+function setView(v) {
+  room.setView(v);
+  $('stage').classList.toggle('fp', v==='fp');
+  $('view-hint').textContent = HINTS[v];
+  paintDock();
+}
+
+// ── The map ──
+function paintMap() {
+  const { anchors, nodes, edges } = model.field;
+  drawMap($('exterior-svg'), model.field, { ...lines, active:model.active, onPick:id => { model.active = id; updateActiveRoom(); }, onMove:moveTip, onLeave:hideTip,
+    onHover:(nd, e) => showTip(e, `<b>${nd.name}</b><br/>${nd.n}-gon<br/>int: ${nd.interior.toFixed(1)}°<br/>ext: ${nd.exterior.toFixed(1)}°<br/>${nd.distLabel}`) });
+  $('f-anchors').textContent = anchors.length;
+  $('f-rays').textContent = anchors.reduce((s,a)=>s+a.n,0);
+  $('f-nodes').textContent = nodes.length;
+  $('f-edges').textContent = edges.length;
+}
+
+// ── Variations: ready-made looks, each drawn as a small picture ──
+function buildVariations() {
+  const box = $('variations'), N = model.field.nodes;
+  box.innerHTML = PRESETS.map((p,i) => `<button data-p="${i}"><canvas width="320" height="220"></canvas><span>${p.name}</span></button>`).join('');
+  room.pictures(PRESETS.map((p,i) => ({ p, nd:N[(i*7)%N.length], canvas:box.children[i].firstChild })));
+  box.onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const i = +b.dataset.p; model.active = (i*7)%N.length; looks[activeNode().id] = { ...PRESETS[i].look };
+    updateActiveRoom(); if (room.view==='all') setView('orbit');
+  };
+}
+function setSide(which) {
+  $('panel-exterior').classList.toggle('looks', which==='looks');
+  document.querySelectorAll('#side-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side===which));
+}
+$('side-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSide(b.dataset.side); });
+
+
+// ── Dock: view, light, walls, ground ──
+const activeNode = () => model.field.nodes[model.active];
+function paintDock() {
+  if (!model.field || !activeNode()) return;
+  const look = model.lookOf(activeNode());
+  const set = (id,html) => { const e = $(id), x = e.scrollLeft; e.innerHTML = html; e.scrollLeft = x; };
+  const opts = (kind,o,on) => Object.entries(o).map(([k,v]) =>
+    `<button data-${kind}="${k}" aria-pressed="${k===on}">${kind==='light'?`<i style="background:${v.color||'conic-gradient('+MIX.join()+')'}"></i>`:''}${v.label}</button>`).join('');
+  set('o-view', opts('view',{all:{label:'Whole dungeon'},orbit:{label:'One room'},top:{label:'From above'},fp:{label:'First person'}},room.view));
+  const custom = !LIGHTS[look.light];
+  document.querySelectorAll('#o-light button').forEach(b=>b.remove());
+  $('o-light').insertAdjacentHTML('afterbegin', opts('light',LIGHTS,look.light));
+  const ci = $('custom-light');
+  if (custom) ci.value = look.light;
+  ci.parentNode.style.borderColor = custom ? 'var(--gold)' : '';
+  $('bright').value = look.bright;
+  set('o-walls', opts('walls',WALLS,look.walls));
+  set('o-ground', opts('ground',GROUNDS,look.ground));
+}
+function changeLook(part) {
+  const nd = activeNode();
+  looks[nd.id] = { ...model.lookOf(nd), ...part };
+  paintDock(); room.build();
+}
+$('dock').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.dataset, key = ['view','light','walls','ground'].find(k => d[k]);
+  if (key==='view') setView(d.view);
+  else if (key) changeLook({ [key]:d[key] });
+  else if (b.id==='look-all') { lookAll = { ...model.lookOf(activeNode()) }; looks = {}; paintDock(); }
+  else if (b.id==='look-mix') { lookAll = null; looks = {}; updateActiveRoom(); }
+  if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus();
+});
+$('custom-light').addEventListener('input', e => changeLook({ light:e.target.value }));
+$('bright').addEventListener('input', e => changeLook({ bright:+e.target.value }));
+
+
+// ── The walking pad ──
+document.querySelectorAll('#pad button').forEach(b => {
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); room.keys.add(b.dataset.k); });
+  for (const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t, () => room.keys.delete(b.dataset.k));
+});
+
+// Update stats overlay and room selector
+function updateActiveRoom() {
+  if (!model.field) return;
+  const nd = model.field.nodes[model.active];
+  if (!nd) return;
+
+  $('s-room').textContent  = nd.name;
+  $('s-sides').textContent = nd.n;
+  $('s-int').textContent   = nd.interior.toFixed(1)+'°';
+  $('s-ext').textContent   = nd.exterior.toFixed(1)+'°';
+  $('s-scale').textContent = nd.distScale.toFixed(2)+'×';
+  $('s-type').textContent  = nd.distLabel;
+
+  room.build();
+  if (room.view==='fp') room.enterRoom();
+  paintDock();
+  document.querySelectorAll('.room-btn').forEach((b,j)=>b.classList.toggle('active',j===model.active));
+  paintMap(); // re-render to highlight active
+}
+
+function buildRoomSelector() {
+  const sel = $('room-selector');
+  sel.innerHTML = '';
+  if (!model.field) return;
+  model.field.nodes.forEach((nd, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'room-btn' + (i===model.active?' active':'');
+    btn.textContent = nd.n+'∠ '+nd.name;
+    btn.onclick = () => {
+      model.active = i;
+      document.querySelectorAll('.room-btn').forEach((b,j)=>b.classList.toggle('active',j===i));
+      updateActiveRoom();
+    };
+    sel.appendChild(btn);
+  });
+}
+
+// ── Main generate ──────────────────────────────────────────────
+function generate(seed) {
+  $('seed-display').textContent = seed;
+  model.field = buildField(seed);
+  model.active = 0; looks = {};
+  paintMap();
+  buildRoomSelector();
+  updateActiveRoom();
+  buildVariations();
+}
+
+// ── Controls ──────────────────────────────────────────────────
+$('btn-regen').onclick = () => {
+  model.seed = Math.floor(Math.random()*99999);
+  generate(model.seed);
+};
+
+$('btn-debug').onclick = function() {
+  lines.angles = !lines.angles;
+  this.classList.toggle('active', lines.angles);
+  paintMap();
+};
+
+$('btn-vectors').onclick = function() {
+  lines.vectors = !lines.vectors;
+  this.classList.toggle('active', lines.vectors);
+  paintMap();
+};
+
+$('btn-distort').onclick = function() {
+  lines.distort = !lines.distort;
+  this.classList.toggle('active', lines.distort);
+  paintMap();
+};
+
+$('btn-chaos').onclick = function() {
+  model.chaos = !model.chaos;
+  this.classList.toggle('active', model.chaos);
+  updateActiveRoom();
+};
+
+// ── Tooltip ───────────────────────────────────────────────────
+const tipEl = $('tooltip');
+function showTip(e, html) { tipEl.innerHTML=html; tipEl.style.opacity='1'; moveTip(e); }
+function moveTip(e) { tipEl.style.left=(e.clientX+14)+'px'; tipEl.style.top=(e.clientY-10)+'px'; }
+function hideTip()  { tipEl.style.opacity='0'; }
+
+
+// ── Start ──
+if (!room.start()) $('no-gl').style.display = 'grid';
+generate(model.seed);
+setView('all'); room.settle();
+</script>
+</body>
+</html>

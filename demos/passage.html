@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knights and monsters</title>
+<meta name="description" content="Knights and monsters fight by readable sword rules in a dungeon passage. Night Core engine demo.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap">
+<style>
+:root { color-scheme:dark; --ink:#06050a; --panel:#0c0a13; --line:#2c2440; --text:#ded5b4; --soft:#aba0c2; --gold:#d6a02a; --gold2:#f2c94c; --life:#58c46a; --aura:#a98bff; --ether:#6cc4ff; }
+* { box-sizing:border-box; min-width:0; }
+html, body { margin:0; height:100%; background:var(--ink); color:var(--text); font:17px/1.45 'IM Fell English', Georgia, serif; }
+h1, h2, h3, b, button { font-family:'Cinzel', Georgia, serif; }
+h1, h2, h3, p { margin:0; }
+button { color:inherit; background:#120f1b; border:1px solid var(--line); font-size:14px; min-height:36px; padding:0 12px; cursor:pointer; }
+button:hover { border-color:var(--aura); }
+button[aria-pressed=true] { border-color:var(--gold); color:var(--gold2); background:#1d1608; }
+button:focus-visible { outline:2px solid var(--gold2); outline-offset:-2px; }
+#app { height:100%; display:grid; grid-template:auto minmax(0,1fr) / minmax(330px,2fr) minmax(0,3.3fr); }
+header { grid-column:1/-1; display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap; padding:8px 16px; border-bottom:1px solid var(--line); background:#090710; }
+h1 { font-size:21px; font-weight:600; color:var(--gold2); margin-right:auto; }
+#side { overflow-y:auto; padding:14px 16px 24px; border-right:1px solid var(--line); background:var(--panel); scrollbar-width:thin; scrollbar-color:#3a3058 transparent; }
+#view { display:flex; flex-direction:column; }
+#stage { position:relative; flex:1; min-height:0; overflow:hidden; touch-action:none; cursor:grab; background:#050408; }
+#stage:active { cursor:grabbing; }
+#gl { position:absolute; inset:0; width:100%; height:100%; }
+#dock { display:grid; gap:6px; padding:9px 14px 11px; border-top:1px solid var(--line); background:#0a0811; }
+.row { display:grid; grid-template-columns:78px minmax(0,1fr); align-items:center; gap:8px; }
+.row > b { font-size:14px; font-weight:600; color:var(--gold); }
+.opts { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } .opts button { flex:none; }
+.solo .duel { display:none; }
+
+.set { margin-bottom:16px; } .set h2 { font-size:17px; font-weight:600; color:var(--gold2); } .set p { color:var(--soft); font-size:16px; margin-bottom:6px; }
+.trio { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+.trio button { padding:0 0 7px; text-align:left; display:block; overflow:hidden; background:linear-gradient(#1a1526,#0b0911); }
+.trio canvas { width:100%; display:block; aspect-ratio:1; }
+.trio b, .trio span { display:block; padding:0 8px; } .trio b { font-size:14px; line-height:1.25; } .trio span { font:15px/1.25 'IM Fell English', Georgia, serif; color:var(--soft); }
+
+#sheet h2 { font-size:30px; line-height:1.1; color:var(--c); margin-top:12px; } #sheet .what { font-size:18px; margin:3px 0 10px; }
+.core { margin-top:20px; } .core h3 { font-size:18px; font-weight:600; display:flex; align-items:center; gap:9px; color:var(--k); }
+.core h3 i { width:12px; height:12px; transform:rotate(45deg); background:var(--k); box-shadow:0 0 9px var(--k); flex:none; } .core > p { color:var(--soft); margin:3px 0 9px; }
+.sk { display:block; width:100%; text-align:left; padding:9px 12px; margin-bottom:7px; border:1px solid var(--line); background:#110e1a; min-height:0; font:16px/1.35 'IM Fell English', Georgia, serif; }
+.sk b { font-size:15px; font-weight:600; color:var(--text); } .sk em { font-style:normal; color:var(--k); float:right; margin-left:10px; } .sk small { display:block; font-size:16px; color:#c6bda6; }
+div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { background:#1a1420; border-color:var(--k); }
+.reach { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; margin-top:5px; color:var(--soft); font-size:15px; }
+.reach u { height:7px; background:#241d35; position:relative; display:block; } .reach u i { position:absolute; inset-block:0; background:var(--k); }
+.nums { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:5px 10px; align-items:center; font-size:16px; } .nums u { height:6px; background:#241d35; } .nums u i { display:block; height:100%; background:var(--c); }
+#tech { border:1px solid #57441a; background:#141007; padding:12px 14px; margin-top:20px; } #tech h3 { font-size:18px; color:var(--gold2); font-weight:600; }
+.steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:10px 0 4px; } .steps div { border-top:3px solid var(--gold); padding-top:5px; font-size:16px; line-height:1.25; } .steps strong { display:block; font:600 20px 'Cinzel', serif; color:var(--gold2); }
+.sealed .steps div { border-color:#4a3c1d; } .sealed .steps strong { color:#8d7843; }
+
+.tag { position:absolute; left:0; top:0; width:92px; margin-left:-46px; pointer-events:none; text-align:center; white-space:nowrap; font:600 13px/1.2 'Cinzel', serif; text-shadow:0 0 4px #000, 0 0 3px #000, 0 1px 2px #000; }
+.tag u { display:block; height:5px; background:#000a; margin-top:2px; position:relative; border:1px solid #0008; } .tag u i { display:block; height:100%; }
+.tag u s { position:absolute; top:-1px; bottom:-1px; width:2px; background:#fff; }
+.shout { position:absolute; left:0; top:0; pointer-events:none; white-space:nowrap; font:700 21px 'Cinzel', serif; color:var(--gold2); text-shadow:0 0 12px #000, 0 0 5px #000, 0 2px 3px #000; }
+.zone { display:grid; grid-template-columns:168px minmax(0,1fr); gap:12px; align-items:center; margin:10px 0 4px; } .zone p { margin:0; } .zone svg { width:100%; }
+#lines { position:absolute; inset:0; opacity:0; pointer-events:none; background:repeating-conic-gradient(from 3deg at var(--x,50%) var(--y,50%), #fff 0 .5deg, #fff0 .7deg 5deg, #fff 5.1deg 5.3deg, #fff0 5.6deg 8.7deg, #fffc 8.8deg 9.7deg, #fff0 10deg 13deg); -webkit-mask-image:radial-gradient(circle at var(--x,50%) var(--y,50%), #0000 24%, #000 62%); mask-image:radial-gradient(circle at var(--x,50%) var(--y,50%), #0000 24%, #000 62%); }
+.basics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; } .basics .sk { margin:0; padding:6px 8px 8px; text-align:center; } .basics .sk b { display:block; font-size:14px; line-height:1.25; } .basics .sk small { font-size:14px; line-height:1.2; } .basics svg { width:62px; height:62px; display:block; margin:0 auto; }
+#stage .small { font-size:15px; } #cap i { color:var(--soft); }
+.paths { display:grid; grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); gap:8px; margin-bottom:10px; text-align:center; font-size:15px; line-height:1.2; color:var(--soft); } .paths svg { width:100%; max-width:110px; display:block; margin:0 auto; }
+#say { position:absolute; left:14px; bottom:10px; right:14px; pointer-events:none; text-shadow:0 0 5px #000, 0 0 3px #000; line-height:1.3; } #say div:not(:last-child) { opacity:.72; }
+#cap { position:absolute; left:14px; top:10px; max-width:70%; pointer-events:none; text-shadow:0 0 5px #000, 0 0 3px #000; } #cap b { font-size:17px; color:var(--gold2); font-weight:600; }
+#nogl { position:absolute; inset:0; display:none; place-content:center; text-align:center; padding:24px; }
+@media (max-width:860px) {
+  html, body { height:auto; } #app { display:block; height:auto; } .solo #view { position:sticky; top:0; z-index:5; } #stage { flex:none; height:min(50vh,430px); }
+  #side { border:0; overflow:visible; } header { gap:8px; padding:7px 12px; } h1 { font-size:16px; } header button { min-height:44px; padding:0 9px; } #dock { padding:7px 12px 9px; } .row { grid-template-columns:70px minmax(0,1fr); }
+  .tag { width:72px; margin-left:-36px; } .shout { font-size:17px; } #say { font-size:15px; }
+}
+@media (pointer:coarse) { button { min-height:44px; } }
+</style>
+</head>
+<body>
+<div id="app">
+  <header style="order:0"><h1>Knights and monsters</h1>
+    <button id="to-duel" aria-pressed="true">The passage</button><button id="to-solo" aria-pressed="false">One character</button></header>
+  <section id="view" style="order:2">
+    <div id="stage" aria-label="3D dungeon passage"><canvas id="gl"></canvas><div id="lines" aria-hidden="true"></div><div id="tags"></div><div id="cap"></div><div id="say" role="log"></div>
+      <div id="nogl">This browser could not start 3D graphics (WebGL), so the passage can't be drawn. The character sheets still work.</div></div>
+    <div id="dock">
+      <div class="row duel"><b>Knights</b><div class="opts" id="o-knights"></div></div>
+      <div class="row duel"><b>Monsters</b><div class="opts" id="o-monsters"></div></div>
+      <div class="row duel"><b>Fight</b><div class="opts"><button id="pause">Pause</button><button id="frame" hidden>Next frame</button><button id="again">Start again</button><button id="circles" aria-pressed="true">Range circles</button><button data-speed="0.4" aria-pressed="false">Slow</button><button data-speed="1" aria-pressed="true">Normal</button><button data-speed="2" aria-pressed="false">Fast</button></div></div>
+      <div class="row"><b>View</b><div class="opts" id="o-view"></div></div>
+      <div class="row"><b>Dungeon</b><div class="opts" id="o-look"></div></div>
+    </div>
+  </section>
+  <section id="side" style="order:1"><div id="sets"></div><div id="sheet" hidden></div></section>
+</div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
+<script type="module">
+import { battle } from '../core/battle.js';
+import { ELEMENTS as ELS, affinity } from '../core/elements.js';
+import { PASSAGE_LOOKS } from '../core/looks.js';
+import { BASICS, CHAINS, CORES, FEEL, GUARDS, KNIGHTS, MONSTERS, ON_HIT, SETS, STYLE, ZONES, activesOf, basicOf, byId, statsOf, strikeOf, zoneOf } from '../core/roster.js';
+import { GLOW } from '../view-3d/figures.js';
+import { PALE, createPassage } from '../view-3d/passage.js';
+
+const $ = id => document.getElementById(id);
+const inSet = k => [...KNIGHTS, ...MONSTERS].filter(d => d.set === k).map(d => d.id);
+const VIEWS = { side:'From the side', duel:'One duel', top:'From above', back:'Behind a knight' };
+const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', look:'keep', view:'side', speed:1, paused:false, seed:12, open:{}, circles:true };
+
+let presses = [], wanted = null;                                      // the last skills pressed, and the one to perform next
+
+const passage = createPassage({ stage:$('stage'), canvas:$('gl'), lines:$('lines'), tags:$('tags'), caption:$('cap'), log:$('say'), state,
+  onStep, onTechnique() { if (state.mode === 'solo') paintTech(); } });
+
+// ── who fights ──
+function startFight() {
+  if (!passage.ready) return; const pick = (k, a, b) => k === 'both' ? [...inSet(a), ...inSet(b)] : SETS[k].pick || inSet(k);
+  passage.show(battle({ knights:pick(state.knights,'ember','night'), monsters:pick(state.monsters,'shallow','deep'), seed:state.seed * 7919 }));
+}
+function startSolo() {
+  if (!passage.ready) return; const d = byId[state.who], away = d.cls ? 1.6 : d.r + 1.9;
+  const fight = battle({ demo:true, seed:5 }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0), p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
+  u.dir = 0; u.home = 0; p.home = away; p.dir = Math.PI; u.aura = 100; u.life = u.max; passage.show(fight); presses = []; wanted = null; showReach(null);
+}
+/** After each step: a lone character performs what was asked for, and a finished battle makes way for the next. */
+function onStep(dt) {
+  const fight = passage.fight;
+  if (state.mode === 'solo') {
+    for (const u of fight.units) if (!u.act && !u.tech && !u.wall && !u.slide && !u.queue.length && u.stop <= 0) { const k = Math.min(1, dt * 5); u.x += (u.home - u.x) * k; u.z -= u.z * k; const to = u.def.id === 'post' ? Math.PI : 0; u.dir += Math.atan2(Math.sin(to - u.dir), Math.cos(to - u.dir)) * k; const gone = u.home - u.x; u.moving = Math.abs(gone) > 0.3 ? 0.8 : 0; u.vx = Math.abs(gone) > 0.08 ? gone * 5 : 0; u.vz = 0; u.fwd = Math.max(-1, Math.min(1, gone)); u.lat = 0; }
+    const u = fight.units[0]; if (wanted && wanted.string && !u.act && !u.tech && !u.wall && !u.queue.length && Math.abs(u.x - u.home) < 0.15) { const L = STYLE[u.def.id].basics, out = []; let g = null, last = null; for (let i = 0; i < 7; i++) { const can = L.filter(b => BASICS[b].from === g && b !== last), id = can.length ? can[Math.floor(Math.random() * can.length)] : L[(i * 2 + Math.floor(Math.random() * L.length)) % L.length]; out.push(basicOf(u.def, id)); g = BASICS[id].to; last = id; } u.queue = out; u.guardAt = BASICS[out[0].basic].from; u.rest = 0.3; wanted = null; }
+    else if (wanted && wanted.basic && !u.act && !u.queue.length) { u.guardAt = BASICS[wanted.basic].from; u.rest = 0.35; u.queue = [wanted]; wanted = null; }
+    else if (wanted && !u.act && !u.tech && !u.wall && Math.abs(u.x - u.home) < 0.15 && u.frozen <= 0) { wanted === 'tech' ? fight.startTechnique(u) : wanted.id === 'wall' ? fight.climb(u) : wanted.beat === 0 ? u.queue = CHAINS[u.def.id].beats.map((b, i) => strikeOf(u.def, i)) : fight.use(u, wanted); wanted = null; }
+  } else if (fight.over && fight.time - fight.overAt > 6) { state.seed++; startFight(); }
+}
+
+// ── sheets ──
+const elName = e => ELS[e].name, cap = s => s[0].toUpperCase() + s.slice(1);
+const SHAPE = { rain:'falls from above', breath:'swept from wall to wall',  arc:'arc in front', line:'straight line', ring:'all around', self:'on self', ally:'one ally' };
+const reach = s => s.range[1] ? `<span class="reach"><u><i style="left:${s.range[0] / 8 * 100}%;width:${(s.range[1] - s.range[0]) / 8 * 100}%"></i></u>${s.dash ? `closes in ${s.dash} m` : `${s.range[0]} to ${s.range[1]} m, ${zoneOf(s.range[1])}`}, ${SHAPE[s.shape]}</span>` : `<span class="reach">On self</span>`;
+const skill = (s, tag) => s.kind === 'passive' ? `<div class="sk"><em>Passive</em><b>${s.name}</b><small>${s.says}</small></div>` : `<button class="sk" data-sk="${s.id}" aria-pressed="false"><em>${tag || (s.burn ? `Burns ${Math.round(s.burn * 100)}% life` : s.cost ? `${s.cost} aura` : 'Free')}</em><b>${s.name}</b><small>${s.says}</small>${reach(s)}</button>`;
+function pathPic(b, d) { const c = b.cut;
+  const at = (deg, r, roll) => { const a = deg * Math.PI / 180, f = roll * Math.PI / 180, x = Math.cos(a) * r, y = Math.sin(a) * Math.sin(f) * r, z = Math.sin(a) * Math.cos(f) * r; return `${(50 + z * 38).toFixed(1)} ${(54 - y * 38 - x * 13).toFixed(1)}`; };
+  const one = roll => { let o = '', n = ''; for (let i = 0; i <= 30; i++) { const s = i / 30, q = c.from + (c.to - c.from) * s; o += (i ? 'L' : 'M') + at(q, 1, roll); n = 'L' + at(q, 1 - Math.pow(Math.sin(Math.PI * (0.03 + s * 0.94)), 0.8) * (0.12 + 0.28 * s), roll) + n; } return `<path d="${o}${n}Z" fill="${PALE[d.el]}" fill-opacity=".8" stroke="#fff" stroke-width="1"/>`; };
+  const art = c.thrust ? `<path d="M50 60L56 30L50 6L44 30Z" fill="${PALE[d.el]}" stroke="#fff"/>` : one(c.roll) + (c.hand === 'both' ? one(180 - c.roll) : ''), tilt = Math.round(Math.abs(c.roll > 90 ? 180 - c.roll : c.roll));
+  return `<div><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="40" r="5.5" fill="#6d6488"/><path d="M41 72L43 48H57L59 72Z" fill="#6d6488"/>${art}</svg>${b.bare ? '' : b.leap ? b.leap.says : c.thrust ? 'Thrust' : `${tilt}° tilt<br>${Math.min(360, Math.abs(c.to - c.from))}° sweep`}</div>`;
+}
+/** The circles from above, to scale: who stands where, and how far the weapon is worth swinging. */
+function zonePic(hold, far, d) {
+  const k = 16, c = d.cls ? GLOW[d.el] : '#ff8a78', own = zoneOf(far), high = d.high;
+  const rings = ZONES.slice(0, 3).map(([n, r]) => `<circle cx="100" cy="92" r="${r * k}" fill="none" stroke="${n === own ? '#f2c94c' : '#4a3f63'}" stroke-width="${n === own ? 1.6 : 1}" ${n === own ? '' : 'stroke-dasharray="3 4"'}/><text x="100" y="${92 - r * k + 13}" text-anchor="middle" fill="${n === own ? '#f2c94c' : '#aba0c2'}" font-size="13">${n}</text>`).join('');
+  return `<div class="zone"><svg viewBox="0 0 200 184" role="img" aria-label="Range circles"><circle cx="100" cy="92" r="${hold[1] * k}" fill="${c}" opacity=".22"/><circle cx="100" cy="92" r="${hold[0] * k}" fill="#0c0a13" opacity=".75"/>${rings}<circle cx="100" cy="92" r="4" fill="${c}"/></svg><p>${high ? `Floats out of reach and strikes from ${hold[0]} to ${hold[1]} m.` : `Fights from <b>${own}</b> range: keeps its foe ${hold[0]} to ${hold[1]} m away.`} ${d.cls === 'light' ? 'Climbs the walls to reach anything that floats.' : d.cls ? 'Throws its cuts at anything that floats.' : ''}${high ? '' : ' Inside the dark circle it backs off' + (d.cls ? ' or blocks.' : '.')}</p></div>`;
+}
+function paintSheet() {
+  const d = byId[state.who], box = $('sheet'); box.style.setProperty('--c', d.cls ? ELS[d.el].color : ELS[d.els[0]].color);
+  const back = '<button id="back">All characters</button>';
+  if (d.cls) {
+    const C = statsOf(d), B = CHAINS[d.id].beats, num = (n, v, max, t) => `<span>${n}</span><u><i style="width:${v / max * 100}%"></i></u><span>${t}</span>`;
+    box.innerHTML = `${back}<h2>${d.name}</h2><p class="what">${C.name}${d.pace ? `, ${d.pace}` : ''}, ${d.weapon.toLowerCase()}, ${elName(d.el).toLowerCase()}. ${SETS[d.set].name}.</p>
+      <div class="nums">${num('Speed', C.speed, 5.2, C.speed + ' m/s')}${num('Force of a cut', C.power, 2.5, C.power + 'x')}${num('Damage taken', 1 - C.armour - (C.glance || 0), 1, Math.round((1 - C.armour - (C.glance || 0)) * 100) + '%')}${num('Dodge', C.dodge, 0.4, Math.round(C.dodge * 100) + '%')}${num('Life', C.life, 330, C.life)}${num('Block', C.block, 0.6, d.shield ? 'shield' : Math.round(C.block * 100) + '%')}</div>
+      ${zonePic(C.hold, strikeOf(d).range[1], d)}
+      <div class="core" style="--k:var(--ether)"><h3><i></i>Ether core</h3><p>Natural ether, the life force. It heals, or it is burnt for power.</p>${d.ether.map(s => skill(s)).join('')}</div>
+      <div class="core" style="--k:var(--c)"><h3><i></i>Element core: ${elName(d.el).toLowerCase()}</h3><p>Every landed blow ${ON_HIT[d.el]}.</p>${d.element.map(s => skill(s)).join('')}</div>
+      <div class="core" style="--k:#c9c2ae"><h3><i></i>The basics</h3><p>Plain sword work, and most of what ${d.name} does. Each cut leaves one guard and ends in another, so the next cut starts there. Home is the ${GUARDS[STYLE[d.id].home].name.toLowerCase()}.</p>
+        <button class="sk" data-sk="string" aria-pressed="false"><em>Free</em><b>A string of basics</b><small>Seven cuts, each from the guard the last one ended in.</small></button>
+        <div class="basics">${STYLE[d.id].basics.map(id => { const q = BASICS[id]; return `<button class="sk" data-sk="b-${id}" aria-pressed="false">${pathPic({ cut:q.cut, bare:1 }, d)}<b>${q.name}</b><small>${GUARDS[q.from].name.replace(' guard', '')} to ${GUARDS[q.to].name.replace(' guard', '').toLowerCase()}</small></button>`; }).join('')}</div>
+        <p>When a blow comes: ${[['parries', 0], ['steps back', 1], ['goes under', 2]].filter(q => STYLE[d.id].answers[q[1]]).map(q => `${q[0]} ${Math.round(STYLE[d.id].answers[q[1]] * 100)}%`).join(', ')}, then answers at once.</p></div>
+      <div class="core" style="--k:#c9c2ae"><h3><i></i>The sword path</h3><p>${FEEL[d.id].says}</p><p>This is the chain ${d.name} breaks into when a foe is open: ${B.length} cuts. Each picture is one cut seen from behind: its tilt and how far it sweeps. The last lands hardest.</p><div class="paths">${B.map(b => pathPic(b, d)).join('')}</div>${skill(strikeOf(d))}${d.cls === 'light' ? '<button class="sk" data-sk="wall" aria-pressed="false"><em>Free</em><b>Wall climb</b><small>Up one wall, a cut on the way across, off the other wall, three times. Only swift knights can.</small></button>' : ''}</div><div id="tech"></div>`; paintTech();
+  } else {
+    const weak = Object.keys(ELS).filter(e => d.els.reduce((n, x) => n + affinity(e, x), 0) / 2 > 1.04), K = CORES[d.core];
+    box.innerHTML = `${back}<h2>${d.name}</h2><p class="what">${d.says} Rank ${d.rank}, ${d.els.map(e => elName(e).toLowerCase()).join(' and ')}.</p>
+      <div class="nums"><span>Life</span><u><i style="width:${Math.min(100, d.life / 2.95)}%"></i></u><span>${d.life}</span></div>
+      ${zonePic(d.hold, d.high ? d.hold[1] : d.attacks[1].range[1], d)}
+      <div class="core" style="--k:var(--gold2)"><h3><i></i>${K.name}</h3><p>${K.says}</p><p>Below 40% life the shell cracks and the core shows: it takes 35% more from every blow. Void cuts switch it off for a moment.</p></div>
+      <div class="core" style="--k:var(--c)"><h3><i></i>Attacks</h3><p>${d.boss ? 'It breathes, spits and claws in turn, and sweeps its tail at anyone beside it. It gets faster after each roar.' : 'Pure offence. It never guards or rests, it only alternates elements.'}</p>${d.attacks.map(s => skill(s, s.el === 2 ? 'Both elements' : elName(d.els[s.el])).replace('class="sk"', `class="sk" style="--k:${s.el === 2 ? 'var(--gold2)' : ELS[d.els[s.el]].color}"`)).join('')}</div>
+      <div class="core" style="--k:#c9c2ae"><h3><i></i>What overcomes it</h3><p>${weak.map(elName).join(', ')}.</p></div>`;
+  }
+  box.style.setProperty('--k', 'var(--c)');
+}
+function paintTech() {
+  const d = byId[state.who], T = d.tech, box = $('tech'); if (!T || !box) return; const open = state.open[d.id], A = Object.fromEntries(activesOf(d).map(s => [s.id, s]));
+  box.className = open ? '' : 'sealed';
+  box.innerHTML = `<h3>${open ? T.name : 'A sealed technique'}</h3><p>${open ? T.says : 'Three of the skills above, pressed in the right order, open it.'}</p>
+    <div class="steps">${T.holds.map((h, i) => `<div><strong>${h}</strong>${open ? A[T.pattern[i]].name : 'aura'}${open && i === 2 ? ', the kill skill' : ''}</div>`).join('')}</div>
+    <p>The aura line is read again before each step. ${T.strict ? 'This one is strict: a miss ends it.' : 'A miss does not end it.'} Once the last skill has begun, only a stained element core can stop it.</p>`;
+}
+function showReach(sk) {
+  if (sk && passage.ready) $('cap').innerHTML = `<b>${sk.name}</b><br>${sk.range[1] ? `${sk.range[0]} to ${sk.range[1]} m, ${SHAPE[sk.shape]}` : 'On self'}`;
+}
+$('sheet').addEventListener('click', e => {
+  if (e.target.closest('#back')) return go('duel'); const b = e.target.closest('[data-sk]'); if (!b) return; const d = byId[state.who], sk = b.dataset.sk === 'string' ? { id:'string', string:true, name:'A string of basics', range:[0, strikeOf(d).range[1]], shape:'arc' } : b.dataset.sk.startsWith('b-') ? { ...basicOf(d, b.dataset.sk.slice(2)), id:b.dataset.sk } : b.dataset.sk === 'wall' ? { id:'wall', name:'Wall climb', range:[0, 0] } : b.dataset.sk === 'strike' ? strikeOf(d) : activesOf(d).find(s => s.id === b.dataset.sk);
+  document.querySelectorAll('[data-sk]').forEach(x => x.setAttribute('aria-pressed', x === b)); showReach(sk); presses = [...presses, sk.id].slice(-3);
+  if (d.tech && presses.join() === d.tech.pattern.join()) { wanted = 'tech'; presses = []; } else wanted = sk;
+});
+
+// ── controls ──
+function paintDock() {
+  const opts = (id, o, on, key) => { $(id).innerHTML = Object.entries(o).map(([k, v]) => `<button data-${key}="${k}" aria-pressed="${k === on}">${v.label || v.name || v}</button>`).join(''); };
+  const side = s => ({ ...Object.fromEntries(Object.entries(SETS).filter(([, v]) => v.side === s)), both:'Both sets' });
+  opts('o-knights', side('knights'), state.knights, 'knights'); opts('o-monsters', side('monsters'), state.monsters, 'monsters'); opts('o-view', state.mode === 'solo' ? { side:'From the front', top:'From above', back:'From behind' } : VIEWS, state.view, 'view'); opts('o-look', PASSAGE_LOOKS, state.look, 'look');
+  $('circles').setAttribute('aria-pressed', state.circles); $('frame').hidden = !state.paused; $('pause').textContent = state.paused ? 'Carry on' : 'Pause'; document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === state.speed));
+}
+function go(mode, who) {
+  state.mode = mode; if (who) state.who = who; $('app').classList.toggle('solo', mode === 'solo'); $('to-duel').setAttribute('aria-pressed', mode === 'duel'); $('to-solo').setAttribute('aria-pressed', mode === 'solo');
+  $('sets').hidden = mode === 'solo'; $('sheet').hidden = mode === 'duel'; $('side').scrollTop = 0; $('cap').innerHTML = ''; passage.look.zoom = 1; passage.look.sx = passage.look.sd = undefined; passage.look.yaw = 0.12; passage.look.pitch = 0.24; if (state.view === 'back') state.view = 'side'; showReach(null);
+  if (mode === 'solo') { paintSheet(); startSolo(); $('cap').innerHTML = `<b>${byId[state.who].name}</b><br>Press a skill to see it`; } else startFight(); paintDock(); requestAnimationFrame(passage.fit);
+}
+$('to-duel').onclick = () => go('duel'); $('to-solo').onclick = () => go('solo');
+$('dock').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.knights || d.monsters) { Object.assign(state, d); state.seed++; startFight(); } else if (d.view) { state.view = d.view; passage.look.yaw = 0.12; passage.look.zoom = 1; } else if (d.look) { state.look = d.look; if (passage.ready) passage.buildHall(); }
+  else if (d.speed) { state.speed = +d.speed; state.paused = false; } else if (b.id === 'circles') state.circles = !state.circles; else if (b.id === 'pause') state.paused = !state.paused; else if (b.id === 'frame') { passage.advance(1 / 24); passage.draw(1 / 24, 1 / 24); } else if (b.id === 'again') { state.seed++; state.paused = false; startFight(); }
+  const key = Object.keys(d)[0]; const scroll = [...document.querySelectorAll('.opts')].map(o => o.scrollLeft); paintDock(); document.querySelectorAll('.opts').forEach((o, i) => o.scrollLeft = scroll[i]); if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus({ preventScroll:true });
+});
+
+$('sets').innerHTML = Object.entries(SETS).map(([k, s]) => `<div class="set"><h2>${s.name}</h2><p>${s.says}</p><div class="trio">${inSet(k).map(id => { const d = byId[id]; return `<button data-who="${id}"><canvas width="260" height="260"></canvas><b>${d.name}</b><span>${d.cls ? `${cap(d.cls)}, ${elName(d.el).toLowerCase()}` : `${elName(d.els[0])} and ${elName(d.els[1]).toLowerCase()}`}</span></button>`; }).join('')}</div></div>`).join('');
+$('sets').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (b) go('solo', b.dataset.who); });
+
+if (!passage.start()) $('nogl').style.display = 'grid';
+go(state.mode);
+if (passage.ready) { passage.fit(); passage.portraits([...document.querySelectorAll('[data-who]')].map(b => ({ d:byId[b.dataset.who], canvas:b.firstChild }))); }
+window.passage = passage;                                             // for looking around from the console
+</script>
+</body>
+</html>
