@@ -10,5 +10,5 @@ A living dungeon engine: angle-made rooms, elements with code effects, and fight
 - After changing combat numbers, run the match-up simulation (`node tools/simulate.js`) and put the win rates in the pull request.
 - `data/*.json` is a copy of `core`. After changing content run `node tools/export-data.js`. It never writes `golden.json`.
 - No bundler and no new runtime packages. Must work at 390 px, by keyboard, and with reduced motion.
-- No licence has been chosen. Do not add or state one.
+- The licence is Apache 2.0, chosen by the owner. The text is in `LICENSE`. Do not change it.
 - `docs/01-decisions.md` marks which rules are the owner's. Ask before changing those.

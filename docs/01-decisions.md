@@ -11,7 +11,8 @@
 | May be posted on itch. Blender only later, light version for now | Yours |
 | SVG is the dungeon, three.js is a window into one room | Guess. First person needs 3D |
 | The seven phases | Guess, not approved line by line |
-| Repo name, licence | Open |
+| The licence is Apache 2.0 | Yours |
+| Repo name | Open |
 
 ## Elements
 | | |
