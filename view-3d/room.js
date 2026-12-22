@@ -4,15 +4,15 @@
  *   if (room.start()) room.build();
  *
  * model is the page's own, and is only read here: { field, active, chaos }, where active is the id of a room and chaos runs from 0 to 1. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
- * Views: 'all' the whole dungeon, 'orbit' one room, 'top' from above, 'fp' first person with walking.
+ * Views: 'all' the whole dungeon, 'orbit' one room, 'top' from above. Being in a room, on foot or to watch a fight, is passage.js.
  * onPick(id) runs when a room is tapped in the whole-dungeon view.
  */
 import * as THREE from 'three';
 import { MAP_K } from '../core/dungeon.js';
-import { D2R, TAU, isAcute, isObtuse } from '../core/geometry.js';
+import { D2R, TAU, isAcute } from '../core/geometry.js';
 import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
-import { clearSpot, cornersOf, keepIn, onWay, openFor, wallsOf, wayBetween } from '../core/room.js';
+import { clearSpot, cornersOf, onWay, openFor, wallsOf, wayBetween } from '../core/room.js';
 import { blocks, doorway, glowTex, makeTextures, matter } from './blocks.js';
 import { stairwell } from './stairs.js';
 
@@ -23,27 +23,18 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   let threeRenderer, threeScene, threeCamera, ambient;
   let roomRoot = null;          // everything belonging to the current room
   let wallParts = [];           // { objs, nx, nz, c } so walls facing the camera can hide
-  let lidParts  = [];           // ceiling and fold, hidden unless you are inside
   let torches   = [];
-  let roomSize  = { R:4, H:3, planes:[], room:null };
+  let roomSize  = { R:4, H:3 };
 
   // ── The camera ──
   let view = 'orbit';
-  const cam = { yaw:0.6, pitch:0.32, zoom:1, spin:!calm, topYaw:0, x:0, z:0, look:0, tilt:0, blend:1, from:null };
-  const keys = new Set();
+  const cam = { yaw:0.6, pitch:0.32, zoom:1, spin:!calm, topYaw:0, blend:1, from:null };
   let asleep = false, well = null;      // the stair of the room on show
   function setView(v) {
     if (threeCamera) cam.from = { p:threeCamera.position.clone(), q:threeCamera.quaternion.clone(), f:threeCamera.fov };
     const swap = (v==='all') !== (view==='all');
-    view = v; cam.blend = calm || swap ? 1 : 0; keys.clear(); cam.zoom = 1;
+    view = v; cam.blend = calm || swap ? 1 : 0; cam.zoom = 1;
     if (swap && model.field) build();
-    if (v==='fp') enterRoom();
-  }
-  function enterRoom() {           // stand near one wall, facing across the room
-    cam.x = 0; cam.z = roomSize.R*0.75; cam.look = 0; cam.tilt = 0.04; clampWalk();
-  }
-  function clampWalk() {           // keep the walker half a metre off every wall
-    const p = keepIn(roomSize.room, roomSize.planes, cam.x, cam.z, 0.6); cam.x = p.x; cam.z = p.z;
   }
 
   function initThree() {
@@ -99,25 +90,12 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       const d = 118*cam.zoom*Math.max(1,1.35/aspect), tilt = Math.max(0.35,cam.pitch+0.55);
       aim.position.set(Math.sin(cam.yaw)*Math.cos(tilt)*d, Math.sin(tilt)*d, Math.cos(cam.yaw)*Math.cos(tilt)*d);
       lookFrom(aim,0,0,0);
-    } else if (view==='top') {
+    } else {
       fov = 45;
       const d = (R*1.12/Math.tan(fov*D2R/2)/Math.min(1,aspect) + H*0.9)*cam.zoom;
       aim.position.set(0,d,0);
       aim.up.set(Math.sin(cam.topYaw),0,-Math.cos(cam.topYaw));
       lookFrom(aim,0,0,0);
-    } else {
-      fov = 72;
-      const turn = (keys.has('q')||keys.has('arrowleft')?1:0) - (keys.has('e')||keys.has('arrowright')?1:0);
-      const f = (keys.has('w')||keys.has('arrowup')?1:0) - (keys.has('s')||keys.has('arrowdown')?1:0);
-      const s = (keys.has('d')?1:0) - (keys.has('a')?1:0);
-      cam.look += turn*dt*1.9;
-      const v = dt*2.6/Math.max(1,Math.hypot(f,s));
-      cam.x += (-Math.sin(cam.look)*f + Math.cos(cam.look)*s)*v;
-      cam.z += (-Math.cos(cam.look)*f - Math.sin(cam.look)*s)*v;
-      clampWalk();
-      const bob = (f||s) && !calm ? Math.sin(clock*9)*0.03 : 0;
-      aim.position.set(cam.x, Math.min(1.6,H*0.55)+bob, cam.z);
-      aim.quaternion.setFromEuler(new THREE.Euler(cam.tilt, cam.look, 0, 'YXZ'));
     }
     // glide between views
     if (cam.blend < 1 && cam.from) {
@@ -139,10 +117,9 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       for (const w of wallParts) for (const o of w.objs) o.visible = true;
       threeRenderer.render(threeScene, threeCamera);
     }
-    const p = threeCamera.position, inside = view==='fp' && cam.blend>0.7;
-    for (const l of lidParts) l.visible = inside;
+    const p = threeCamera.position;
     for (const w of wallParts) {
-      const shown = inside || w.sides.every(s => s.nx*p.x + s.nz*p.z + s.c > 0);
+      const shown = w.sides.every(s => s.nx*p.x + s.nz*p.z + s.c > 0);
       for (const o of w.objs) o.visible = shown;
     }
     threeRenderer.render(threeScene, threeCamera);
@@ -162,7 +139,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     if (!threeRenderer) return;
     clearRoom();
     roomRoot = new THREE.Group(); threeScene.add(roomRoot);
-    wallParts = []; lidParts = []; torches = []; well = null;
+    wallParts = []; torches = []; well = null;
     const { rooms, corridors, seed, all = rooms } = model.field, rng = mkRng(seed*13+5);
     const sun = new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(30,60,20); roomRoot.add(sun);
     ambient.color.set('#ffffff'); ambient.groundColor.set('#555566'); ambient.intensity = 0.55;
@@ -237,7 +214,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
 
   // ── Small pictures of a look ──
   function drawThumb({ p, nd, canvas }) {    // borrow the renderer for one small picture, then put everything back
-    const keep = { roomRoot, well, wallParts, lidParts, torches, roomSize, view, cam:{...cam}, a:threeCamera.aspect, f:threeCamera.fov, r:threeRenderer.getPixelRatio(),
+    const keep = { roomRoot, well, wallParts, torches, roomSize, view, cam:{...cam}, a:threeCamera.aspect, f:threeCamera.fov, r:threeRenderer.getPixelRatio(),
       pos:threeCamera.position.clone(), q:threeCamera.quaternion.clone(), ac:ambient.color.clone(), ag:ambient.groundColor.clone(), ai:ambient.intensity };
     if (roomRoot) threeScene.remove(roomRoot);
     roomRoot = null; view = 'orbit'; Object.assign(cam,{ yaw:0.55, pitch:0.42, zoom:0.82, spin:false, blend:1 });
@@ -247,7 +224,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     drawFrame(0);
     canvas.getContext('2d').drawImage(threeRenderer.domElement,0,0,320,220);
     clearRoom();
-    ({ roomRoot, well, wallParts, lidParts, torches, roomSize, view } = keep); Object.assign(cam,keep.cam);
+    ({ roomRoot, well, wallParts, torches, roomSize, view } = keep); Object.assign(cam,keep.cam);
     if (roomRoot) threeScene.add(roomRoot);
     ambient.color.copy(keep.ac); ambient.groundColor.copy(keep.ag); ambient.intensity = keep.ai;
     threeCamera.position.copy(keep.pos); threeCamera.quaternion.copy(keep.q); threeCamera.fov = keep.f;
@@ -272,7 +249,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     if (!threeRenderer) return;
     clearRoom();
     roomRoot = new THREE.Group(); threeScene.add(roomRoot);
-    wallParts = []; lidParts = []; torches = [];
+    wallParts = []; torches = [];
     const add = (o, parent=roomRoot) => { parent.add(o); return o; };
 
     const n = roomData.sides, scale = roomData.scale, floorR = roomData.radius, wallH = roomData.height, verts = cornersOf(roomData), sides = wallsOf(roomData);
@@ -281,7 +258,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     const wallSpec = WALLS[look.walls], groundSpec = GROUNDS[look.ground];
     const lamp = new THREE.Color(lightHex(look.light) || '#ffffff');
 
-    roomSize = { R:floorR, H:wallH, planes:sides, room:roomData };
+    roomSize = { R:floorR, H:wallH };
 
     const shape = new THREE.Shape(verts.map(v => new THREE.Vector2(v.x,v.z)));
     // shape y becomes world z, so the floor lines up with the walls for odd-sided rooms too
@@ -328,11 +305,6 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       wallParts.push({ objs:[post], sides:[sides[i],sides[(i+n-1)%n]] });
     });
 
-    // ── Ceiling
-    const lid = slab(0.1, wallH+0.1, new THREE.MeshStandardMaterial({color:wallSpec.back||0x0a0810,roughness:1}));
-    if (model.chaos) lid.position.y *= (1+(scale-1)*0.5*model.chaos);
-    lidParts.push(lid);
-
     // ── Floor rune, coloured by angle type
     const ring = (k,rad,opacity) => {
       const pts = Array.from({length:k},(_,i)=>{ const a=(TAU/k)*i-Math.PI/2; return new THREE.Vector3(rad*Math.cos(a),0.09,rad*Math.sin(a)); });
@@ -370,14 +342,6 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({color:col,wireframe:true,transparent:true,opacity:0.35*model.chaos})));
       m.rotation.y = Math.PI/n; m.position.y = wallH*0.5;
     }
-    // ── Obtuse rooms: the folded ceiling, only seen from inside
-    if (isObtuse(n)) {
-      const g = new THREE.PlaneGeometry(floorR*1.2,floorR*1.2,8,8), p = g.attributes.position;
-      for (let i=0;i<p.count;i++) p.setZ(i,-Math.max(0,(1-Math.hypot(p.getX(i),p.getY(i))/(floorR*0.6))*wallH*0.3*(scale-1)));
-      g.computeVertexNormals();
-      const fold = add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x180e2a,roughness:1,side:THREE.DoubleSide,transparent:true,opacity:0.6})));
-      fold.rotation.x = -Math.PI/2; fold.position.y = wallH*0.92; lidParts.push(fold);
-    }
     threeRenderer.shadowMap.needsUpdate = true;
   }
 
@@ -386,7 +350,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   let pinch = 0, moved = 0;
   const zoom = f => { cam.zoom = Math.min(1.8, Math.max(0.3, cam.zoom*f)); };
   stage.addEventListener('pointerdown', e => {
-    if (e.target.closest('#pad')) return;
+    if (e.target.closest('button')) return;
     pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); stage.setPointerCapture(e.pointerId); cam.spin = false; pinch = 0; moved = 0;
   });
   stage.addEventListener('pointermove', e => {
@@ -397,8 +361,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       if (pinch) zoom(pinch/d); pinch = d; return;
     }
     if (view==='orbit'||view==='all') { cam.yaw -= dx*0.008; cam.pitch = Math.min(1.35,Math.max(0.03,cam.pitch+dy*0.006)); }
-    else if (view==='top') cam.topYaw += dx*0.008;
-    else { cam.look += dx*0.005; cam.tilt = Math.min(1.2,Math.max(-1.2,cam.tilt+dy*0.005)); }
+    else cam.topYaw += dx*0.008;
   });
   stage.addEventListener('pointerup', e => {
     if (view!=='all' || moved>8 || !pts.has(e.pointerId)) return;
@@ -406,22 +369,14 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     if (i>=0) onPick(i);
   });
   for (const t of ['pointerup','pointercancel']) stage.addEventListener(t, e => { pts.delete(e.pointerId); pinch = 0; });
-  stage.addEventListener('wheel', e => { e.preventDefault(); if (view!=='fp') zoom(Math.exp(e.deltaY*0.001)); }, { passive:false });
+  stage.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY*0.001)); }, { passive:false });
 
-  const walk = ['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'];
-  addEventListener('keydown', e => {
-    const k = e.key.toLowerCase();
-    if (view!=='fp' || !walk.includes(k) || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input')) return;
-    e.preventDefault(); keys.add(k);
-  });
-  addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-  addEventListener('blur', () => keys.clear());
   new ResizeObserver(fitStage).observe(stage);
 
   return {
     /** Stop drawing while something else is on stage. */
     sleep(on) { asleep = on; },
-    build, setView, move:moveDungeon, enterRoom, keys,
+    build, setView, move:moveDungeon,
     /** Start three.js and the frame loop. False if this browser has no WebGL. */
     start() { try { initThree(); return true; } catch (err) { threeRenderer = null; console.error(err); return false; } },
     get view() { return view; },

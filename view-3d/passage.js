@@ -5,14 +5,17 @@
  *   passage.follow(scene);      // or look in on a room of a living dungeon (core/life.js): somebody else moves it on, and people come and go
  *
  * state is the page's own: { mode:'duel'|'solo', who, look, view, speed, paused, open, circles }. It is read here on every frame.
+ * With view 'walk' you stand in the room: state.walker is one of core/walk.js, state.sign(id) says what is written over the way to a room,
+ * and state.chaos how far the ceiling is bent. Dragging turns the walker's head.
  * look names one of PASSAGE_LOOKS, or 'own' for the look the room itself has.
  * onStep(dt) runs after each step of the battle, so the page can start another. onTechnique(u) runs when one opens.
  */
 import * as THREE from 'three';
 import { sectorOf } from '../core/battle.js';
+import { isAcute, isObtuse } from '../core/geometry.js';
 import { GROUNDS, MIX, PASSAGE_LOOKS, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
-import { clearSpot, cornersOf, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, wallsOf } from '../core/room.js';
+import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, wallsOf } from '../core/room.js';
 import { FEEL, statsOf } from '../core/roster.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
 import { ETHER, GLOW, make } from './figures.js';
@@ -55,14 +58,14 @@ const flatRing = (a, b, from = 0, arc = Math.PI * 2) => new THREE.RingGeometry(a
 const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).translate(len / 2, 0, 0);
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
-  let shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, duelText = '';
-  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], bits, bitList = [], fx = [], fight, figs = new Map(), live = true, follows = false, hung = null, well = null, dealt = new WeakMap(), clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
+  let clock2 = 0, shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, duelText = '';
+  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], bits, bitList = [], fx = [], fight, figs = new Map(), live = true, follows = false, hung = null, well = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
   // ── the passage ──
   function buildHall() {
     if (hall) { scene.remove(hall); hall.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
-    hall = new THREE.Group(); scene.add(hall); walls = []; flames = [];
+    hall = new THREE.Group(); scene.add(hall); walls = []; flames = []; lids = [];
     const L = state.look === 'own' ? room.look : PASSAGE_LOOKS[state.look].look, W = WALLS[L.walls], F = GROUNDS[L.ground], rng = mkRng(room.seed), H = room.height;
     const mixed = !lightHex(L.light), lamp = new THREE.Color(lightHex(L.light) || '#ffffff'), sides = wallsOf(room);
     INSIDE = sides.map(s => new THREE.Plane(new THREE.Vector3(s.nx, 0, s.nz), s.c));
@@ -89,10 +92,29 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       }
       walls.push({ g, s });
     });
+    if (!room.long) lids = ceiling(W); for (const l of lids) hall.add(l);
     const far = room.radius + 2; Object.assign(sun.shadow.camera, room.long ? { left:-15, right:15, top:8, bottom:-6, far:30 } : { left:-far, right:far, top:far, bottom:-far, far:40 }); sun.shadow.camera.updateProjectionMatrix();
     const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; });
     lamps.forEach(l => (l.tone ? l.color.set(l.tone) : l.color.copy(lamp)).lerp(new THREE.Color('#fff'), 0.25)); ambient.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.55); ambient.groundColor.copy(lamp).multiplyScalar(0.3); sun.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.6);
     if (F.molten) ambient.groundColor.set('#a03a10');
+  }
+
+  /** Seen on foot only. The narrower the angles of a room, the more the dial lifts its ceiling, and wide rooms have a fold in it. */
+  function ceiling(W) {
+    const { radius:R, height:H, scale, sides:n, tint } = room, bent = state.chaos || 0, out = [];
+    const lid = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(cornersOf(room).map(v => new THREE.Vector2(v.x, v.z))), { depth:0.1, bevelEnabled:false }).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color:W.back || 0x0a0810, roughness:1 })); lid.position.y = (H + 0.1) * (1 + (scale - 1) * 0.5 * bent); out.push(lid);
+    if (isAcute(n) && bent) { const m = new THREE.Mesh(new THREE.CylinderGeometry(R * 1.4, R * 1.4, 0.05, n), new THREE.MeshBasicMaterial({ color:tint, wireframe:true, transparent:true, opacity:0.35 * bent })); m.rotation.y = Math.PI / n; m.position.y = H * 0.5; out.push(m); }
+    if (isObtuse(n)) {
+      const g = new THREE.PlaneGeometry(R * 1.2, R * 1.2, 8, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, -Math.max(0, (1 - Math.hypot(p.getX(i), p.getY(i)) / (R * 0.6)) * H * 0.3 * (scale - 1))); g.computeVertexNormals();
+      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color:0x180e2a, roughness:1, side:THREE.DoubleSide, transparent:true, opacity:0.6 })); m.rotation.x = -Math.PI / 2; m.position.y = H * 0.92; out.push(m);
+    }
+    return out;
+  }
+  /** What is written over every door and stair, for whoever walks. */
+  function drawSigns(on) {
+    const ways = on ? [...room.doors.map(d => { const p = doorAt(room, d); return { to:d.to, x:p.x, y:d.height + 0.55, z:p.z }; }), ...(room.stair ? [{ to:room.stair.to, x:room.stair.x, y:1.9, z:room.stair.z }] : [])] : [];
+    while (signs.length < ways.length) { const e = document.createElement('div'); e.className = 'sign'; signs.push(e); } signs.forEach((e, i) => { if (i >= ways.length) e.remove(); });
+    ways.forEach((w, i) => { const e = signs[i], t = state.sign(w.to); if (!e.isConnected) tags.append(e); if (e.textContent !== t) e.textContent = t; place(e, w.x, w.y, w.z, true); });
   }
 
   function init() {
@@ -321,7 +343,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   function rebuild() { clearFigures(); buildHall(); hung.doors = room.doors; hung.look = room.look; fight.units.forEach(bring); }
   /** Bodies move on every frame and are held still only on the frame of contact. */
   function draw(dt, real) {
-    shake *= Math.exp(-real * 14);
+    clock2 += real; shake *= Math.exp(-real * 14);
     for (const [u, f] of figs) {
       f.hurt = Math.max(0, (f.hurt || 0) - dt * 4); f.ether = Math.max(0, (f.ether || 0) - dt);
       const jolt = u.stop > 0 && !calm ? Math.sin(clock * 90) * 0.045 : 0; f.root.position.set(u.x + jolt, u.y || 0, u.z); f.root.rotation.y = -u.dir;
@@ -347,6 +369,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       const u = fight.units[0], h = figs.get(u).height, big = u.def.cls ? 1 : u.def.boss ? 2.35 : u.def.id === 'squall' ? 1.45 : 1.3, d = (state.view === 'top' ? 8.5 : 5.6) * big * look.zoom * Math.max(1, 1.15 / asp), a = look.yaw + 0.72, p = state.view === 'top' ? 1.2 : state.view === 'back' ? 0.28 : look.pitch * 0.55;
       const wideOf = u.def.cls ? Math.max(1, u.strike.range[1] / 3.1) : 1, cx = u.def.cls ? 0.5 + clamp(u.x - 0.9, 0, 4) * 0.55 : 0.5, wide = d * wideOf + (cx - 0.5) * 0.9 + (u.y || 0) * 0.8; look.sx = (look.sx ?? 0.5) + (cx - (look.sx ?? 0.5)) * Math.min(1, ease * 2.5); look.sd = (look.sd ?? d) + (wide - (look.sd ?? d)) * Math.min(1, ease * 2.5);
       const yaw = state.view === 'back' ? a - 2.4 : a; cam3.position.set(look.sx + Math.sin(yaw) * Math.cos(p) * look.sd, h * 0.45 + Math.sin(p) * look.sd, Math.cos(yaw) * Math.cos(p) * look.sd); aim.set(look.sx, h * 0.47 + (u.y || 0) * 0.45, 0); cam3.lookAt(aim);
+    } else if (state.view === 'walk') {
+      const y = state.walker; fov = 72; cam3.position.set(y.x, Math.min(1.6, room.height * 0.55) + (y.moving && !calm ? Math.sin(clock2 * 9) * 0.03 : 0), y.z); cam3.rotation.set(y.tilt, y.look, 0, 'YXZ');
     } else {
       let L = fight.units.filter(u => u.alive); const talk = fight.duels.map(d => { const s = k => d.units.filter(u => u.alive && u.side === k).map(u => u.def.name).join(' and '); return s('knights') && s('monsters') ? `<div>${s('knights')} <i>against</i> ${s('monsters')}</div>` : ''; }).join(''); if (talk !== duelText && !fight.over) caption.innerHTML = duelText = talk;
       if (state.view === 'duel') { if (!focus || !focus.alive || clock > focusTill) { const D = fight.duels.filter(d => d.units.some(u => u.alive && u.side === 'knights') && d.units.some(u => u.alive && u.side === 'monsters')), i = D.findIndex(d => focus && d.units.includes(focus)); focus = D.length ? D[(i + 1) % D.length].units.find(u => u.alive) : null; focusTill = clock + 7; } const d = focus && fight.duels.find(d => d.units.includes(focus)); if (d) L = d.units.filter(u => u.alive); }
@@ -359,11 +383,12 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
         const t = look.turn - look.yaw + 0.12, d = 3.6 * look.zoom; const p = keepIn(room, fight.walls, u.x - Math.cos(t) * d, u.z - Math.sin(t) * d + Math.cos(t) * 0.7, 0.6, 0, 0.6); V.set(p.x, Math.min(2.5, room.height * 0.8), p.z); cam3.position.lerp(V, Math.min(1, real * 5)); aim.set(u.x + Math.cos(t) * 3, 1.05, u.z + Math.sin(t) * 3); cam3.lookAt(aim);
       } else { const p = state.view === 'top' ? 1.42 : look.pitch, d = look.d * look.zoom * Math.max(0.8, 1.45 / asp) * (state.view === 'top' ? 1.05 : 1); cam3.position.set(look.x + Math.sin(look.yaw) * Math.cos(p) * d, 1.3 + (look.up || 0) + Math.sin(p) * d, look.z + Math.cos(look.yaw) * Math.cos(p) * d); aim.set(look.x, 1.3 + (look.up || 0), look.z); cam3.lookAt(aim); }
     }
-    for (const w of walls) w.g.visible = fromWall(w.s, cam3.position.x, cam3.position.z) > 0;
-    if (cue && state.view !== 'top') {                                     // lean in, tilt, let go
+    const afoot = state.view === 'walk'; for (const l of lids) l.visible = afoot;
+    for (const w of walls) w.g.visible = afoot || fromWall(w.s, cam3.position.x, cam3.position.z) > 0;
+    if (cue && !afoot && state.view !== 'top') {                                     // lean in, tilt, let go
       const k = cue.t / cue.life, e = k < 0.12 ? k / 0.12 : Math.pow(1 - (k - 0.12) / 0.88, 2), tx = cue.x, ty = cue.y, tz = cue.z, pull = (1 - cue.zoom) * e; cam3.position.x += (tx - cam3.position.x) * pull; cam3.position.y += (ty + 0.4 - cam3.position.y) * pull; cam3.position.z += (tz - cam3.position.z) * pull; aim.x += (tx - aim.x) * e * 0.75; aim.y += (ty - aim.y) * e * 0.75; aim.z += (tz - aim.z) * e * 0.75; cam3.lookAt(aim); cam3.rotateZ(cue.tilt * e); }
-    if (shake > 0.002) { cam3.position.x += Math.sin(clock * 71) * shake; cam3.position.y += Math.sin(clock * 97) * shake; }
-    if (cam3.fov !== fov) { cam3.fov = fov; cam3.updateProjectionMatrix(); } cam3.updateMatrixWorld();
+    if (shake > 0.002 && !(afoot && calm)) { cam3.position.x += Math.sin(clock * 71) * shake; cam3.position.y += Math.sin(clock * 97) * shake; }
+    if (cam3.fov !== fov) { cam3.fov = fov; cam3.updateProjectionMatrix(); } cam3.updateMatrixWorld(); drawSigns(afoot);
     for (const [u, f] of figs) if (f.tag) { if (!u.alive) { f.tag.style.display = 'none'; continue; } place(f.tag, u.x, f.height + 0.28 + (u.y || 0), u.z); f.bars[0].style.width = u.life / u.max * 100 + '%'; if (f.bars[1]) f.bars[1].style.width = u.aura + '%'; f.tag.style.zIndex = Math.round((1 - V.z) * 1e5); }
     moment(real > 1 ? 0 : real); gl.render(scene, cam3);
   }
@@ -384,7 +409,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   // ── turning and zooming ──
   { const s = stage, pts = new Map(); let pinch = 0; const zoom = f => { look.zoom = clamp(look.zoom * f, 0.45, 1.7); };
     s.addEventListener('pointerdown', e => { pts.set(e.pointerId, { x:e.clientX, y:e.clientY }); s.setPointerCapture(e.pointerId); pinch = 0; });
-    s.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoom(pinch / d); pinch = d; return; } look.yaw -= dx * 0.007; look.pitch = clamp(look.pitch + dy * 0.005, 0.05, 1.35); });
+    s.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) zoom(pinch / d); pinch = d; return; } if (state.view === 'walk') { state.walker.turn(dx * 0.005, dy * 0.005); return; } look.yaw -= dx * 0.007; look.pitch = clamp(look.pitch + dy * 0.005, 0.05, 1.35); });
     for (const t of ['pointerup', 'pointercancel']) s.addEventListener(t, e => { pts.delete(e.pointerId); pinch = 0; });
     s.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive:false }); }
 
