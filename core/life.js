@@ -20,6 +20,7 @@
  *           The home pages never sleep. Any other page does, unless a knight is on it or could step onto it: its rooms, monsters and marks stand still.
  *           A knight who falls out there comes back on the page where it fell half the time, so not every search starts from home.
  *           life.visit(id) counts you as an explorer in that room, null as gone. life.reveal(floor, px, py) opens a page at once. life.up is everyone who is awake.
+ * METRICS   createLife(field, { metrics:METRICS }) gives every monster a size and every room a height: life.scenes[id].height. Without it nothing changes.
  * The same seed and time always give the same dungeon, if nobody visits.
  */
 import { battle, Battle } from './battle.js';
@@ -61,9 +62,9 @@ export function crowdFor(field) {
 
 const newcomers = (field, floor) => { const last = field.floors.length - 1, all = MONSTERS.filter(d => !d.boss), own = all.filter(d => Math.round((SETS[d.set].depth ?? 0) * last) === floor); return (own.length ? own : all).map(d => d.id); };
 
-export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field) } = {}) {
+export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field), metrics = null } = {}) {
   const { rooms } = field, layers = createLayers(field), rng = mkRng(field.seed * 71 + 5), events = [];
-  const scenes = rooms.map(room => battle({ room, seed:room.seed })), nursery = battle({ seed:field.seed + 1 }), air = new Air({ w:field.W, h:field.H, chaos:0, seed:field.seed + 2 });
+  const scenes = rooms.map(room => battle({ room, seed:room.seed, metrics })), nursery = battle({ seed:field.seed + 1, metrics }), air = new Air({ w:field.W, h:field.H, chaos:0, seed:field.seed + 2 });
   const defs = Object.fromEntries([...KNIGHTS, ...MONSTERS].map(d => [d.id, d])), pick = a => a[Math.floor(rng() * a.length)];
   const say = (type, o) => { if (events.length < 200) events.push({ type, at:time, ...o }); };
   let time = 0, owed = 0; field.chaos ??= 0;
@@ -94,7 +95,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   /** The page on that side, with somebody in it. */
   function open(p, side) {
     if (p.next[side]) return p.next[side]; const { page, hung } = grow(field, p, side);
-    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed })); const kinds = newcomers(field, page.floor), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
+    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed, metrics })); const kinds = newcomers(field, page.floor), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
     for (let n = Math.max(1, Math.round(page.rooms.length / SPARSE)); n > 0; n--) { const a = enlist(pick(kinds), quiet.length ? quiet : page.rooms); wake(a, a.home); place(a); }
     say('grew', { page:page.index }); for (const room of hung) say('doors', { room }); return page;
   }
@@ -233,7 +234,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
     if (pages && Math.round(time / TICK) % 15 === 0) stir(); elements();
     for (const page of awake) for (const { id } of page.rooms) {
       const s = scenes[id]; if (s.hot) { fight(id); continue; }
-      if (!s.units.length && !s.marks.length) continue; s.time += TICK; for (const m of s.marks) { m.t += TICK * LINGER; m.hot = 0; } s.marks = s.marks.filter(m => m.t < m.life);
+      s.settle(TICK); if (!s.units.length && !s.marks.length) continue; s.time += TICK; for (const m of s.marks) { m.t += TICK * LINGER; m.hot = 0; } s.marks = s.marks.filter(m => m.t < m.life);
       const L = s.units.filter(u => u.alive); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const p = L[i], q = L[j], x = q.x - p.x, z = q.z - p.z, d = Math.hypot(x, z) || 0.01, k = Math.min(TICK * 2, p.r + q.r + 0.5 - d) / d / 2; if (k > 0) { p.x -= x * k; p.z -= z * k; q.x += x * k; q.z += z * k; } }
       for (const u of L) Object.assign(u, s.keep(u.x, u.z, 0.3, u.r));
     }

@@ -48,6 +48,20 @@
 | The name Ashmaw, its open throat after breathing, and its two roars | Guess |
 | What the cores do | Guess |
 
+## Metrics
+| | |
+|---|---|
+| Monsters differ in height, spiders most of all, and bosses are much bigger | Yours. The metres are a guess |
+| Clean arcs for monsters, from the angle area round each leg, at close, mid and far | Yours |
+| Reaching further keeps the area and closes the angle | Guess |
+| Basic attacks, more skills, and an aura of its own for every monster | Yours. Names, numbers and forms are a guess |
+| Frenzy when overloaded, above all the boss | Yours. The meter, the sequence and the tiredness after it are a guess |
+| Monsters go for the weakest | Yours. How weakness is counted, and two hunters at most, are a guess |
+| Monsters differ in speed and force, and the stronger ones are faster | Yours |
+| Instant kills with a long wait | Yours. That they can be broken or stepped out of is a guess |
+| Tall rooms that show how small people are, driven by the angles, taller for bigger monsters | Yours. Half the outside angle is a guess |
+| Marks that react with each other and wear the room down | Guess, from "more effects to the environment" |
+
 ## Living in the dungeon
 | | |
 |---|---|

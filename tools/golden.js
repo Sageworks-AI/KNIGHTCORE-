@@ -3,17 +3,21 @@
  */
 import { battle } from '../core/battle.js';
 import { buildField } from '../core/dungeon.js';
+import { METRICS } from '../core/metrics.js';
 import { KNIGHTS, MONSTERS, SETS } from '../core/roster.js';
 
 const near = x => Math.round(x * 1000) / 1000;
 /** Everyone in a set, by id. */
 export const idsOf = set => SETS[set].pick || [...KNIGHTS, ...MONSTERS].filter(d => d.set === set).map(d => d.id);
 
-export function goldenFight(knights, monsters, seed) {
-  const b = battle({ knights:idsOf(knights), monsters:idsOf(monsters), seed }), events = {};
+export function goldenFight(knights, monsters, seed, metrics = null) {
+  const b = battle({ knights:idsOf(knights), monsters:idsOf(monsters), seed, metrics }), events = {};
   while (!b.over && b.time < 150) { b.step(1 / 60); for (const e of b.events.splice(0)) events[e.type] = (events[e.type] || 0) + 1; }
   return { knights, monsters, seed, won:b.over, time:near(b.time), events, life:b.units.map(u => [u.def.id, near(u.life)]) };
 }
+
+/** The same record for fights with metrics, kept in data/golden-metrics.json. */
+export const goldenBeast = (knights, monsters, seed) => goldenFight(knights, monsters, seed, METRICS);
 
 export function goldenMap(seed) {
   const f = buildField(seed);

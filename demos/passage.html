@@ -27,7 +27,7 @@ h1 { font-size:21px; font-weight:600; color:var(--gold2); margin-right:auto; }
 #gl { position:absolute; inset:0; width:100%; height:100%; }
 #dock { display:grid; gap:6px; padding:9px 14px 11px; border-top:1px solid var(--line); background:#0a0811; }
 .row { display:grid; grid-template-columns:78px minmax(0,1fr); align-items:center; gap:8px; }
-.row > b { font-size:14px; font-weight:600; color:var(--gold); }
+.row[hidden] { display:none; } .row > b { font-size:14px; font-weight:600; color:var(--gold); }
 .opts { display:flex; gap:6px; overflow-x:auto; scrollbar-width:none; } .opts button { flex:none; }
 .solo .duel { display:none; }
 
@@ -55,7 +55,7 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
 .paths { display:grid; grid-template-columns:repeat(auto-fit,minmax(76px,1fr)); gap:8px; margin-bottom:10px; text-align:center; font-size:15px; line-height:1.2; color:var(--soft); } .paths svg { width:100%; max-width:110px; display:block; margin:0 auto; }
 #nogl { position:absolute; inset:0; display:none; place-content:center; text-align:center; padding:24px; }
 @media (max-width:860px) {
-  html, body { height:auto; } #app { display:block; height:auto; } .solo #view { position:sticky; top:0; z-index:5; } #stage { flex:none; height:min(50vh,430px); }
+  html, body { height:auto; } #app { display:block; height:auto; } #stage { flex:none; height:min(50vh,430px); } .solo #view { display:contents; } .solo #stage { position:sticky; top:0; z-index:5; }
   #side { border:0; overflow:visible; } header { gap:8px; padding:7px 12px; } h1 { font-size:16px; } header button { min-height:44px; padding:0 9px; } #dock { padding:7px 12px 9px; } .row { grid-template-columns:70px minmax(0,1fr); }
   .tag { width:72px; margin-left:-36px; } .shout { font-size:17px; } #say { font-size:15px; }
 }
@@ -73,6 +73,8 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
       <div class="row duel"><b>Knights</b><div class="opts" id="o-knights"></div></div>
       <div class="row duel"><b>Monsters</b><div class="opts" id="o-monsters"></div></div>
       <div class="row duel"><b>Fight</b><div class="opts"><button id="pause">Pause</button><button id="frame" hidden>Next frame</button><button id="again">Start again</button><button id="circles" aria-pressed="true">Range circles</button><button data-speed="0.4" aria-pressed="false">Slow</button><button data-speed="1" aria-pressed="true">Normal</button><button data-speed="2" aria-pressed="false">Fast</button></div></div>
+      <div class="row"><b>Rules</b><div class="opts" id="o-rules"></div></div>
+      <div class="row" id="r-size"><b>Size</b><div class="opts" id="o-size"></div></div>
       <div class="row"><b>View</b><div class="opts" id="o-view"></div></div>
       <div class="row"><b>Dungeon</b><div class="opts" id="o-look"></div></div>
     </div>
@@ -88,12 +90,19 @@ import { buildDungeon, createLayers } from '../core/layers.js';
 import { GROUNDS, LIGHTS, PASSAGE_LOOKS, WALLS } from '../core/looks.js';
 import { BASICS, CHAINS, CORES, FEEL, GUARDS, KNIGHTS, MONSTERS, ON_HIT, SETS, STYLE, ZONES, activesOf, basicOf, byId, statsOf, strikeOf, zoneOf } from '../core/roster.js';
 import { GLOW } from '../view-3d/figures.js';
+import { moveFor, ownSlice, topOf } from '../core/measure.js';
+import { decide, hurt } from '../core/beasts.js';
+import { METRICS } from '../core/metrics.js';
 import { PALE, createPassage } from '../view-3d/passage.js';
 
 const $ = id => document.getElementById(id);
 const inSet = k => [...KNIGHTS, ...MONSTERS].filter(d => d.set === k).map(d => d.id);
 const VIEWS = { side:'From the side', duel:'One duel', top:'From above', back:'Behind a knight' };
-const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', look:'keep', view:'side', speed:1, paused:false, seed:12, open:{}, circles:true };
+const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', look:'keep', view:'side', speed:1, paused:false, seed:12, open:{}, circles:true, rules:'metrics', size:'born' };
+const RULES = { metrics:'With metrics', plain:'Plain rules' }, SIZES = { born:0, small:0.7, common:1, great:1.4, giant:1.9 };                 // to look at any monster in any size. The seed only makes the sizes in METRICS.bodies
+const metrics = () => state.rules === 'metrics' ? METRICS : null;
+const sizeFor = id => { const v = METRICS.bodies[id].vary, k = SIZES[state.size]; return !v || !k ? undefined : byId[id].boss ? v[1] : k; };          // the boss has one size
+const alone = d => battle({ demo:true, seed:5, metrics:METRICS }).add(d, 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1));             // one of them, to read its numbers from
 
 // ── where they fight: the passage, or ?dungeon=43&room=5, a room of that dungeon, with its look if one is given ──
 const asked = new URLSearchParams(location.search), num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
@@ -115,19 +124,25 @@ const passage = createPassage({ stage:$('stage'), canvas:$('gl'), lines:$('lines
 // ── who fights ──
 function startFight() {
   if (!passage.ready) return; const pick = (k, a, b) => k === 'both' ? [...inSet(a), ...inSet(b)] : SETS[k].pick || inSet(k);
-  passage.show(battle({ knights:pick(state.knights,'ember','night'), monsters:pick(state.monsters,'shallow','deep'), seed:state.seed * 7919, room:place }));
+  const M = pick(state.monsters,'shallow','deep'); passage.show(battle({ knights:pick(state.knights,'ember','night'), monsters:M, sizes:M.map(sizeFor), seed:state.seed * 7919, room:place, metrics:metrics() }));
 }
 function startSolo() {
-  if (!passage.ready) return; const d = byId[state.who], away = d.cls ? 1.6 : d.r + 1.9;
-  const fight = battle({ demo:true, seed:5, room:place }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0), p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
-  u.dir = 0; u.home = 0; p.home = away; p.dir = Math.PI; u.aura = 100; u.life = u.max; passage.show(fight); presses = []; wanted = null; showReach(null);
+  if (!passage.ready) return; const d = byId[state.who]; gone = 0;
+  const fight = battle({ demo:true, seed:5, room:place, metrics:metrics() }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1)), away = d.cls ? 1.6 : u.r + 1.9, p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
+  u.dir = 0; u.home = 0; p.home = p.away = away; p.homeZ = 0; p.dir = Math.PI; u.aura = 100; u.life = u.max; passage.show(fight); presses = []; wanted = null; showReach(null);
 }
+let gone = 0;                                                         // since the post was destroyed
 /** After each step: a lone character performs what was asked for, and a finished battle makes way for the next. */
 function onStep(dt) {
   const fight = passage.fight;
   if (state.mode === 'solo') {
-    for (const u of fight.units) if (!u.act && !u.tech && !u.wall && !u.slide && !u.queue.length && u.stop <= 0) { const k = Math.min(1, dt * 5); u.x += (u.home - u.x) * k; u.z -= u.z * k; const to = u.def.id === 'post' ? Math.PI : 0; u.dir += Math.atan2(Math.sin(to - u.dir), Math.cos(to - u.dir)) * k; const gone = u.home - u.x; u.moving = Math.abs(gone) > 0.3 ? 0.8 : 0; u.vx = Math.abs(gone) > 0.08 ? gone * 5 : 0; u.vz = 0; u.fwd = Math.max(-1, Math.min(1, gone)); u.lat = 0; }
-    const u = fight.units[0]; if (wanted && wanted.string && !u.act && !u.tech && !u.wall && !u.queue.length && Math.abs(u.x - u.home) < 0.15) { const L = STYLE[u.def.id].basics, out = []; let g = null, last = null; for (let i = 0; i < 7; i++) { const can = L.filter(b => BASICS[b].from === g && b !== last), id = can.length ? can[Math.floor(Math.random() * can.length)] : L[(i * 2 + Math.floor(Math.random() * L.length)) % L.length]; out.push(basicOf(u.def, id)); g = BASICS[id].to; last = id; } u.queue = out; u.guardAt = BASICS[out[0].basic].from; u.rest = 0.3; wanted = null; }
+    if (fight.units.some(u => !u.alive)) { if ((gone += dt) > 2.4) startSolo(); return; }                              // a killing blow ends a post as well
+    for (const u of fight.units) if (!u.act && !u.tech && !u.wall && !u.slide && !u.queue.length && u.stop <= 0) { const k = Math.min(1, dt * 5); u.x += (u.home - u.x) * k; u.z += ((u.homeZ || 0) - u.z) * k; const to = u.def.id === 'post' ? Math.atan2(-u.z, -u.x) : 0; u.dir += Math.atan2(Math.sin(to - u.dir), Math.cos(to - u.dir)) * k; const left = u.home - u.x; u.moving = Math.abs(left) > 0.3 ? 0.8 : 0; u.vx = Math.abs(left) > 0.08 ? left * 5 : 0; u.vz = 0; u.fwd = Math.max(-1, Math.min(1, left)); u.lat = 0; }
+    const u = fight.units[0], p = fight.units[1]; if (u.frenzy && !u.act && u.rest <= 0) decide(fight, u, p, fight.gap(u, p));
+    if (u.bands && wanted && !u.act && !u.frenzy) {                                                                    // the post goes to where that limb strikes
+      const at = wanted.slice ? (wanted.slice[0] + wanted.slice[1]) / 2 * Math.PI / 180 : 0, far = wanted.band === 'far' || wanted.band === 'mid' ? Math.min(wanted.range[1] * 0.8 + p.r, place ? 4 : 6) : p.away, z = Math.max(-2.6, Math.min(2.6, Math.sin(at) * far)); p.home = Math.cos(at) * far; p.homeZ = z;
+      if (Math.hypot(p.x - p.home, p.z - p.homeZ) < 0.25 && Math.abs(u.x - u.home) < 0.15) { if (wanted.id === 'frenzy') { u.heat = 1; u.spent = u.frenzyCool = 0; hurt(fight, u, 0); } else { if (wanted.execute) fight.say('end', u, { on:p, sk:wanted }); fight.use(u, wanted, true); } wanted = null; }
+    } else if (wanted && wanted.string && !u.act && !u.tech && !u.wall && !u.queue.length && Math.abs(u.x - u.home) < 0.15) { const L = STYLE[u.def.id].basics, out = []; let g = null, last = null; for (let i = 0; i < 7; i++) { const can = L.filter(b => BASICS[b].from === g && b !== last), id = can.length ? can[Math.floor(Math.random() * can.length)] : L[(i * 2 + Math.floor(Math.random() * L.length)) % L.length]; out.push(basicOf(u.def, id)); g = BASICS[id].to; last = id; } u.queue = out; u.guardAt = BASICS[out[0].basic].from; u.rest = 0.3; wanted = null; }
     else if (wanted && wanted.basic && !u.act && !u.queue.length) { u.guardAt = BASICS[wanted.basic].from; u.rest = 0.35; u.queue = [wanted]; wanted = null; }
     else if (wanted && !u.act && !u.tech && !u.wall && Math.abs(u.x - u.home) < 0.15 && u.frozen <= 0) { wanted === 'tech' ? fight.startTechnique(u) : wanted.id === 'wall' ? fight.climb(u) : wanted.beat === 0 ? u.queue = CHAINS[u.def.id].beats.map((b, i) => strikeOf(u.def, i)) : fight.use(u, wanted); wanted = null; }
   } else if (fight.over && fight.time - fight.overAt > 6) { state.seed++; startFight(); }
@@ -135,8 +150,9 @@ function onStep(dt) {
 
 // ── sheets ──
 const elName = e => ELS[e].name, cap = s => s[0].toUpperCase() + s.slice(1);
+const m1 = v => +v.toFixed(1), bar = (n, v, max, t) => `<span>${n}</span><u><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%"></i></u><span>${t}</span>`, metres = v => v.toFixed(2) + ' m';
 const SHAPE = { rain:'falls from above', breath:'swept from wall to wall',  arc:'arc in front', line:'straight line', ring:'all around', self:'on self', ally:'one ally' };
-const reach = s => s.range[1] ? `<span class="reach"><u><i style="left:${s.range[0] / 8 * 100}%;width:${(s.range[1] - s.range[0]) / 8 * 100}%"></i></u>${s.dash ? `closes in ${s.dash} m` : `${s.range[0]} to ${s.range[1]} m, ${zoneOf(s.range[1])}`}, ${SHAPE[s.shape]}</span>` : `<span class="reach">On self</span>`;
+const reach = s => s.range[1] ? `<span class="reach"><u><i style="left:${s.range[0] / 8 * 100}%;width:${(Math.min(8, s.range[1]) - s.range[0]) / 8 * 100}%"></i></u>${s.dash ? `closes in ${s.dash} m` : `${m1(s.range[0])} to ${m1(s.range[1])} m, ${zoneOf(s.range[1])}`}, ${SHAPE[s.shape]}</span>` : `<span class="reach">On self</span>`;
 const skill = (s, tag) => s.kind === 'passive' ? `<div class="sk"><em>Passive</em><b>${s.name}</b><small>${s.says}</small></div>` : `<button class="sk" data-sk="${s.id}" aria-pressed="false"><em>${tag || (s.burn ? `Burns ${Math.round(s.burn * 100)}% life` : s.cost ? `${s.cost} aura` : 'Free')}</em><b>${s.name}</b><small>${s.says}</small>${reach(s)}</button>`;
 function pathPic(b, d) { const c = b.cut;
   const at = (deg, r, roll) => { const a = deg * Math.PI / 180, f = roll * Math.PI / 180, x = Math.cos(a) * r, y = Math.sin(a) * Math.sin(f) * r, z = Math.sin(a) * Math.cos(f) * r; return `${(50 + z * 38).toFixed(1)} ${(54 - y * 38 - x * 13).toFixed(1)}`; };
@@ -154,9 +170,9 @@ function paintSheet() {
   const d = byId[state.who], box = $('sheet'); box.style.setProperty('--c', d.cls ? ELS[d.el].color : ELS[d.els[0]].color);
   const back = '<button id="back">All characters</button>';
   if (d.cls) {
-    const C = statsOf(d), B = CHAINS[d.id].beats, num = (n, v, max, t) => `<span>${n}</span><u><i style="width:${v / max * 100}%"></i></u><span>${t}</span>`;
+    const C = statsOf(d), B = CHAINS[d.id].beats;
     box.innerHTML = `${back}<h2>${d.name}</h2><p class="what">${C.name}${d.pace ? `, ${d.pace}` : ''}, ${d.weapon.toLowerCase()}, ${elName(d.el).toLowerCase()}. ${SETS[d.set].name}.</p>
-      <div class="nums">${num('Speed', C.speed, 5.2, C.speed + ' m/s')}${num('Force of a cut', C.power, 2.5, C.power + 'x')}${num('Damage taken', 1 - C.armour - (C.glance || 0), 1, Math.round((1 - C.armour - (C.glance || 0)) * 100) + '%')}${num('Dodge', C.dodge, 0.4, Math.round(C.dodge * 100) + '%')}${num('Life', C.life, 330, C.life)}${num('Block', C.block, 0.6, d.shield ? 'shield' : Math.round(C.block * 100) + '%')}</div>
+      <div class="nums">${metrics() ? num('Height', METRICS.bodies[d.id].tall, 2.4, metres(METRICS.bodies[d.id].tall)) : ''}${bar('Speed', C.speed, 5.2, C.speed + ' m/s')}${bar('Force of a cut', C.power, 2.5, C.power + 'x')}${bar('Damage taken', 1 - C.armour - (C.glance || 0), 1, Math.round((1 - C.armour - (C.glance || 0)) * 100) + '%')}${bar('Dodge', C.dodge, 0.4, Math.round(C.dodge * 100) + '%')}${bar('Life', C.life, 330, C.life)}${bar('Block', C.block, 0.6, d.shield ? 'shield' : Math.round(C.block * 100) + '%')}</div>
       ${zonePic(C.hold, strikeOf(d).range[1], d)}
       <div class="core" style="--k:var(--ether)"><h3><i></i>Ether core</h3><p>Natural ether, the life force. It heals, or it is burnt for power.</p>${d.ether.map(s => skill(s)).join('')}</div>
       <div class="core" style="--k:var(--c)"><h3><i></i>Element core: ${elName(d.el).toLowerCase()}</h3><p>Every landed blow ${ON_HIT[d.el]}.</p>${d.element.map(s => skill(s)).join('')}</div>
@@ -165,7 +181,8 @@ function paintSheet() {
         <div class="basics">${STYLE[d.id].basics.map(id => { const q = BASICS[id]; return `<button class="sk" data-sk="b-${id}" aria-pressed="false">${pathPic({ cut:q.cut, bare:1 }, d)}<b>${q.name}</b><small>${GUARDS[q.from].name.replace(' guard', '')} to ${GUARDS[q.to].name.replace(' guard', '').toLowerCase()}</small></button>`; }).join('')}</div>
         <p>When a blow comes: ${[['parries', 0], ['steps back', 1], ['goes under', 2]].filter(q => STYLE[d.id].answers[q[1]]).map(q => `${q[0]} ${Math.round(STYLE[d.id].answers[q[1]] * 100)}%`).join(', ')}, then answers at once.</p></div>
       <div class="core" style="--k:#c9c2ae"><h3><i></i>The sword path</h3><p>${FEEL[d.id].says}</p><p>This is the chain ${d.name} breaks into when a foe is open: ${B.length} cuts. Each picture is one cut seen from behind: its tilt and how far it sweeps. The last lands hardest.</p><div class="paths">${B.map(b => pathPic(b, d)).join('')}</div>${skill(strikeOf(d))}${d.cls === 'light' ? '<button class="sk" data-sk="wall" aria-pressed="false"><em>Free</em><b>Wall climb</b><small>Up one wall, a cut on the way across, off the other wall, three times. Only swift knights can.</small></button>' : ''}</div><div id="tech"></div>`; paintTech();
-  } else {
+  } else if (metrics()) paintBeast(d, box, back);
+  else {
     const weak = Object.keys(ELS).filter(e => d.els.reduce((n, x) => n + affinity(e, x), 0) / 2 > 1.04), K = CORES[d.core];
     box.innerHTML = `${back}<h2>${d.name}</h2><p class="what">${d.says} Rank ${d.rank}, ${d.els.map(e => elName(e).toLowerCase()).join(' and ')}.</p>
       <div class="nums"><span>Life</span><u><i style="width:${Math.min(100, d.life / 2.95)}%"></i></u><span>${d.life}</span></div>
@@ -176,6 +193,32 @@ function paintSheet() {
   }
   box.style.setProperty('--k', 'var(--c)');
 }
+const LIMB = { leg:'leg', stump:'foot', jaw:'jaws', wing:'wing', tail:'tail', claw:'claw', root:'root' }, limbName = (d, id) => { const l = id && METRICS.bodies[d.id].limbs.find(q => q.id === id); return !l ? 'from above' : l.kind === 'tail' && l.at % 180 ? 'its flank' : `its ${LIMB[l.kind]}`; };
+/** From above, to scale: how far it reaches, and the slice each limb guards by itself. */
+function bandPic(d, u) {
+  const B = u.bands, k = 88 / (B.far || B.mid), c = GLOW[d.els[0]], at = (a, r) => `${(100 + Math.sin(a * Math.PI / 180) * r * k).toFixed(1)} ${(92 - Math.cos(a * Math.PI / 180) * r * k).toFixed(1)}`;
+  const wedge = METRICS.bodies[d.id].limbs.map(l => { const [a, b] = ownSlice(METRICS.bodies[d.id], l), r = B.close; return `<path d="M100 92L${at(a, r)}A${r * k} ${r * k} 0 ${b - a > 180 ? 1 : 0} 1 ${at(b, r)}Z" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-opacity=".6"/>`; }).join('');
+  const ring = (r, dash) => r ? `<circle cx="100" cy="92" r="${r * k}" fill="none" stroke="#aba0c2" stroke-width="1" ${dash ? 'stroke-dasharray="3 4"' : ''}/>` : '';
+  return `<div class="zone"><svg viewBox="0 0 200 184" role="img" aria-label="Its reach from above, facing up">${wedge}${ring(B.close)}${ring(B.mid)}${ring(B.far, 1)}<circle cx="100" cy="92" r="${u.r * k}" fill="#6d6488"/><path d="M100 ${92 - u.r * k - 4}l-4 5h8Z" fill="#f2c94c"/></svg><p>Strikes with whichever limb points at its foe, without turning. Close to <b>${m1(B.close)} m</b>, mid to <b>${m1(B.mid)} m</b>${B.far ? `, and throws to <b>${m1(B.far)} m</b>` : '. It cannot throw'}. It faces up here.</p></div>`;
+}
+/** A monster with metrics: every number is read from one that was born for this page. */
+function paintBeast(d, box, back) {
+  const u = alone(d), B = u.beast, body = METRICS.bodies[d.id], [lo, hi] = body.vary, K = CORES[d.core], A = METRICS.auras[d.id], tall = topOf(METRICS, d, u.size) - (d.fly || 0), weak = Object.keys(ELS).filter(e => d.els.reduce((n, x) => n + affinity(e, x), 0) / 2 > 1.04), name = id => METRICS.moves[id]?.name || [...u.attacks, ...u.skills].find(a => a.id === id).name;
+  const tone = s => s.el === 2 ? 'var(--gold2)' : ELS[d.els[s.el]].color, card = s => skill(s, s.el === 2 ? 'Both elements' : elName(d.els[s.el])).replace('class="sk"', `class="sk" style="--k:${tone(s)}"`), moves = B.basics.map(id => moveFor(METRICS, d.id, id, 0, u.size));
+  box.innerHTML = `${back}<h2>${d.name}</h2><p class="what">${d.says} Rank ${d.rank}, ${d.els.map(e => elName(e).toLowerCase()).join(' and ')}.</p>
+    <div class="nums">${bar('Height', tall, 6, metres(tall))}${bar('Life', u.max, 520, u.max)}${bar('Speed', u.stats.speed, 5.2, m1(u.stats.speed) + ' m/s')}${bar('Force of a blow', u.force, 2.5, u.force.toFixed(2) + 'x')}</div>
+    <p class="what">${cap(u.sizeName)}. ${lo === hi ? 'There is one, and it has one size.' : `Born from ${metres(body.tall * lo)} to ${metres(body.tall * hi)} tall.`}${d.fly ? ` Floats ${metres(d.fly)} up.` : ''} Tempo of a <b>${B.tempo}</b>: ${u.tempo.says.toLowerCase()}</p>
+    ${bandPic(d, u)}
+    <div class="core" style="--k:#c9c2ae"><h3><i></i>What its limbs do</h3><p>Most of what it does. Each picture is the cut seen from behind.</p><div class="basics">${moves.map(m => `<button class="sk" data-sk="m-${m.id}" aria-pressed="false">${pathPic(m.cuts && m.band !== 'far' ? { cut:m.cuts[0], bare:1 } : { cut:{ thrust:1, roll:0, from:0, to:0 }, bare:1 }, { el:d.els[0] })}<b>${m.name}</b><small>${cap(m.band)}, ${limbName(d, m.limb)}${m.slice ? `<br>${Math.round(m.slice[1] - m.slice[0])}° slice` : ''}</small></button>`).join('')}</div></div>
+    <div class="core" style="--k:var(--c)"><h3><i></i>With its elements</h3><p>One of these after every two plain blows.</p>${[...u.attacks, ...u.skills].map(card).join('')}</div>
+    ${B.end ? `<div class="core" style="--k:#ff5a5e"><h3><i></i>A blow that kills</h3><p>The only red on the floor. Get out of it before it fills, or hurt ${d.name} enough to break it off.</p>${u.end ? skill(u.end, `${m1(u.end.wind)} s to fill`) : `<div class="sk"><em>Not at this size</em><b>${B.end.name}</b><small>${B.end.says}</small></div>`}</div>` : ''}
+    <div class="core" style="--k:var(--gold2)"><h3><i></i>Frenzy</h3><p>Hurt it too fast and it works through this without a pause. Then it is spent for ${METRICS.frenzy.spent} seconds, and stands open.</p><button class="sk" data-sk="frenzy" aria-pressed="false"><em>${m1(d.boss ? METRICS.frenzy.lastsBoss : METRICS.frenzy.lasts)} s</em><b>See its frenzy</b><small>${B.frenzy.map(name).join(', then ').toLowerCase().replace(/^./, c => c.toUpperCase())}.</small></button></div>
+    <div class="core" style="--k:var(--c)"><h3><i></i>Aura: ${A.form}</h3><p>${A.says} It swells when it winds up, beats in a frenzy, and is gone when it is spent.</p></div>
+    <div class="core" style="--k:var(--gold2)"><h3><i></i>${K.name}</h3><p>${K.says}</p><p>Below 40% life the shell cracks and the core shows: it takes 35% more from every blow. Void cuts switch it off for a moment.</p></div>
+    <div class="core" style="--k:#c9c2ae"><h3><i></i>What overcomes it</h3><p>${weak.map(elName).join(', ')}.</p></div>`;
+}
+/** A skill of a monster with metrics, by the name on its button. */
+function beastSkill(d, id) { const u = alone(d); if (id === 'frenzy') return { id, name:'Frenzy', range:[0, u.bands.mid], shape:'ring' }; if (!id.startsWith('m-')) return [...u.attacks, ...u.skills, u.end].find(a => a && a.id === id); const m = moveFor(METRICS, d.id, id.slice(2), 0, u.size); return { ...m, power:m.power * u.force }; }
 function paintTech() {
   const d = byId[state.who], T = d.tech, box = $('tech'); if (!T || !box) return; const open = state.open[d.id], A = Object.fromEntries(activesOf(d).map(s => [s.id, s]));
   box.className = open ? '' : 'sealed';
@@ -184,10 +227,10 @@ function paintTech() {
     <p>The aura line is read again before each step. ${T.strict ? 'This one is strict: a miss ends it.' : 'A miss does not end it.'} Once the last skill has begun, only a stained element core can stop it.</p>`;
 }
 function showReach(sk) {
-  if (sk && passage.ready) $('cap').innerHTML = `<b>${sk.name}</b><br>${sk.range[1] ? `${sk.range[0]} to ${sk.range[1]} m, ${SHAPE[sk.shape]}` : 'On self'}`;
+  if (sk && passage.ready) $('cap').innerHTML = `<b>${sk.name}</b><br>${sk.range[1] ? `${m1(sk.range[0])} to ${m1(sk.range[1])} m, ${SHAPE[sk.shape]}` : 'On self'}`;
 }
 $('sheet').addEventListener('click', e => {
-  if (e.target.closest('#back')) return go('duel'); const b = e.target.closest('[data-sk]'); if (!b) return; const d = byId[state.who], sk = b.dataset.sk === 'string' ? { id:'string', string:true, name:'A string of basics', range:[0, strikeOf(d).range[1]], shape:'arc' } : b.dataset.sk.startsWith('b-') ? { ...basicOf(d, b.dataset.sk.slice(2)), id:b.dataset.sk } : b.dataset.sk === 'wall' ? { id:'wall', name:'Wall climb', range:[0, 0] } : b.dataset.sk === 'strike' ? strikeOf(d) : activesOf(d).find(s => s.id === b.dataset.sk);
+  if (e.target.closest('#back')) return go('duel'); const b = e.target.closest('[data-sk]'); if (!b) return; const d = byId[state.who], sk = !d.cls && metrics() ? beastSkill(d, b.dataset.sk) : b.dataset.sk === 'string' ? { id:'string', string:true, name:'A string of basics', range:[0, strikeOf(d).range[1]], shape:'arc' } : b.dataset.sk.startsWith('b-') ? { ...basicOf(d, b.dataset.sk.slice(2)), id:b.dataset.sk } : b.dataset.sk === 'wall' ? { id:'wall', name:'Wall climb', range:[0, 0] } : b.dataset.sk === 'strike' ? strikeOf(d) : activesOf(d).find(s => s.id === b.dataset.sk);
   document.querySelectorAll('[data-sk]').forEach(x => x.setAttribute('aria-pressed', x === b)); showReach(sk); presses = [...presses, sk.id].slice(-3);
   if (d.tech && presses.join() === d.tech.pattern.join()) { wanted = 'tech'; presses = []; } else wanted = sk;
 });
@@ -197,6 +240,7 @@ function paintDock() {
   const opts = (id, o, on, key) => { $(id).innerHTML = Object.entries(o).map(([k, v]) => `<button data-${key}="${k}" aria-pressed="${k === on}">${v.label || v.name || v}</button>`).join(''); };
   const side = s => ({ ...Object.fromEntries(Object.entries(SETS).filter(([, v]) => v.side === s)), both:'Both sets' });
   opts('o-knights', side('knights'), state.knights, 'knights'); opts('o-monsters', side('monsters'), state.monsters, 'monsters'); opts('o-view', state.mode === 'solo' ? { side:'From the front', top:'From above', back:'From behind' } : VIEWS, state.view, 'view'); opts('o-look', place ? { own:'As in the dungeon', ...PASSAGE_LOOKS } : PASSAGE_LOOKS, state.look, 'look');
+  opts('o-rules', RULES, state.rules, 'rules'); $('r-size').hidden = !metrics() || state.mode === 'solo' && (!!byId[state.who].cls || !!byId[state.who].boss); opts('o-size', Object.fromEntries(Object.keys(SIZES).filter(k => state.mode === 'duel' || k !== 'born').map(k => [k, k === 'born' ? 'As born' : cap(k)])), state.mode === 'solo' && state.size === 'born' ? 'common' : state.size, 'size');
   $('circles').setAttribute('aria-pressed', state.circles); $('frame').hidden = !state.paused; $('pause').textContent = state.paused ? 'Carry on' : 'Pause'; document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === state.speed));
 }
 function go(mode, who) {
@@ -207,7 +251,7 @@ function go(mode, who) {
 $('to-duel').onclick = () => go('duel'); $('to-solo').onclick = () => go('solo');
 $('dock').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.knights || d.monsters) { Object.assign(state, d); state.seed++; startFight(); } else if (d.view) { state.view = d.view; passage.look.yaw = 0.12; passage.look.zoom = 1; } else if (d.look) { state.look = d.look; if (passage.ready) passage.buildHall(); }
+  if (d.knights || d.monsters) { Object.assign(state, d); state.seed++; startFight(); } else if (d.rules || d.size) { Object.assign(state, d); if (state.mode === 'solo') { paintSheet(); startSolo(); } else startFight(); } else if (d.view) { state.view = d.view; passage.look.yaw = 0.12; passage.look.zoom = 1; } else if (d.look) { state.look = d.look; if (passage.ready) passage.buildHall(); }
   else if (d.speed) { state.speed = +d.speed; state.paused = false; } else if (b.id === 'circles') state.circles = !state.circles; else if (b.id === 'pause') state.paused = !state.paused; else if (b.id === 'frame') { passage.advance(1 / 24); passage.draw(1 / 24, 1 / 24); } else if (b.id === 'again') { state.seed++; state.paused = false; startFight(); }
   const key = Object.keys(d)[0]; const scroll = [...document.querySelectorAll('.opts')].map(o => o.scrollLeft); paintDock(); document.querySelectorAll('.opts').forEach((o, i) => o.scrollLeft = scroll[i]); if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus({ preventScroll:true });
 });
