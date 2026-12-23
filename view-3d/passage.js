@@ -19,7 +19,7 @@ import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, wallsOf } from '../core/room.js';
 import { FEEL, statsOf } from '../core/roster.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
-import { ETHER, GLOW, make } from './figures.js';
+import { ETHER, GLOW, make, strikeAt } from './figures.js';
 import { bandOf, raise } from './hall.js';
 import { createMarks } from './marks.js';
 import { stairwell } from './stairs.js';
@@ -31,9 +31,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v,
  *  A ribbon between two radii. in/out are how solid each edge is; the tail always thins to nothing. */
 const SEG = 46;
 export const PALE = {}; for (const e in GLOW) PALE[e] = '#' + new THREE.Color(GLOW[e]).lerp(new THREE.Color('#ffffff'), 0.62).getHexString();
-function ribbon(c, r0, r1, inner, outer, tone0, tone1, s0 = 0, s1 = 1) {
+function ribbon(c, r0, r1, inner, outer, tone0, tone1, s0 = 0, s1 = 1, floor = c.floor ?? -1.06) {
   const P = [], C = [], f = c.roll * Math.PI / 180, a0 = c.from * Math.PI / 180, a1 = c.to * Math.PI / 180, A = new THREE.Color(tone0), B = new THREE.Color(tone1);
-  const at = (s, r) => { const a = a0 + (a1 - a0) * s; return [Math.cos(a) * r, Math.max(-1.06, Math.sin(a) * Math.sin(f) * r), Math.sin(a) * Math.cos(f) * r]; };
+  const at = (s, r) => { const a = a0 + (a1 - a0) * s; return [Math.cos(a) * r, Math.max(floor, Math.sin(a) * Math.sin(f) * r), Math.sin(a) * Math.cos(f) * r]; };
   const fade = s => s < s0 || s > s1 ? 0 : Math.min(1, (s - s0) / (s1 - s0) * 1.5) * Math.min(1, (s1 - s) / (s1 - s0) * 9 + 0.12);
   const vert = (s, o) => { const col = o ? B : A; P.push(...at(s, o ? r1(s) : r0(s))); C.push(col.r, col.g, col.b, (o ? outer : inner) * fade(s)); };
   for (let i = 0; i < SEG; i++) { const s = i / SEG, q = (i + 1) / SEG; vert(s, 1); vert(q, 1); vert(s, 0); vert(q, 1); vert(q, 0); vert(s, 0); }
@@ -158,12 +158,27 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   // ── manga effects: arcs left by the blade, impact stars, speed lines, afterimages ──
   const dropGroup = g => { scene.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); };
+  /** Who makes an attack: one limb, or every limb of that side, in order round the body. */
+  function limbsOf(u, sk) {
+    const M = fight.M, m = M && sk.limb && M.moves[sk.id], all = m && M.bodies[u.def.id].limbs, one = m && all.find(l => l.id === sk.limb); if (!one) return null; if (!m.side) return [sk.limb];
+    const s = Math.sign(one.at) || 1, way = Math.sign(sk.cuts[0].to - sk.cuts[0].from); return all.filter(l => m.with.includes(l.kind) && (Math.sign(l.at) || s) === s).sort((p, q) => (p.at - q.at) * way).map(l => l.id);
+  }
+  /** The arc of a limb: the same light as a sword's, thin, turned to the side of the body it is on, and as far out as the attack reaches. */
+  function limbPath(u, c, sk, hit) {
+    const y = strikeAt(u.top - (u.def.fly || 0), u.def.fly || 0, sk.low), R = sk.range[1], el = u.def.els[0], g = arcMesh({ ...c, floor:0.06 - y, thrust:sk.band === 'far' }, R, sk.band === 'far' ? 0.3 : Math.min(0.55, R * 0.11), el, hit, 0.7); g.position.set(u.x, y, u.z); g.rotation.y = -(u.dir + c.at * Math.PI / 180); scene.add(g); fadePath(g, 0.34 * Math.max(1, u.size ** 0.3), sk.band === 'far');
+    if (sk.band === 'far') { const a = u.dir + c.at * Math.PI / 180; for (let i = 0; i < 9; i++) { const d = R * (0.2 + i / 11); bit(u.x + Math.cos(a) * d, y, u.z + Math.sin(a) * d, Math.cos(a) * 3, 0.6, Math.sin(a) * 3, 0.05, 0.35, i % 2 ? PALE[el] : GLOW[el]); } }
+  }
+  /** An arc runs along its cut, thins from the tail, and is gone. */
+  function fadePath(g, life, thrust) {
+    fx.push({ t:0, life, step(k) { const all = SEG, head = Math.min(1, 0.45 + k * 3.5), tail = Math.max(0, (k - 0.4) / 0.6); for (const m of g.children) { if (!thrust) { const a = Math.floor(tail * all); m.geometry.setDrawRange(a * 6, Math.max(0, Math.ceil(head * all) - a) * 6); } m.material.opacity = m.userData.op * (k > 0.6 ? (1 - k) / 0.4 : 1); } }, end() { dropGroup(g); } });
+  }
   function swordPath(u, c, sk, hit) {
+    if (u.def.els) return limbPath(u, c, sk, hit);
     const W = statsOf(u.def).weight, R = Math.max(1.5, sk.shape === 'line' && !c.thrust ? 2.6 : sk.range[1] + 0.2), life = 0.24 + W * 0.08 + (sk.last ? 0.1 : 0);
     if (sk.thrown) throwEdge(u, c, hit);
     for (const roll of c.hand === 'both' && !c.thrust ? [c.roll, 180 - c.roll] : [c.roll]) {
       const g = arcMesh({ ...c, roll }, R, R * (0.13 + W * 0.075) * (sk.last ? 1.25 : 1), u.def.el, hit); g.position.set(u.x, (sk.low ? 0.55 : 1.12) * figs.get(u).k + (u.y || 0), u.z); g.rotation.y = -u.dir; scene.add(g);
-      fx.push({ t:0, life, step(k) { const all = SEG, head = Math.min(1, 0.45 + k * 3.5), tail = Math.max(0, (k - 0.4) / 0.6); for (const m of g.children) { if (!c.thrust) { const a = Math.floor(tail * all); m.geometry.setDrawRange(a * 6, Math.max(0, Math.ceil(head * all) - a) * 6); } m.material.opacity = m.userData.op * (k > 0.6 ? (1 - k) / 0.4 : 1); } }, end() { dropGroup(g); } });
+      fadePath(g, life, c.thrust);
     }
   }
   /** A cut let go from the ground at something out of reach. */
@@ -177,7 +192,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   const struck = v => v.size ? clamp(v.top * 0.42, 0.5, 1.9) : 1.15;             // where a blade meets a body: knights reach no higher than their arms
   function impact(e) {
-    const v = e.u, b = e.by, a = Math.atan2(b.z - v.z, b.x - v.x), f = figs.get(v), x = v.x + Math.cos(a) * v.r * 0.8, z = v.z + Math.sin(a) * v.r * 0.8, y = v.def.fly ? v.def.fly * 0.95 : (v.y || 0) + Math.min(struck(v), f.height * 0.55), big = (0.55 + e.weight * 0.3) * (e.last ? 1.45 : 1) * (e.blocked ? 0.6 : 1) * (state.mode === 'solo' ? 0.65 : 1), c = e.el ? GLOW[e.el] : ETHER;
+    const v = e.u, b = e.by, a = Math.atan2(b.z - v.z, b.x - v.x), f = figs.get(v), x = v.x + Math.cos(a) * v.r * 0.8, z = v.z + Math.sin(a) * v.r * 0.8, y = v.def.fly ? (f.body ? f.body.position.y : v.def.fly) * 0.95 : (v.y || 0) + Math.min(struck(v), f.height * 0.55), big = (0.55 + e.weight * 0.3) * (e.last ? 1.45 : 1) * (e.blocked ? 0.6 : 1) * (state.mode === 'solo' ? 0.65 : 1), c = e.el ? GLOW[e.el] : ETHER;
     sprite(starTex, x, y, z, big, 0.1 + e.weight * 0.035, Math.random() * 6); sprite(streakTex, x, y, z, big * 1.9, 0.2, (e.roll || 30) * Math.PI / 180, e.blocked ? '#cfe0ff' : '#ffffff');
     for (let i = 0; i < 4 + e.weight * 3; i++) { const q = a + Math.PI + (Math.random() - 0.5) * 1.5, s = 3 + Math.random() * 3 * e.weight; bit(x, y, z, Math.cos(q) * s, 1 + Math.random() * 3, Math.sin(q) * s, 0.04 + e.weight * 0.018, 0.3 + Math.random() * 0.25, i % 3 ? c : '#ffffff'); }
     if (!calm) shake = Math.max(shake, [0, 0.015, 0.045, 0.12][e.weight] * (e.last ? 1.5 : 1)); f.hurt = Math.min(1, 0.4 + e.weight * 0.2);
@@ -250,20 +265,21 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   /** The range circle. While a fighter waits it is whole. A swing closes it down to the slice the blade will pass through,
    *  the slice follows the blade and is gone when the arc is, and the circle opens again when the body is ready. */
-  const CN = 56;
+  const CN = 56, dashes = r => { const P = [], n = 40; for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = a + 6.283 / n * 0.4, v = (q, d) => P.push(Math.cos(q) * d, 0, Math.sin(q) * d); v(a, r - 0.025); v(a, r); v(b, r); v(a, r - 0.025); v(b, r); v(b, r - 0.025); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); return g; };
   function circle(u) {
     const g = new THREE.Group(), col = u.def.cls ? PALE[u.def.el] : '#ff9a86', mk = (n, op) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 18), 3).setUsage(THREE.DynamicDrawUsage)); const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:op, depthWrite:false, side:THREE.DoubleSide, toneMapped:false, clippingPlanes:INSIDE })); m.frustumCulled = false; m.renderOrder = 1; g.add(m); return m; };
     const fill = mk(CN, 0.05), rim = mk(CN + 2, 0.5), own = new THREE.Mesh(flatRing(u.hold[0] + (u.def.r ? 0 : 0) + 0.3, u.hold[0] + 0.33), new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:0.25, depthWrite:false, side:THREE.DoubleSide, toneMapped:false })); g.add(own); scene.add(g);
-    return { g, fill, rim, own, open:0, lo:-Math.PI, hi:Math.PI, R:1, tint:new THREE.Color(col) };
+    const zones = u.bands ? [u.bands.close, u.bands.mid, u.bands.far].filter(Boolean).map((r, i) => { const m = new THREE.Mesh(i < 2 ? flatRing(r - 0.02, r) : dashes(r), new THREE.MeshBasicMaterial({ color:col, transparent:true, opacity:0.2 - i * 0.05, depthWrite:false, side:THREE.DoubleSide, toneMapped:false, clippingPlanes:INSIDE })); g.add(m); return m; }) : [];
+    return { zones, g, fill, rim, own, open:0, lo:-Math.PI, hi:Math.PI, R:1, tint:new THREE.Color(col) };
   }
   function drawCircle(u, f, dt) {
-    if (u.def.id === 'post') return; const z = f.zone || (f.zone = circle(u)), full = (u.def.cls ? u.strike.range[1] : u.hold[1]) + 0.35, A = u.act, sk = A && A.sk, aimed = sk && sk.range[1] && sk.shape !== 'ally' && sk.shape !== 'self';
+    if (u.def.id === 'post') return; const z = f.zone || (f.zone = circle(u)), edge = u.bands ? 0 : 0.35, full = u.bands ? u.bands.mid : (u.def.cls ? u.strike.range[1] : u.hold[1]) + 0.35, A = u.act, sk = A && A.sk, aimed = sk && sk.range[1] && sk.shape !== 'ally' && sk.shape !== 'self';
     const B = u.breath; let lo = -Math.PI, hi = Math.PI, R = full, glow = 0, show = u.alive && state.circles && u.frozen <= 0 && !(u.wall && !A);
     if (aimed) {
       const [a, b] = sectorOf(u.def, sk), n = Math.max(1, A.cuts.length), last = A.cuts[n - 1], swing = 0.13 + (n - 1) * 0.14; z.open = 0;
-      if (!A.done) { const p = clamp(A.t / sk.wind, 0, 1), e = p * p * (3 - 2 * p); lo = -Math.PI + (a + Math.PI) * e; hi = Math.PI + (b - Math.PI) * e; R = full + (sk.range[1] + 0.35 - full) * e; glow = p; }
+      if (!A.done) { const p = clamp(A.t / sk.wind, 0, 1), e = p * p * (3 - 2 * p); lo = -Math.PI + (a + Math.PI) * e; hi = Math.PI + (b - Math.PI) * e; R = full + (sk.range[1] + edge - full) * e; glow = p; }
       else if (B) { lo = (B.a ?? u.dir) - u.dir - 0.2; hi = lo + 0.4; R = (B.far || 9) + 0.3; glow = 0.9; }
-      else { const q = clamp((A.t - sk.wind) / swing, 0, 1), way = last && !last.thrust && (last.to - last.from) * Math.cos(last.roll * Math.PI / 180) < 0 ? -1 : 1; R = sk.range[1] + 0.35; glow = 1 - q; if (q >= 1) show = false; if (b - a > 6) { R *= 1 - q; } else if (way > 0) { lo = a + (b - a) * q; hi = b; } else { lo = a; hi = b - (b - a) * q; } }
+      else { const q = clamp((A.t - sk.wind) / swing, 0, 1), way = last && !last.thrust && (last.to - last.from) * Math.cos(last.roll * Math.PI / 180) < 0 ? -1 : 1; R = sk.range[1] + edge; glow = 1 - q; if (q >= 1) show = false; if (b - a > 6) { R *= 1 - q; } else if (way > 0) { lo = a + (b - a) * q; hi = b; } else { lo = a; hi = b - (b - a) * q; } }
     } else { z.open = Math.min(1, z.open + dt / 0.35); R = full * (1 - Math.pow(1 - z.open, 3)); }
     z.g.visible = show; if (!show) return; z.g.position.set(u.x, 0.085, u.z); z.g.rotation.y = -u.dir;
     const F = z.fill.geometry.attributes.position, E = z.rim.geometry.attributes.position, whole = hi - lo > 6.2, w = 0.03 + glow * 0.035; let i = 0, j = 0; const tri = (B, n, x1, z1, x2, z2, x3, z3) => { const a = B.array; a[n] = x1; a[n + 1] = 0; a[n + 2] = z1; a[n + 3] = x2; a[n + 4] = 0; a[n + 5] = z2; a[n + 6] = x3; a[n + 7] = 0; a[n + 8] = z3; return n + 9; };
@@ -334,7 +350,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     if (hold > 0) { hold -= dt; return; }                                // the held frame
     clock += dt; const before = new Map(fight.units.map(u => [u, u.act && u.act.done]));
     fight.step(dt);
-    for (const u of fight.units) if (gl && u.act && u.act.done && !before.get(u) && u.act.sk.shape !== 'self' && u.act.sk.shape !== 'ally') skillFx(u, u.act.sk);
+    for (const u of fight.units) if (gl && u.act && u.act.done && !before.get(u) && !u.act.sk.limb && u.act.sk.shape !== 'self' && u.act.sk.shape !== 'ally') skillFx(u, u.act.sk);
     for (const e of fight.events.splice(0)) react(e);
     onStep(dt);
   }
@@ -344,7 +360,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     if (hung.doors !== room.doors || hung.look !== room.look) { rebuild(); return dt; }
     well?.draw();
     for (const u of [...figs.keys()]) if (!fight.units.includes(u)) drop(u);
-    for (const u of fight.units) { if (!figs.has(u)) bring(u); const act = u.act; if (act && act.done && dealt.get(u) !== act && act.sk.shape !== 'self' && act.sk.shape !== 'ally') skillFx(u, act.sk); dealt.set(u, act && act.done ? act : null); }
+    for (const u of fight.units) { if (!figs.has(u)) bring(u); const act = u.act; if (act && act.done && dealt.get(u) !== act && !act.sk.limb && act.sk.shape !== 'self' && act.sk.shape !== 'ally') skillFx(u, act.sk); dealt.set(u, act && act.done ? act : null); }
     for (const e of fight.events.splice(0)) react(e);
     return dt;
   }
@@ -359,7 +375,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       const W = u.wall, onWall = W && W.leg === 'climb'; f.root.rotation.z = 0; if (onWall) { f.root.rotation.order = 'YXZ'; f.root.rotation.y = Math.atan2(W.on.nz, -W.on.nx); f.root.rotation.z = 1.2; }
       f.roar = Math.max(0, (f.roar || 0) - dt);
       if (!held) f.pose({ guard:u.guardAt, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0, dash:Math.cos(sa) > 0 ? fast : 0, crouch:u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, hurt:f.hurt, fallen:u.alive ? 0 : (fight.time - u.fell) * 1.7, open:fight.open(u), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
-        act:u.act && u.alive && u.frozen <= 0 ? { id:u.act.sk.id, low:u.act.sk.low, move:u.act.sk.move, p:clamp(u.act.t / u.act.sk.time, 0, 1), wind:u.act.sk.wind / u.act.sk.time, cuts:u.act.cuts, t:u.act.t, windT:u.act.sk.wind, time:u.act.sk.time } : null }, u.frozen > 0 ? 0 : Math.min(dt, 0.1));
+        act:u.act && u.alive && u.frozen <= 0 ? { id:u.act.sk.id, low:u.act.sk.low, move:u.act.sk.move, p:clamp(u.act.t / u.act.sk.time, 0, 1), wind:u.act.sk.wind / u.act.sk.time, cuts:u.act.cuts, limbs:u.act.sk.limb && u.bands ? limbsOf(u, u.act.sk) : null, R:u.bands ? Math.min(u.act.sk.range[1], u.bands.mid) : 0, t:u.act.t, windT:u.act.sk.wind, time:u.act.sk.time } : null }, u.frozen > 0 ? 0 : Math.min(dt, 0.1));
       if (dt && u.alive && u.burn > 0 && Math.random() < dt * 22) bit(u.x + (Math.random() - 0.5) * 0.6, 0.4 + Math.random() * 1.1, u.z + (Math.random() - 0.5) * 0.6, 0, 1.5, 0, 0.06, 0.5, GLOW.fire, 0);
       if (dt && u.alive && u.frozen > 0 && Math.random() < dt * 20) bit(u.x + (Math.random() - 0.5), Math.random() * 1.8, u.z + (Math.random() - 0.5), 0, 0.1, 0, 0.09, 0.5, '#dfe6ff', 0);
       if (dt && u.alive && u.tech && Math.random() < dt * 40) bit(u.x + (Math.random() - 0.5) * 0.9, 0.1, u.z + (Math.random() - 0.5) * 0.9, 0, 3, 0, 0.05, 0.6, GLOW[u.def.el], 0);

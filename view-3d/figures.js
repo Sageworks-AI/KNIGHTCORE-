@@ -3,6 +3,7 @@
  * f.k is how much larger than drawn it stands. The height a monster floats at is never scaled.
  * Every figure faces +x. state: { time, moving, v (m/s), fwd, lat (-1 to 1), y, crouch, dash, brace, act:{move,p,wind}, hurt, fallen, open, coreOff, tech, guard }
  * act.cuts are the swing angles from roster.js; the sword arm is aimed along them, so blade and arc agree.
+ * A monster's plain attack has act.limbs, the limbs that make it, and act.R, how far they reach. pointOf below says where a cut is at every angle, and both the tip of the limb and the arc of light are put there.
  * act.p runs 0 to 1 over the skill; act.wind is the moment the blow lands.
  * Two cores show on every knight: the element core in the chest, the ether core at the belt.
  */
@@ -43,6 +44,14 @@ function plate(rows, from = 0, to = 8) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); return g;
 }
 const ease = t => t * t * (3 - 2 * t), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
+
+/** Where a cut passes at angle a (degrees), r metres out: x ahead of the body, z to its right, y above the middle of the arc. at turns it round the body. */
+export function pointOf(c, a, r, out = new T.Vector3()) {
+  const q = a * Math.PI / 180, f = c.roll * Math.PI / 180, t = (c.at || 0) * Math.PI / 180, x = Math.cos(q) * r, z = Math.sin(q) * Math.cos(f) * r;
+  return out.set(x * Math.cos(t) - z * Math.sin(t), Math.sin(q) * Math.sin(f) * r, x * Math.sin(t) + z * Math.cos(t));
+}
+/** How high the middle of a monster's arc is: half of it, but never above what a knight's body can meet. Those who float come down to strike. */
+export const strikeAt = (tall, fly, low) => fly > 1 ? fly * 0.5 : Math.min(1.5, tall * 0.5 + fly) * (low ? 0.45 : 1);
 
 // ── weapons. The grip is at 0,0 and the blade runs along +x ──
 const WEAPONS = {
@@ -281,7 +290,8 @@ function coreMesh(kind, els, r) {
 }
 
 function monster(def, size = 1) {
-  const [A, B] = def.els.map(e => EL[e].color), root = new T.Group(), body = G(root), a = lit(A, 0.95), b = lit(B, 0.95), anim = [];
+  const [A, B] = def.els.map(e => EL[e].color), root = new T.Group(), body = G(root), a = lit(A, 0.95), b = lit(B, 0.95), anim = [], limbs = {};
+  const tipOf = (g, x, y = 0, z = 0) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); return o; }, limb = (id, g, tip, open) => { limbs[id] = { g, tip, open, rest:g.rotation.clone() }; };   // open(w): straighten the joints on the way out
   const hide = (c, o) => mat(c, { roughness:0.8, metalness:0.1, ...o });
   const core = coreMesh(def.core, def.els, { loom:0.24, cairn:0.27, squall:0.2, silt:0.24, coil:0.22, watcher:0.24, leech:0.2, ashmaw:0.36 }[def.id]);
   let height = 2, tip = new T.Object3D(), fly = def.fly || 0;
@@ -297,7 +307,7 @@ function monster(def, size = 1) {
     for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, k = i >> 1, ang = (0.55 + k * 0.62) * s, g = G(b0, 0.2 - k * 0.16, 0.02, s * 0.2); g.rotation.y = -ang;
       const up = G(g); up.rotation.z = 0.95; put(up, cyl(0.035, 0.06, 0.95, 5), shell, 0.47, 0, 0, 0, 0, -Math.PI / 2);
       const lo = G(up, 0.95, 0, 0); lo.rotation.z = -2.35; put(lo, cyl(0.012, 0.045, 1.9, 5), pale, 0.93, 0, 0, 0, 0, -Math.PI / 2); put(lo, ico(0.075), b, 0, 0, 0); put(lo, cyl(0.02, 0.024, 0.16, 5), b, 1.0, 0, 0, 0, 0, -Math.PI / 2);
-      legs.push({ g, up, lo, ang, i }); }
+      legs.push({ g, up, lo, ang, i }); limb(`leg${k + 1}${s > 0 ? 'R' : 'L'}`, g, tipOf(lo, 1.08), w => { up.rotation.z = lerp(up.rotation.z, 0.5, w); lo.rotation.z = lerp(lo.rotation.z, -0.95, w); }); }
     for (let i = 0; i < 5; i++) put(b0, cyl(0.006, 0.006, 0.9, 3), b, -0.62 + i * 0.1, -0.35, Math.sin(i * 2) * 0.18);
     tip.position.set(0.7, 0, 0); b0.add(tip);
     anim.push((st, w, h) => { b0.position.y = 1.15 + Math.sin(st.time * 1.7) * 0.05 + w * 0.3 - h * 0.35; b0.rotation.z = w * 0.3 - h * 0.35;
@@ -313,7 +323,7 @@ function monster(def, size = 1) {
     for (const s of [-1, 1]) { put(hd, bev(0.1, 0.07, 0.05, 0.015), b, 0.36, 0.1, s * 0.235); let t = G(hd, 0.42, -0.2, s * 0.22); t.rotation.set(s * 0.35, 0, 0.35);
       for (let i = 0; i < 4; i++) { put(t, cyl(0.055 - i * 0.013, 0.07 - i * 0.013, 0.2, 6), bone, 0.08, 0, 0, 0, 0, -Math.PI / 2); t = G(t, 0.17, 0, 0); t.rotation.z = 0.42; } }
     core.position.set(-0.05, 0.82, 0); b0.add(core); for (const s of [-1, 1]) { put(b0, flat([[-0.13,-0.13],[0.13,-0.13],[0.13,0.13],[-0.13,0.13]], 0.02), b, -0.34, 0.22, s * 0.475, 0, 0, 0.785); put(b0, bev(0.03, 0.26, 0.03, 0.008), b, 0.3, 0.24, s * 0.475); put(b0, bev(0.18, 0.03, 0.03, 0.008), b, 0.36, 0.3, s * 0.475, 0, 0, 0.6); }
-    const legs = []; for (const x of [0.42, -0.42]) for (const s of [-1, 1]) { const g = G(b0, x, -0.22, s * 0.3); put(g, bev(0.3, 0.5, 0.28, 0.06), rock, 0, -0.18); put(g, bev(0.34, 0.24, 0.32, 0.06), dark, 0.03, -0.6); legs.push({ g, p:(x > 0 ? 0 : 1.57) + (s > 0 ? Math.PI : 0) }); }
+    const legs = []; for (const x of [0.42, -0.42]) for (const s of [-1, 1]) { const g = G(b0, x, -0.22, s * 0.3); put(g, bev(0.3, 0.5, 0.28, 0.06), rock, 0, -0.18); put(g, bev(0.34, 0.24, 0.32, 0.06), dark, 0.03, -0.6); legs.push({ g, p:(x > 0 ? 0 : 1.57) + (s > 0 ? Math.PI : 0) }); limb((x > 0 ? 'fore' : 'hind') + (s > 0 ? 'R' : 'L'), g, tipOf(g, 0.03, -0.7)); } limb('head', hd, tipOf(hd, 0.66, -0.1));
     tip.position.set(0.7, -0.2, 0); hd.add(tip);
     anim.push((st, w, h) => { const rear = st.act && st.act.move !== 'strike' ? w : w * 0.5; b0.rotation.z = rear * 0.42 - h * 0.18; b0.position.y = 0.95 + rear * 0.2 + Math.abs(Math.sin(st.gait * 6)) * 0.05 * st.moving; hd.rotation.z = -0.1 - w * 0.4 + h * 0.4 + Math.sin(st.time * 1.4) * 0.04; for (const L of legs) L.g.rotation.z = Math.sin(st.gait * 6 + L.p) * 0.5 * st.moving; });
   }
@@ -322,11 +332,12 @@ function monster(def, size = 1) {
     height = 1.3; const glass = hide('#a9c6cf', { roughness:0.15, metalness:0.35 }), b0 = G(body);
     core.position.set(0, 0, 0); b0.add(core); put(b0, flat([[-0.5,0],[0,-0.17],[0.4,-0.04],[0.05,0.02]], 0.12), glass, 0, -0.22); put(b0, flat([[-0.45,0.02],[0.05,-0.02],[0.34,0.06],[0,0.2]], 0.1), glass, 0, 0.22);
     const hd = G(b0, 0.52, 0.16, 0); put(hd, flat([[-0.16,-0.08],[0.12,-0.07],[0.44,-0.1],[0.14,0.09],[-0.12,0.13]], 0.11), glass); put(hd, flat([[-0.1,0.12],[-0.5,0.32],[-0.05,0.2]], 0.03), a); for (const s of [-1, 1]) put(hd, oct(0.045), b, 0.06, 0.02, s * 0.085);
-    const wings = []; for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const L = 0.62 + i * 0.16 - (i > 4 ? 0.25 : 0), g = G(b0, 0.16 - i * 0.07, 0.08, s * (0.26 + i * 0.17)); const p = put(g, flat([[-0.08,0],[0.09,0],[0.04,L * 0.6],[-0.12,L]], 0.02), i % 3 === 1 ? a : glass); p.rotation.set(s * 1.25, 0, 0); p.position.z = s * 0.05; if (i % 2) put(g, flat([[-0.02,0.1],[0.02,0.1],[-0.06,L * 0.9]], 0.035), b).rotation.set(s * 1.25, 0, 0); wings.push({ g, s, i }); }
-    for (let i = -1; i < 2; i++) put(b0, flat([[-0.05,0],[0.05,0],[0.02,0.6],[-0.03,0.72]], 0.02), i ? glass : a, -0.42, 0, i * 0.1, i * 0.3, 0, 1.75);
+    const wings = []; for (const s of [-1, 1]) { const arm = G(b0, 0.1, 0.08, s * 0.2); for (let i = 0; i < 6; i++) { const L = 0.62 + i * 0.16 - (i > 4 ? 0.25 : 0), g = G(arm, 0.06 - i * 0.07, 0, s * (0.06 + i * 0.17)); const p = put(g, flat([[-0.08,0],[0.09,0],[0.04,L * 0.6],[-0.12,L]], 0.02), i % 3 === 1 ? a : glass); p.rotation.set(s * 1.25, 0, 0); p.position.z = s * 0.05; if (i % 2) put(g, flat([[-0.02,0.1],[0.02,0.1],[-0.06,L * 0.9]], 0.035), b).rotation.set(s * 1.25, 0, 0); wings.push({ g, s, i }); if (i === 4) limb(s > 0 ? 'wingR' : 'wingL', arm, tipOf(g, -0.12, L * 0.31, s * L * 0.95)); } }
+    const tl = G(b0, -0.42, 0, 0); limb('tail', tl, tipOf(tl, -0.7, -0.12)); limb('beak', hd, tipOf(hd, 0.44, -0.1));
+    for (let i = -1; i < 2; i++) put(tl, flat([[-0.05,0],[0.05,0],[0.02,0.6],[-0.03,0.72]], 0.02), i ? glass : a, 0, 0, i * 0.1, i * 0.3, 0, 1.75);
     const dust = []; for (let i = 0; i < 7; i++) dust.push(put(b0, oct(0.045 + (i % 3) * 0.02), i % 2 ? b : glass)); dust.forEach(d => d.userData.solo = true);
     tip.position.set(0.5, 0, 0); hd.add(tip);
-    anim.push((st, w, h) => { const f = Math.sin(st.time * 5.5) * 0.4 + w * 0.7 - h * 0.9; for (const W of wings) { W.g.rotation.x = -W.s * f * (0.35 + W.i * 0.13); W.g.position.y = 0.08 + f * W.i * W.i * 0.028; W.g.rotation.y = W.s * (h * 0.5 - w * 0.2); } dust.forEach((d, i) => { const t = st.time * (0.8 + i * 0.13) + i; d.position.set(Math.cos(t) * 0.55 - 0.1, Math.sin(t * 1.3) * 0.4, Math.sin(t) * 0.5); d.rotation.y = t * 2; }); b0.rotation.z = -0.1 * st.moving + w * 0.4 - h * 0.3; });
+    anim.push((st, w, h) => { const f = Math.sin(st.time * 5.5) * 0.4 + w * 0.7 - h * 0.9; for (const W of wings) { W.g.rotation.x = -W.s * f * (0.35 + W.i * 0.13); W.g.position.y = f * W.i * W.i * 0.028; W.g.rotation.y = W.s * (h * 0.5 - w * 0.2); } dust.forEach((d, i) => { const t = st.time * (0.8 + i * 0.13) + i; d.position.set(Math.cos(t) * 0.55 - 0.1, Math.sin(t * 1.3) * 0.4, Math.sin(t) * 0.5); d.rotation.y = t * 2; }); b0.rotation.z = -0.1 * st.moving + w * 0.4 - h * 0.3; });
   }
 
   if (def.id === 'silt') {                        // low, long, plated; the core sits in the throat
@@ -338,7 +349,8 @@ function monster(def, size = 1) {
     put(up, flat([[0,-0.34],[0.5,-0.24],[1.0,-0.19],[1.06,0],[1.0,0.19],[0.5,0.24],[0,0.34]], 0.15), hideM, 0, 0.07, 0, Math.PI / 2); put(up, bev(0.26, 0.17, 0.5, 0.05), hideM, 0.18, 0.2); for (const s of [-1, 1]) { put(up, ico(0.065, 1), a, 0.27, 0.22, s * 0.24); put(up, cone(0.05, 0.13, 5), pale, 0.98, 0.18, s * 0.1); }
     put(lo, flat([[0,-0.3],[0.95,-0.15],[1.0,0],[0.95,0.15],[0,0.3]], 0.1), pale, 0, -0.03, 0, Math.PI / 2);
     for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const z = s * (0.265 - i * 0.017); put(up, cone(0.032, 0.14, 4), ice, 0.36 + i * 0.1, -0.06, z, Math.PI); put(lo, cone(0.028, 0.12, 4), ice, 0.4 + i * 0.09, 0.07, z * 0.8); }
-    core.position.set(0.2, -0.02, 0); hd.add(core); const legs = []; for (const x of [0.25, -0.5]) for (const s of [-1, 1]) { const g = G(b0, x, -0.08, s * 0.42); put(g, bev(0.2, 0.18, 0.34, 0.05), hideM, 0, -0.04, s * 0.08, s * 0.4); put(g, bev(0.15, 0.32, 0.15, 0.04), hideM, 0, -0.24, s * 0.2); put(g, bev(0.3, 0.08, 0.24, 0.03), pale, 0.07, -0.38, s * 0.22); legs.push({ g, q:(x > 0 ? 0 : Math.PI) + (s > 0 ? Math.PI : 0) }); }
+    core.position.set(0.2, -0.02, 0); hd.add(core); const legs = []; for (const x of [0.25, -0.5]) for (const s of [-1, 1]) { const g = G(b0, x, -0.08, s * 0.42); put(g, bev(0.2, 0.18, 0.34, 0.05), hideM, 0, -0.04, s * 0.08, s * 0.4); put(g, bev(0.15, 0.32, 0.15, 0.04), hideM, 0, -0.24, s * 0.2); put(g, bev(0.3, 0.08, 0.24, 0.03), pale, 0.07, -0.38, s * 0.22); legs.push({ g, q:(x > 0 ? 0 : Math.PI) + (s > 0 ? Math.PI : 0) }); limb((x > 0 ? 'fore' : 'hind') + (s > 0 ? 'R' : 'L'), g, tipOf(g, 0.2, -0.4, s * 0.24)); }
+    limb('jaw', hd, tipOf(hd, 1.0)); limb('tail', segs[0].p, tipOf(segs[5].p, -0.36), w => { for (const s of segs) s.p.rotation.y *= 1 - w; });
     tip.position.set(0.95, 0, 0); hd.add(tip);
     anim.push((st, w, h) => { const gape = 0.16 + Math.sin(st.time * 1.3) * 0.05 + w * 0.75 - h * 0.2; up.rotation.z = Math.max(0.02, gape * 0.75); lo.rotation.z = -Math.max(0.02, gape * 0.4); hd.rotation.y = Math.sin(st.time * 0.9) * 0.1; for (const s of segs) s.p.rotation.y = Math.sin(st.time * (2 + st.moving * 4) - s.i * 0.7) * (0.1 + 0.08 * st.moving) + w * 0.12; for (const L of legs) L.g.rotation.y = Math.sin(st.gait * 7 + L.q) * 0.5 * st.moving; b0.rotation.z = w * 0.18 - h * 0.08; });
   }
@@ -351,6 +363,11 @@ function monster(def, size = 1) {
     segs[4].add(core); core.position.set(0, -0.34, 0); tip.position.set(0.45, 0, 0); hd.add(tip);
     const P = new T.Vector3(), Q = new T.Vector3(), at = (i, st, w, h, o) => { const u = i / N; return o.set(0.62 - u * 2.5 + (i < 4 ? w * -0.25 + h * 0.4 : 0) * (1 - i / 4), 0.95 + Math.cos(u * 6.6) * 0.62 * (1 - u * 0.45) + Math.sin(st.time * 2 - i * 0.55) * 0.07, Math.sin(u * 8.5 - st.time * 1.6) * 0.42 * (0.25 + u)); };
     anim.push((st, w, h) => { for (let i = 0; i < N; i++) { at(i, st, w, h, P); at(i - 0.6, st, w, h, Q); segs[i].position.copy(P); segs[i].rotation.set(0, Math.atan2(-(Q.z - P.z), Q.x - P.x), Math.atan2(Q.y - P.y, Math.hypot(Q.x - P.x, Q.z - P.z)), 'YXZ'); } at(-1.3, st, w, h, P); hd.position.set(P.x + 0.06, P.y - 0.02, P.z); hd.rotation.set(0, 0, -0.12 + w * 0.4 - h * 0.3); up.rotation.z = 0.12 + w * 0.5; lo.rotation.z = -0.12 - w * 0.4; });
+    // it has no legs to stand on: whatever strikes, the rest of the chain goes after it
+    const whole = (from, to, headFirst) => ({ chain(X, w) { const root0 = Q.copy(segs[from].position).clone(), end = headFirst ? X.clone().addScaledVector(X.clone().sub(root0).normalize(), -0.45) : X; const n = Math.abs(to - from); for (let i = 1; i <= n; i++) { const k = i / n, g = segs[from + Math.sign(to - from) * i]; P.lerpVectors(root0, end, k); P.y += Math.sin(k * Math.PI) * 0.22; g.position.lerp(P, w); } if (headFirst) hd.position.lerp(end, w);
+      for (let i = Math.min(from, to); i <= Math.max(from, to); i++) { const p = segs[Math.max(0, i - 1)].position, q = segs[Math.min(N - 1, i + 1)].position; Q.subVectors(p, q); segs[i].rotation.set(0, Math.atan2(-Q.z, Q.x), Math.atan2(Q.y, Math.hypot(Q.x, Q.z)), 'YXZ'); }
+      if (headFirst) { Q.subVectors(X, root0); hd.rotation.set(0, lerp(0, Math.atan2(-Q.z, Q.x), w), lerp(hd.rotation.z, Math.atan2(Q.y, Math.hypot(Q.x, Q.z)), w), 'YXZ'); } }, tip:headFirst ? tipOf(hd, 0.45) : tipOf(segs[N - 1], -0.1) });
+    limbs.jaw = whole(6, 0, true); limbs.tail = limbs.flankR = limbs.flankL = whole(4, N - 1, false);
   }
 
   if (def.id === 'watcher') {                     // an eye behind stone lids, trailing roots of light
@@ -358,7 +375,7 @@ function monster(def, size = 1) {
     put(b0, new T.SphereGeometry(0.5, 16, 12), white).material.flatShading = false; const eye = G(b0); put(eye, cyl(0.27, 0.3, 0.05, 20), b, 0.46, 0, 0, 0, 0, -Math.PI / 2); put(eye, cyl(0.2, 0.2, 0.06, 20), a, 0.475, 0, 0, 0, 0, -Math.PI / 2); put(eye, bev(0.03, 0.3, 0.07, 0.01), mat('#050308'), 0.515);
     const lids = [1, -1].map(s => { const g = G(b0); for (let i = 0; i < 3; i++) { const p = put(g, new T.SphereGeometry(0.58 + i * 0.035, 9, 4, Math.PI * 0.5, Math.PI, 0.3 + i * 0.32, 0.38), shell); p.rotation.set(s > 0 ? 0 : Math.PI, 0, 0); p.scale.x = -1; p.material.side = T.DoubleSide; } const back = put(g, new T.SphereGeometry(0.6, 9, 5, 0, Math.PI * 2, 0, 1.2), shell); back.rotation.z = s > 0 ? 0.75 : Math.PI - 0.75; return g; });
     core.position.set(-0.62, 0.0, 0); b0.add(core); const rings = [0, 1].map(i => { const g = G(b0); for (let k = 0; k < 9; k++) { const t = k / 9 * 6.283, q = put(g, bev(0.2, 0.07, 0.05, 0.015), k % 3 ? rim : (i ? b : a)); q.position.set(Math.cos(t) * (0.88 + i * 0.2), Math.sin(t) * (0.88 + i * 0.2), 0); q.rotation.z = t + Math.PI / 2; } return g; });
-    const roots = []; for (let i = 0; i < 7; i++) { const t = i / 7 * 6.283; let g = G(b0, Math.cos(t) * 0.26 - 0.08, -0.46, Math.sin(t) * 0.26); for (let k = 0; k < 5; k++) { put(g, cyl(0.05 - k * 0.009, 0.042 - k * 0.009, 0.24, 5), k === 4 ? b : shell, 0, -0.11); roots.push({ g, i, k }); g = G(g, 0, -0.21, 0); } }
+    const roots = []; for (let i = 0; i < 7; i++) { const t = i / 7 * 6.283; let g = G(b0, Math.cos(t) * 0.26 - 0.08, -0.46, Math.sin(t) * 0.26); for (let k = 0; k < 5; k++) { put(g, cyl(0.05 - k * 0.009, 0.042 - k * 0.009, 0.24, 5), k === 4 ? b : shell, 0, -0.11); roots.push({ g, i, k }); g = G(g, 0, -0.21, 0); } const own = roots.slice(-5); limb('root' + (i + 1), own[0].g, tipOf(own[4].g, 0, -0.23), w => { for (const r of own) { r.g.rotation.x *= 1 - w; r.g.rotation.z *= 1 - w; } }); }
     tip.position.set(0.55, 0, 0); b0.add(tip);
     anim.push((st, w, h) => { const open = 0.35 + Math.max(0, Math.sin(st.time * 0.7)) * 0.05 - w * 0.55 + h * 0.4; lids[0].rotation.z = open; lids[1].rotation.z = -open; eye.rotation.set(0, Math.sin(st.time * 0.8) * 0.25 * (1 - h), Math.sin(st.time * 1.1) * 0.12); rings[0].rotation.set(st.time * 0.5, 0.9 + w * 2, st.time * 0.6); rings[1].rotation.set(1.2 - st.time * 0.35, 0.4, -st.time * 0.45 - w * 2); for (const r of roots) { r.g.rotation.z = Math.sin(st.time * 1.8 - r.k * 0.7 + r.i) * 0.16 - st.moving * 0.12; r.g.rotation.x = Math.cos(st.time * 1.5 - r.k * 0.6 + r.i * 2) * 0.13; } });
   }
@@ -376,8 +393,8 @@ function monster(def, size = 1) {
     for (let i = 0; i < 9; i++) { const t = i / 9 * 6.283, q = put(hd, cone(0.024, 0.15, 4), bone, 0.31, Math.sin(t) * 0.12, Math.cos(t) * 0.12); q.rotation.set(0, 0, -Math.PI / 2 + Math.sin(t) * 0.5); }
     const petals = [0, 1, 2, 3].map(i => { const g = G(hd, 0.26, 0, 0); g.rotation.x = i * Math.PI / 2 + Math.PI / 4; const p = G(g, 0, 0.15, 0); put(p, flat([[0, -0.07], [0.26, -0.035], [0.32, 0], [0.26, 0.035], [0, 0.07]], 0.03), skin, 0, 0, 0, Math.PI / 2); for (const x of [0.12, 0.22]) put(p, cone(0.016, 0.09, 4), bone, x, -0.05, 0, Math.PI); return p; });
     put(hd, ico(0.05), b, 0.27);
-    const armsL = [1, -1].map(s => { const u1 = G(b0, 0.3, 0.1, s * 0.34), l1 = G(u1, 0, -0.62, 0); put(u1, cyl(0.075, 0.05, 0.62, 6), skin, 0, -0.31); put(u1, ico(0.13, 0), bone, 0, 0.02, s * 0.03); put(l1, cyl(0.045, 0.065, 0.7, 6), dark, 0, -0.35); put(l1, cone(0.05, 0.3, 4), bone, -0.05, 0.03, 0, 0, 0, 0.8); for (const z of [-0.07, 0, 0.07]) { const c = put(l1, cone(0.026, 0.34, 4), bone, 0.09, -0.8, z); c.rotation.z = Math.PI + 0.45; } return { u1, l1, s }; });
-    const hind = [1, -1].map(s => { const u1 = G(b0, -0.42, -0.02, s * 0.18), l1 = G(u1, 0.05, -0.42, 0); put(u1, cyl(0.085, 0.055, 0.46, 6), dark, 0.02, -0.21, 0, 0, 0, 0.1); put(l1, cyl(0.05, 0.035, 0.46, 6), skin, -0.04, -0.22, 0, 0, 0, -0.15); put(l1, bev(0.24, 0.06, 0.12, 0.02), bone, 0.02, -0.45); return { u1, l1, s }; });
+    const armsL = [1, -1].map(s => { const u1 = G(b0, 0.3, 0.1, s * 0.34), l1 = G(u1, 0, -0.62, 0); put(u1, cyl(0.075, 0.05, 0.62, 6), skin, 0, -0.31); put(u1, ico(0.13, 0), bone, 0, 0.02, s * 0.03); put(l1, cyl(0.045, 0.065, 0.7, 6), dark, 0, -0.35); put(l1, cone(0.05, 0.3, 4), bone, -0.05, 0.03, 0, 0, 0, 0.8); for (const z of [-0.07, 0, 0.07]) { const c = put(l1, cone(0.026, 0.34, 4), bone, 0.09, -0.8, z); c.rotation.z = Math.PI + 0.45; } limb(s > 0 ? 'armR' : 'armL', u1, tipOf(l1, 0.16, -0.95), w => { l1.rotation.z = lerp(l1.rotation.z, 0.2, w); }); return { u1, l1, s }; });
+    const hind = [1, -1].map(s => { const u1 = G(b0, -0.42, -0.02, s * 0.18), l1 = G(u1, 0.05, -0.42, 0); put(u1, cyl(0.085, 0.055, 0.46, 6), dark, 0.02, -0.21, 0, 0, 0, 0.1); put(l1, cyl(0.05, 0.035, 0.46, 6), skin, -0.04, -0.22, 0, 0, 0, -0.15); put(l1, bev(0.24, 0.06, 0.12, 0.02), bone, 0.02, -0.45); limb(s > 0 ? 'hindR' : 'hindL', u1, tipOf(l1, 0.1, -0.46), w => { l1.rotation.z = lerp(l1.rotation.z, -0.1, w); }); return { u1, l1, s }; });
     const shells = [0, 1, 2].map(i => { const g = G(b0, [0.18, -0.12, -0.38][i], 0.38, 0); put(g, plate([[-0.04, 0.3, 0.26, 0.42], [0.08, 0.24, 0.22, 0.34], [0.17, 0.08, 0.08, 0.12]]), bone).userData.solo = true; put(g, oct(0.06), a, 0, 0.17).userData.solo = true; g.scale.setScalar(0.001); return { g, k:0 }; });
     tip.position.set(0.4, 0, 0); hd.add(tip);
     anim.push((st, w, h, dt) => { const id = st.act && st.act.id, q = st.gait * 9 + st.time * 0.6, leap = id === 'latch' ? 1 : 0, dig = id === 'exhume' ? 1 : 0; b0.position.y = 1.12 - w * 0.2 * (1 + leap) + h * 0.12 + Math.abs(Math.sin(q)) * 0.05 * st.moving; b0.rotation.z = 0.35 + w * (dig ? 0.75 : 0.2) - h * (0.3 + leap * 0.35); nk.rotation.z = -0.35 - w * 0.2 + h * 0.3 + Math.sin(st.time * 2.1) * 0.06; hd.rotation.y = Math.sin(st.time * 1.3) * 0.25 * (1 - w);
@@ -401,9 +418,10 @@ function monster(def, size = 1) {
     // tail
     const tail = []; p = G(b0, -1.62, 0.04, 0); for (let i = 0; i < 9; i++) { const k = 1 - i * 0.095; put(p, tube([[-0.46, 0.27 * k * 0.9, 0.3 * k * 0.9, 0.27 * k * 0.9], [0.04, 0.3 * k, 0.34 * k, 0.3 * k]]), i % 2 ? slag : hideR); put(p, flat([[-0.12, 0], [0.1, 0], [-0.16, 0.36 * k]], 0.05), slag, -0.2, 0.28 * k); tail.push({ g:p, i }); p = G(p, -0.42, 0, 0); } for (const s of [-1, 0, 1]) put(p, cone(0.06, 0.5, 4), horn, -0.12, 0, s * 0.08, 0, s * 0.5, Math.PI / 2);
     // legs
-    const legs = []; for (const x of [0.85, -1.05]) for (const s of [1, -1]) { const F = x > 0, u1 = G(b0, x, -0.1, s * 0.66), l1 = G(u1, F ? -0.08 : -0.18, -0.8, s * 0.06), ft = G(l1, F ? 0.05 : 0.12, -0.76, 0); put(u1, ico(F ? 0.36 : 0.42, 1), hideR, 0, -0.12, 0).scale.set(1, 1.25, 0.7); put(u1, cyl(0.27, 0.17, 0.74, 7), hideR, F ? -0.04 : -0.09, -0.46, s * 0.03, 0, 0, F ? -0.1 : -0.22); put(l1, cyl(0.17, 0.12, 0.78, 7), slag, F ? 0.02 : 0.06, -0.38, 0, 0, 0, F ? 0.07 : 0.16); put(l1, cone(0.1, 0.34, 4), slag, -0.14, 0.02, 0, 0, 0, 1); put(ft, bev(0.42, 0.16, 0.36, 0.05), slag, 0.1, -0.03); for (const z of [-0.12, 0, 0.12]) put(ft, cone(0.045, 0.26, 4), horn, 0.38, -0.05, z, 0, 0, -Math.PI / 2 - 0.25); legs.push({ u1, l1, ft, F, s, q:(F ? 0 : Math.PI) + (s > 0 ? 0 : Math.PI) }); }
+    const legs = []; for (const x of [0.85, -1.05]) for (const s of [1, -1]) { const F = x > 0, u1 = G(b0, x, -0.1, s * 0.66), l1 = G(u1, F ? -0.08 : -0.18, -0.8, s * 0.06), ft = G(l1, F ? 0.05 : 0.12, -0.76, 0); put(u1, ico(F ? 0.36 : 0.42, 1), hideR, 0, -0.12, 0).scale.set(1, 1.25, 0.7); put(u1, cyl(0.27, 0.17, 0.74, 7), hideR, F ? -0.04 : -0.09, -0.46, s * 0.03, 0, 0, F ? -0.1 : -0.22); put(l1, cyl(0.17, 0.12, 0.78, 7), slag, F ? 0.02 : 0.06, -0.38, 0, 0, 0, F ? 0.07 : 0.16); put(l1, cone(0.1, 0.34, 4), slag, -0.14, 0.02, 0, 0, 0, 1); put(ft, bev(0.42, 0.16, 0.36, 0.05), slag, 0.1, -0.03); for (const z of [-0.12, 0, 0.12]) put(ft, cone(0.045, 0.26, 4), horn, 0.38, -0.05, z, 0, 0, -Math.PI / 2 - 0.25); legs.push({ u1, l1, ft, F, s, q:(F ? 0 : Math.PI) + (s > 0 ? 0 : Math.PI) }); limb((F ? 'fore' : 'hind') + (s > 0 ? 'R' : 'L'), u1, tipOf(ft, 0.48, -0.06), w => { l1.rotation.z *= 1 - w * 0.8; ft.rotation.z = lerp(ft.rotation.z, -0.9, w); }); }
     // wings, torn, half folded
-    const wings = [1, -1].map(s => { const g = G(b0, 0.35, 0.62, s * 0.42), g2 = G(g, -0.35, 1.15, 0); put(g, cyl(0.06, 0.1, 1.2, 6), slag, -0.17, 0.57, 0, 0, 0, 0.3); const fingers = [0.5, 1.05, 1.6].map((r0, i) => { const f0 = G(g2); f0.rotation.z = r0; put(f0, cyl(0.02, 0.05, 1.5 - i * 0.15, 5), slag, 0, 0.72); return f0; }); const skinW = [[[0, 0], [-0.72, 1.31], [-0.55, 0.66], [-1.17, 0.67], [-0.72, 0.2], [-1.2, -0.04], [-0.55, -0.4], [0.3, -1.05]]]; put(g2, flat(skinW[0], 0.012), web); put(g2, cone(0.05, 0.26, 4), horn, 0.04, 0.12); return { g, g2, s }; });
+    const wings = [1, -1].map(s => { const g = G(b0, 0.35, 0.62, s * 0.42), g2 = G(g, -0.35, 1.15, 0); put(g, cyl(0.06, 0.1, 1.2, 6), slag, -0.17, 0.57, 0, 0, 0, 0.3); const fingers = [0.5, 1.05, 1.6].map((r0, i) => { const f0 = G(g2); f0.rotation.z = r0; put(f0, cyl(0.02, 0.05, 1.5 - i * 0.15, 5), slag, 0, 0.72); return f0; }); const skinW = [[[0, 0], [-0.72, 1.31], [-0.55, 0.66], [-1.17, 0.67], [-0.72, 0.2], [-1.2, -0.04], [-0.55, -0.4], [0.3, -1.05]]]; put(g2, flat(skinW[0], 0.012), web); put(g2, cone(0.05, 0.26, 4), horn, 0.04, 0.12); limb(s > 0 ? 'wingR' : 'wingL', g, tipOf(g2, -0.72, 1.3), w => { g2.rotation.z = lerp(g2.rotation.z, 0.3, w); }); return { g, g2, s }; });
+    limb('jaw', neck[0], tipOf(hd, 1.0), w => { neck.forEach((n, i) => { if (i) n.rotation.z *= 1 - w * 0.85; n.rotation.y *= 1 - w; }); hd.rotation.z *= 1 - w * 0.6; }); limb('tail', tail[0].g, tipOf(tail[8].g, -0.55), w => { tail.forEach(q => { q.g.rotation.y *= 1 - w; q.g.rotation.z *= 1 - w; }); });
     let spread = 0, snap = 0;
     anim.push((st, w, h, dt) => { const id = st.act && st.act.id, t = st.time, br = st.breath ? 1 : 0, roar = st.roar || 0; snap += ((id === 'breath' ? (br ? 1 : w * 0.35) : id === 'embers' ? w * 0.5 + h : roar) - snap) * Math.min(1, dt * 9); spread += ((roar ? 1 : id === 'breath' || id === 'embers' ? 0.55 : id === 'tail' ? 0.4 : 0.12) - spread) * Math.min(1, dt * 5);
       const rear = id === 'breath' ? w * (1 - br) : id === 'embers' ? w * 0.9 : roar * 0.6, claw = id === 'claw' ? 1 : 0, spin = id === 'tail' ? 1 : 0; b0.position.y = 1.72 + Math.sin(t * 1.4) * 0.03 + rear * 0.1 - w * claw * 0.05; b0.rotation.set(0, spin * (w * 0.35 - h * 0.5), rear * 0.14 + claw * (w * 0.12 - h * 0.1) + Math.sin(t * 1.4) * 0.008);
@@ -416,9 +434,28 @@ function monster(def, size = 1) {
   const mats = core.userData.mats;
   // big bodies breathe and step slower, and their steps are as long as they are large, so feet stay with the floor
   const slow = size ** -0.35, PACE = { ashmaw:1.9, coil:2, squall:2.4, watcher:2 }[def.id] || 1.5; let W = 0, S = 0, gait = Math.random() * 6; body.scale.setScalar(size);
+  // the limb that strikes: its tip is put on the cut, wherever the cut is now. The body leans after it and the others carry the weight
+  const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), q1 = new T.Quaternion(), away = []; let dip = 0, leanX = 0, leanZ = 0, outX = 0, outZ = 0;
+  function reach(L, w) {                                                    // X is where the tip should be, in the body's own space
+    L.open?.(w); if (L.chain) { L.chain(X.clone(), w); return 0; } away.push(L);
+    body.updateMatrixWorld(true); Y.copy(X).applyMatrix4(body.matrixWorld); L.g.parent.worldToLocal(Y).sub(L.g.position); L.tip.getWorldPosition(Z); L.g.worldToLocal(Z); const own = Z.length(), far = Y.length(); Z.applyQuaternion(L.g.quaternion).normalize();
+    q1.setFromUnitVectors(Z, Y.normalize()).multiply(L.g.quaternion); L.g.quaternion.slerp(q1, w); L.g.scale.setScalar(lerp(1, clamp(far / own, 0.6, 3), w)); return Math.max(0, far - own * 1.5) * size * w;
+  }
+  function strike(act, dt) {
+    const c = act.cuts[0], t = act.t, W0 = act.windT, over = 0.15, lead = over / 2, way = Math.sign(c.to - c.from) || 1, u0 = clamp((t - W0 + lead) / over, 0, 1), u = 1 - (1 - u0) * (1 - u0), n = act.limbs.length, narrow = Math.abs(c.to - c.from) < 40, tall0 = height * size;
+    const w = t < W0 ? ease(clamp(t / (W0 * 0.6), 0, 1)) : 1 - ease(clamp((t - W0 - over - 0.12) / Math.max(0.1, act.time - W0 - over - 0.2), 0, 1)), ext = u > 0 ? lerp(0.62, 1, Math.min(1, u * 2.2)) : lerp(0.62, narrow ? 0.34 : 0.62, w), y0 = strikeAt(tall0, fly, act.low), share = (c.to - c.from) / n;
+    const mid = (c.at || 0) * Math.PI / 180, push = w * (u > 0 ? 1 : -0.35) * act.R * 0.13; outX = Math.cos(mid) * push; outZ = Math.sin(mid) * push; const tilt = w * (u > 0 ? 0.1 : -0.07); leanZ = -Math.cos(mid) * tilt; leanX = Math.sin(mid) * tilt; dip = w;
+    body.position.x += outX; body.position.z = outZ; body.rotation.z = leanZ; body.rotation.x += leanX; if (fly > 1) body.position.y += (strikeAt(tall0, fly) - fly) * w;
+    act.limbs.forEach((id, i) => { const L = limbs[id]; if (!L) return; const from = n > 1 ? c.from + share * i : c.from, to = n > 1 ? from + share : c.to, a = u > 0 ? lerp(from, to, u) : from - way * (narrow ? 0 : 14) * w;
+      const aim = () => { pointOf(c, clamp(a, -95, 95), act.R * ext, X); X.y = Math.max(0.05, X.y + y0); body.updateMatrix(); X.applyMatrix4(Z0.copy(body.matrix).invert()); return reach(L, w); }, short = aim();
+      if (n === 1 && short > 0.02) { const go = Math.min(short, act.R * 0.42); body.position.x += Math.cos(mid) * go; body.position.z += Math.sin(mid) * go; aim(); } });               // a short limb brings the body along
+  }
+  const Z0 = new T.Matrix4();
   function pose(st, dt) {
+    for (const L of away.splice(0)) { L.g.rotation.copy(L.rest); L.g.scale.setScalar(1); } body.position.z = 0; body.rotation.z = 0; const limbed = st.act && st.act.limbs && st.act.cuts.length ? st.act : null; if (limbed) st = { ...st, act:{ ...limbed, id:'limb', move:'strike' } };
     if (st.moving > 0.01) gait += dt * clamp((st.v ?? PACE) / (PACE * size), 0.25, 2.6); st = { ...st, gait, time:st.time * slow };
     const act = st.act; let w = 0, h = 0; if (act) { if (act.p < act.wind) w = ease(act.p / act.wind); else h = Math.max(0, 1 - (act.p - act.wind) / (1 - act.wind) * 1.6); }
+    if (limbed) { w *= 0.35; h *= 0.35; }                                  // the rest of the body only goes along with it
     W += (w - W) * Math.min(1, dt * 16); S += (h - S) * Math.min(1, dt * 28);
     for (const f of anim) f(st, W, S, dt);
     core.rotation.y += dt * (st.open ? 5 : 1.2); if (def.core === 'hunger') core.rotation.y = 0;
@@ -426,8 +463,9 @@ function monster(def, size = 1) {
     for (const q of mats) q.emissiveIntensity = st.coreOff ? 0.04 : st.open ? 2 : 1.1; if (def.id !== 'cairn') a.emissiveIntensity = 0.7 + W * 0.9 + (st.breath ? 1.2 : 0) + (st.throat ? 0.9 : 0) + (st.rage || 0) * 0.35; b.emissiveIntensity = 0.65 + W;
     const f = ease(clamp(st.fallen || 0, 0, 1)), hv = (st.fly ?? fly) * (1 - f); root.children[0].position.y = hv + (fly ? Math.sin(st.time * 1.6) * 0.07 * (1 - f) : 0) + (def.id === 'coil' ? 0 : 0) + (fly > 1 ? f * 0.45 * size : 0);
     body.rotation.x = f * (def.id === 'watcher' ? 0.5 : def.boss ? 0.3 : 1.25); body.position.x = -(st.hurt || 0) * 0.12; body.scale.y = size * (1 - f * (def.boss ? 0.55 : 0.45));
+    if (limbed && !f) strike(limbed, dt);
   }
-  return { root, pose, tip, k:size, height: height * size + fly * (def.id === 'coil' ? 0.6 : 1), tint: A, tint2: B };
+  return { root, body, limbs, pose, tip, k:size, height: height * size + fly * (def.id === 'coil' ? 0.6 : 1), tint: A, tint2: B };
 }
 
 // join the still pieces of each limb that share a material, so a whole fight stays light to draw
