@@ -90,14 +90,14 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
         for (const x of spots) {
           const c = mixed ? new THREE.Color(MIX[i % MIX.length]) : lamp, cup = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.04,0.36,8), new THREE.MeshStandardMaterial({ color:0x2a2018, metalness:0.5, roughness:0.6 })); cup.position.set(x, up, 0.42);
           const f = new THREE.Mesh(new THREE.ConeGeometry(0.085,0.3,8), new THREE.MeshBasicMaterial({ color:c.clone().lerp(new THREE.Color('#fff'),0.4), toneMapped:false })); f.position.set(x, up + 0.31, 0.42);
-          const h = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:c, transparent:true, opacity:0.7, blending:THREE.AdditiveBlending, depthWrite:false })); h.position.copy(f.position); g.add(cup, f, h); flames.push({ f, h, p:x * 3 + s.nz });
+          const h = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, color:c, transparent:true, opacity:0.7, blending:THREE.AdditiveBlending, depthWrite:false })); h.position.copy(f.position); g.add(cup, f, h); flames.push({ f, h, x, p:x * 3 + s.nz });
         }
       }
       walls.push({ g, s });
     });
     if (M) { upper = raise({ room, M, spec:W, sides, walls, doors:ways, rng, glow }); lids = [upper.vault, ...(room.long ? [] : ceiling(W, H).slice(1))]; rise(0); } else if (!room.long) lids = ceiling(W); for (const l of lids) hall.add(l);
     const far = room.radius + 2; Object.assign(sun.shadow.camera, room.long ? { left:-15, right:15, top:8, bottom:-6, far:30 } : { left:-far, right:far, top:far, bottom:-far, far:40 }); sun.shadow.camera.updateProjectionMatrix();
-    const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; l.base = l.intensity; });
+    const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; l.base = l.intensity; l.at = l.position.x; });
     lamps.forEach(l => (l.tone ? l.color.set(l.tone) : l.color.copy(lamp)).lerp(new THREE.Color('#fff'), 0.25)); ambient.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.55); ambient.groundColor.copy(lamp).multiplyScalar(0.3); sun.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.6);
     if (F.molten) ambient.groundColor.set('#a03a10');
   }
@@ -315,6 +315,24 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     F.needsUpdate = E.needsUpdate = true; const near = !aimed && fight.foes(u).some(v => v.def.id !== 'post' && !fight.high(v) && !fight.high(u) && fight.gap(u, v) < u.hold[0]);
     z.fill.material.opacity = 0.045 + glow * 0.3; z.rim.material.opacity = 0.42 + glow * 0.5; z.own.visible = !aimed && u.hold[0] > 0.9 && !u.def.high; z.own.material.opacity = near ? 0.85 : 0.2; z.own.material.color.set(near ? '#ff5a4a' : z.tint);
   }
+  // ── the room answers: as hard as it was struck. Under LIGHT nothing moves, at HEAVY everything does ──
+  const LIGHT = 0.9, HEAVY = 3; let sway = 0;
+  function thud(u, e) {
+    const s = clamp((e.force - LIGHT) / (HEAVY - LIGHT), 0, 1); if (s <= 0) return; const L = state.look === 'own' ? room.look : PASSAGE_LOOKS[state.look].look, dust = '#' + new THREE.Color(GROUNDS[L.ground].color).lerp(new THREE.Color('#fff'), 0.2).getHexString(), stone = '#' + new THREE.Color(WALLS[L.walls].color).getHexString(), p = keepIn(room, fight.walls, e.x, e.z, 0.2, 0, 0.2);
+    for (let i = 0, n = 4 + s * 22; i < n; i++) { const a = i / n * 6.283 + Math.random() * 0.4, v = 1.2 + s * 3.4 * Math.random(); bit(p.x, 0.12, p.z, Math.cos(a) * v, 0.5 + Math.random() * (0.6 + s * 2), Math.sin(a) * v, 0.05 + s * 0.09 * Math.random(), 0.5 + s * 0.5, dust, 2.4); }
+    let w = null, d = 1.6 + s * 4; for (const q of fight.walls) { if (q.end) continue; const k = fromWall(q, p.x, p.z); if (k < d) { d = k; w = q; } }       // the wall that is nearest gives a little
+    if (w) for (let i = 0, n = 2 + s * 14; i < n; i++) { const k = (Math.random() - 0.5) * (1.5 + s * 4), y = 0.8 + Math.random() * (1.4 + s * 3); bit(p.x - w.nx * (d - 0.25) + w.ex * k, y, p.z - w.nz * (d - 0.25) + w.ez * k, w.nx * (0.6 + Math.random() * 1.6), Math.random(), w.nz * (0.6 + Math.random() * 1.6), 0.03 + s * 0.05 * Math.random(), 0.9, stone, 8); }
+    if (s > 0.2) flash(flatRing(0.85, 1), dust, 0.4 + s * 0.3, 0.3 + s * 0.35, (m, k) => m.scale.setScalar(0.4 + Math.sqrt(k) * (1 + s * 4)), m => m.position.set(p.x, 0.11, p.z));
+    if (s > 0.6) for (let i = 0; i < 26 * s; i++) bit(p.x + (Math.random() - 0.5) * 10, Math.min(tall * 0.85, 7), p.z + (Math.random() - 0.5) * 6, 0, 0, 0, 0.03 + Math.random() * 0.06, 1.4, i % 3 ? dust : stone, 7);
+    if (!calm) { shake = Math.max(shake, s * 0.24); sway = Math.max(sway, s); }
+  }
+  /** Two marks have met: a ring of each runs in to where they are, and what they have become comes up out of it. */
+  function meet({ m, from, kind }) {
+    const at = m.wall ? null : q => q.position.set(m.x, 0.14, m.z), y = m.wall ? m.y : 0.2; if (at) from.forEach((k, i) => flash(flatRing(0.88, 1), GLOW[k] || '#ffffff', 0.38 + i * 0.1, 0.9, (q, k2) => q.scale.setScalar(m.size * (2.1 - k2 * 1.5)), at));
+    const [color, n, v, fall, size] = { steam:['#e6eef4', 16, 1.5, -1.6, 0.17], live:['#bfe9ff', 16, 4.5, 3, 0.05], blaze:['#ffb347', 20, 3, -1.5, 0.12], sheet:['#a9cfff', 14, 2, 5, 0.07], mud:['#6b4a2c', 14, 2.6, 9, 0.09] }[kind] || ['#ffffff', 8, 2, 4, 0.06]; burst(m.x, y, m.z, color, n, v, size, fall);
+    if (kind === 'live') for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283; bolt(new THREE.Vector3(m.x, y, m.z), new THREE.Vector3(m.x + Math.cos(a) * m.size, y, m.z + Math.sin(a) * m.size), '#9adfff'); }
+    if (kind === 'blaze' || kind === 'steam') flash(new THREE.CylinderGeometry(m.size * 0.5, m.size * 0.8, 2, 14, 1, true), color, 0.5, 0.35, (q, k) => q.scale.set(1 + k * 0.4, 1 + k * 0.6, 1 + k * 0.4), q => q.position.set(m.x, y + 0.9, m.z)); if (kind === 'sheet' && at) flash(flatRing(0, 1), '#d5e9ff', 0.4, 0.6, (q, k) => q.scale.setScalar(m.size * Math.sqrt(k)), at);
+  }
   function skillFx(u, sk) {
     const D = u.def, els = D.els ? (sk.el === 2 ? D.els : [D.els[sk.el]]) : [D.el], c = els.map(e => GLOW[e]), at = (m, y) => { m.position.set(u.x, y, u.z); m.rotation.y = -u.dir; };
     const R = sk.range[1], cx = Math.cos(u.dir), cz = Math.sin(u.dir), strike = sk.move === 'strike', y0 = D.fly ? D.fly * 0.8 : 1.05;
@@ -348,6 +366,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       case 'roar': f.roar = 1.2; shout(u, 'Roar', '#ff9c5a'); if (!calm) { shake = 0.22; cue = { x:u.x, y:2.4, z:u.z, t:0, life:1, zoom:0.72, tilt:0.05 }; } for (let i = 0; i < 3; i++) flash(flatRing(0.8, 1.05), '#ffd9b0', 0.5 + i * 0.16, 0.6, (m, k) => m.scale.setScalar(1 + k * 6), m => m.position.set(u.x, 0.2 + i * 0.35, u.z)); for (let i = 0; i < 26; i++) bit(u.x + (Math.random() - 0.5) * 9, Math.min(tall, 7) * 0.95, (Math.random() - 0.5) * 6.4, 0, -0.5, 0, 0.06 + Math.random() * 0.09, 1.3, '#6b5a4c', 7); tell(`${n} roars${e.phase === 2 ? '. It is nearly finished, and knows it' : ' and throws everyone back'}.`); break;
       case 'jump': flash(flatRing(0.25, 0.7), '#ffffff', 0.3, 0.5, (m, k) => m.scale.setScalar(0.6 + k * 1.4), m => m.position.set(u.x, 0.12, u.z)); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; bit(u.x, 0.1, u.z, Math.cos(a) * 2.2, 0.7, Math.sin(a) * 2.2, 0.045, 0.35, '#d8ccb4'); } if (e.over) note(u, 'Over it', '#c8fff2'); break;
       case 'climb': for (let i = 0; i < 10; i++) bit(u.x + (Math.random() - 0.5) * 0.4, 0.3 + i * 0.25, u.z, (Math.random() - 0.5) * 1.5 + e.on.nx * 1.6, 0.6, e.on.nz * 1.6, 0.05, 0.5, '#d8ccb4'); break;
+      case 'impact': thud(u, e); break;
+      case 'react': meet(e); break;
       case 'miss': note(e.at || u, 'Miss', '#c9c2d8'); break;
       case 'stray': note(u, 'Stray blow', '#ffb27a'); tell(`${e.meant ? e.meant.def.name + ' gets clear, and ' : ''}${e.by.def.name}'s blow carries on into <b>${n}</b>.`); break;
       case 'aggro': shout(u, 'Turns', '#ff9c8a'); tell(`${n} turns on <b>${e.on.def.name}</b> for nearly killing ${e.kin.def.name}.`); break;
@@ -420,7 +440,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     const o = draw.o || (draw.o = new THREE.Object3D()); bitList = bitList.filter(b => (b.life -= dt) > 0);
     bitList.forEach((b, i) => { b.vy -= b.fall * dt; b.x += b.vx * dt; b.y = Math.max(0.03, b.y + b.vy * dt); b.z += b.vz * dt; o.position.set(b.x, b.y, b.z); o.rotation.set(b.life * 5, b.life * 7, 0); o.scale.setScalar(b.size * Math.min(1, b.life / b.full * 1.6)); o.updateMatrix(); bits.setMatrixAt(i, o.matrix); bits.setColorAt(i, b.c); });
     bits.count = bitList.length; bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true;
-    for (const q of flames) { const k = calm ? 1 : 1 + Math.sin(clock * 7 + q.p) * 0.13 + Math.sin(clock * 13 + q.p * 2) * 0.07; q.f.scale.y = k; q.h.scale.setScalar(1.15 * k); }
+    sway *= Math.exp(-dt * 1.5); for (const q of flames) { const k = calm ? 1 : 1 + Math.sin(clock * 7 + q.p) * 0.13 + Math.sin(clock * 13 + q.p * 2) * 0.07, w = Math.sin(clock * 6.5 + q.p) * sway; q.f.scale.y = k * (1 - Math.abs(w) * 0.35); q.f.rotation.z = -w * 0.7; q.h.scale.setScalar(1.15 * k * (1 - Math.abs(w) * 0.3)); q.h.position.x = q.x + w * 0.16; }
+    if (upper) lamps.forEach((l, i) => l.position.x = l.at + Math.sin(clock * 6.5 + i * 1.7) * sway * 0.8);               // the light swings with the flames
     // camera
     const asp = cam3.aspect, ease = real > 1 ? 1 : Math.min(1, real * 3); let fov = 40;
     if (state.mode === 'solo') {
