@@ -18,6 +18,7 @@ import { GROUNDS, MIX, PASSAGE_LOOKS, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, wallsOf } from '../core/room.js';
 import { FEEL, statsOf } from '../core/roster.js';
+import { beastAura } from './aura.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
 import { ETHER, GLOW, make, strikeAt } from './figures.js';
 import { bandOf, raise } from './hall.js';
@@ -60,7 +61,7 @@ const flatRing = (a, b, from = 0, arc = Math.PI * 2) => new THREE.RingGeometry(a
 const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).translate(len / 2, 0, 0);
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
-  let clock2 = 0, shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, duelText = '';
+  let clock2 = 0, shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, signTex, duelText = '';
   let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, tall = 0, metric = null, bits, bitList = [], fx = [], fight, figs = new Map(), live = true, follows = false, hung = null, well = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
@@ -96,7 +97,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     });
     if (M) { upper = raise({ room, M, spec:W, sides, walls, doors:ways, rng, glow }); lids = [upper.vault, ...(room.long ? [] : ceiling(W, H).slice(1))]; rise(0); } else if (!room.long) lids = ceiling(W); for (const l of lids) hall.add(l);
     const far = room.radius + 2; Object.assign(sun.shadow.camera, room.long ? { left:-15, right:15, top:8, bottom:-6, far:30 } : { left:-far, right:far, top:far, bottom:-far, far:40 }); sun.shadow.camera.updateProjectionMatrix();
-    const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; });
+    const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; l.base = l.intensity; });
     lamps.forEach(l => (l.tone ? l.color.set(l.tone) : l.color.copy(lamp)).lerp(new THREE.Color('#fff'), 0.25)); ambient.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.55); ambient.groundColor.copy(lamp).multiplyScalar(0.3); sun.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.6);
     if (F.molten) ambient.groundColor.set('#a03a10');
   }
@@ -127,6 +128,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     gl.localClippingEnabled = true; gl.shadowMap.enabled = true; gl.shadowMap.type = THREE.PCFSoftShadowMap; gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.2;
     scene = new THREE.Scene(); scene.fog = new THREE.FogExp2(0x07050d, 0.017); cam3 = new THREE.PerspectiveCamera(40, 1, 0.1, 120);
     ambient = new THREE.HemisphereLight(0xffffff, 0x222222, 0.55); scene.add(ambient);
+    signTex = makeTexture((g,s) => { for (const [w,c] of [[0.1,'#0a0206'],[0.035,'#fff']]) { g.lineWidth = s*w; g.strokeStyle = c; g.beginPath(); g.moveTo(s*0.27,s*0.56); g.lineTo(s*0.5,s*0.9); g.lineTo(s*0.73,s*0.56); g.stroke(); g.beginPath(); g.ellipse(s*0.5,s*0.36,s*0.3,s*0.15,0,0,7); g.stroke(); } g.fillStyle = '#fff'; g.beginPath(); g.ellipse(s*0.5,s*0.36,s*0.04,s*0.12,0,0,7); g.fill(); }, 128);
     sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.castShadow = true; sun.shadow.mapSize.set(2048, 1024); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
     Object.assign(sun.shadow.camera, { left:-15, right:15, top:8, bottom:-6, near:1, far:30 }); sun.position.set(3, 12, 7); scene.add(sun, sun.target);
     for (const x of [-9.6, -3.2, 3.2, 9.6]) { const l = new THREE.PointLight(0xffffff, 1.0, 12, 1.5); l.position.set(x, 2.7, x % 2 > 0 || x === -3.2 ? -2.7 : 2.7); l.home = l.position.clone(); scene.add(l); lamps.push(l); }
@@ -141,8 +143,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   // ── who is on stage ──
   /** A knight as tall as the metrics make it, a monster as large as it was born. */
   const sized = u => u.def.cls ? { tall:fight.M?.bodies[u.def.id]?.tall } : { size:u.size };
-  function drop(u) { const f = figs.get(u); scene.remove(f.root); if (f.zone) dropGroup(f.zone.g); if (f.aura) { scene.remove(f.aura.m); f.aura.m.geometry.dispose(); f.aura.m.material.dispose(); } f.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); f.tag?.remove(); figs.delete(u); }
-  function clearFigures() { for (const u of [...figs.keys()]) drop(u); { const old = fx; fx = []; old.forEach(e => e.end()); fx = []; } for (const m of waves.values()) m.end(); waves.clear(); for (const m of rainFx.values()) m.end(); rainFx.clear(); marks?.clear(); if (fireLight) fireLight.intensity = 0; focus = null; duelText = ''; bitList = []; tags.innerHTML = ''; }
+  function drop(u) { const f = figs.get(u); scene.remove(f.root); if (f.zone) dropGroup(f.zone.g); if (f.aura) { scene.remove(f.aura.m); f.aura.m.geometry.dispose(); f.aura.m.material.dispose(); } f.beast?.end(); f.kill?.end(); f.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); f.tag?.remove(); figs.delete(u); }
+  function clearFigures() { for (const u of [...figs.keys()]) drop(u); { const old = fx; fx = []; old.forEach(e => e.end()); fx = []; } for (const m of waves.values()) m.end(); waves.clear(); for (const s of prey.values()) s.end(); prey.clear(); for (const m of rainFx.values()) m.end(); rainFx.clear(); marks?.clear(); if (fireLight) fireLight.intensity = 0; focus = null; duelText = ''; bitList = []; tags.innerHTML = ''; }
   function bring(u) {
     const D = u.def, f = gl ? make(D, sized(u)) : { root:null, pose() {}, height:2, k:1 }; if (u.top) f.height = u.top; if (gl) scene.add(f.root);
     if (state.mode === 'duel') { const t = document.createElement('div'); t.className = 'tag'; t.textContent = D.name;
@@ -223,7 +225,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     return { m, n, lvl:0, seed:Array.from({ length:n }, () => Math.random()) };
   }
   function drawAura(u, f, dt) {
-    if (u.def.id === 'post') return; const A = f.aura || (f.aura = auraMesh(u)), D = u.def, [, H, W, speed, sway, jag] = (FEEL[D.id] || { aura:[9, 0.9, 0.16, 0.9, 0.12, 0.2] }).aura, wind = u.act && !u.act.done ? u.act.t / u.act.sk.wind : 0;
+    if (u.def.id === 'post') return; if (u.bands) { if (!f.beast) { f.beast = beastAura(u, fight.M); scene.add(f.beast.mesh); } f.beast.draw({ u, y:u.def.fly ? f.body.position.y : (u.top || 2) * 0.5, clock, dt, camera:cam3, calm }); return; } const A = f.aura || (f.aura = auraMesh(u)), D = u.def, [, H, W, speed, sway, jag] = (FEEL[D.id] || { aura:[9, 0.9, 0.16, 0.9, 0.12, 0.2] }).aura, wind = u.act && !u.act.done ? u.act.t / u.act.sk.wind : 0;
     const want = !u.alive || u.stain > 0 || u.off > 0 ? 0 : D.cls ? (u.tech ? 1.5 : 0.12 + u.aura / 100 * 0.55 + wind * 0.3) : 0.12 + wind * 0.55 + (fight.open(u) ? 0.35 : 0); A.lvl += (want - A.lvl) * Math.min(1, dt * 7);
     A.m.visible = A.lvl > 0.03; if (!A.m.visible) return; A.m.material.opacity = Math.min(0.9, 0.12 + A.lvl * 0.75); A.m.position.set(u.x, (u.y || 0) + (D.fly ? D.fly - 0.6 : 0), u.z);
     const P = A.m.geometry.attributes.position, B = P.array, r = D.cls ? 0.36 : u.r * 0.8, tall = H * (0.55 + A.lvl * 0.9), cx = cam3.position.x - u.x, cz = cam3.position.z - u.z, l = Math.hypot(cx, cz) || 1, ax = -cz / l, az = cx / l; let i = 0;
@@ -233,6 +235,31 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       for (let s = 0; s < WS; s++) { const p = pt(s / WS), q = pt((s + 1) / WS); for (const [side, up] of [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]) { const o = up ? q : p, e = (side - 0.5) * o[3]; B[i++] = o[0] + ax * e; B[i++] = o[1]; B[i++] = o[2] + az * e; } } }
     P.needsUpdate = true;
   }
+  // ── a killing blow: the only red there is. The floor it will take is shown whole at once, and fills from the body out. When it is full, it lands ──
+  function killZone(u, sk) {
+    const g = new THREE.Group(), R = sk.range[1], [a, b] = sectorOf(u.def, sk), P = sk.shape === 'line' ? [[0, -0.55], [R, -0.55], [R, 0.55], [0, 0.55]] : [...(b - a > 6 ? [] : [[0, 0]]), ...Array.from({ length:49 }, (_, i) => { const q = a + (b - a) * i / 48; return [Math.cos(q) * R, Math.sin(q) * R]; })];   // a line is as wide as the rules let it be, half a metre and a bit to each side
+    const shape = new THREE.Shape(P.map(p => new THREE.Vector2(...p))), mk = (geo, op, color, order) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent:true, opacity:op, depthWrite:false, side:THREE.DoubleSide, toneMapped:false, clippingPlanes:INSIDE })); m.renderOrder = order; g.add(m); return m; }, flat = () => new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2);
+    const base = mk(flat(), 0.2, '#ff1024', 1), fill = mk(flat(), 0.55, '#ff1a2c', 2), V = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 1e-6) return; const nx = -(q[1] - p[1]) / l * 0.055, nz = (q[0] - p[0]) / l * 0.055; for (const [o, s] of [[p, 1], [q, 1], [q, -1], [p, 1], [q, -1], [p, -1]]) V.push(o[0] + nx * s, 0, o[1] + nz * s); });
+    const line = new THREE.BufferGeometry(); line.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); const rim = mk(line, 1, '#ff5a5e', 7); rim.material.depthTest = false; scene.add(g);           // the outline is seen through a crowd
+    return { g, base, fill, rim, act:u.act, end() { dropGroup(g); } };
+  }
+  function drawKill(u, f) {
+    const a = u.act, on = u.alive && a && a.sk.execute && !a.done; if (f.kill && (!on || f.kill.act !== a)) { f.kill.end(); f.kill = null; } if (!on) return;
+    const z = f.kill || (f.kill = killZone(u, a.sk)), p = clamp(a.t / a.sk.wind, 0.01, 1), last = clamp((p - 0.8) / 0.2, 0, 1); z.g.position.set(u.x, 0.1, u.z); z.g.rotation.y = -u.dir; z.fill.scale.set(p, 1, a.sk.shape === 'line' ? 1 : p); z.fill.material.opacity = 0.42 + last * 0.38; z.base.material.opacity = 0.14 + p * 0.12; z.rim.material.opacity = 0.7 + (calm ? 0.3 : Math.sin(clock * 6) * 0.15 + 0.15); dark = 1;
+  }
+  /** The room goes dim while a killing blow is wound up, and light comes back when it is over. */
+  let dark = 0, gloom = 0;
+  function drawGloom(real) { gloom += ((calm ? 0 : dark) - gloom) * Math.min(1, real * (dark ? 2.2 : 5)); dark = 0; const k = 1 - gloom * 0.68; ambient.intensity = 0.55 * k; sun.intensity = 0.75 * k; for (const l of lamps) l.intensity = l.base * k; }
+  // ── the hunt: a thin sign over whoever was chosen, for as long as anybody is after them ──
+  const prey = new Map();
+  function drawPrey(real) {
+    const H = new Map(); for (const u of fight.units) if (u.alive && u.hunt && u.hunt.on.alive) H.set(u.hunt.on, H.get(u.hunt.on) || u.hunt.go); for (const [k, s] of prey) if (!H.has(k)) { s.end(); prey.delete(k); }
+    for (const [k, go] of H) { const f = figs.get(k); if (!f) continue; let s = prey.get(k); if (!s) { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map:signTex, transparent:true, depthTest:false, depthWrite:false, toneMapped:false })); m.renderOrder = 8; scene.add(m); prey.set(k, s = { m, t:0, shut:0, end() { scene.remove(m); m.material.dispose(); } }); }
+      s.t += real; s.shut += ((go ? 1 : 0) - s.shut) * Math.min(1, real * 12); const pop = calm ? 1 : 1 + Math.max(0, 1 - s.t * 4) * 1.4; s.m.scale.setScalar((0.95 - s.shut * 0.4) * pop); s.m.position.set(k.x, f.height + 0.95 + (k.y || 0), k.z); s.m.material.color.set(go ? '#ff9c90' : '#ffffff'); s.m.material.opacity = 0.95; }
+  }
+  /** A look, from a hunter to the one it wants. */
+  function gaze(u, v, life, color = '#ffd9c8') { const f = figs.get(u), g = figs.get(v); if (!f || !g) return; const a = new THREE.Vector3(u.x, f.body && u.def.fly ? f.body.position.y : f.height * 0.6, u.z), b = new THREE.Vector3(v.x, g.height * 0.7, v.z), len = a.distanceTo(b); flash(new THREE.BoxGeometry(0.03, 0.03, len), color, life, 0.9, null, m => { m.position.lerpVectors(a, b, 0.5); m.lookAt(b); }); f.look = life + 0.3; }
+
   // ── the big moment: the world stops, one stark frame, the camera leans in, then it all lets go ──
   let hold = 0, stark = 0, cue = null, lastBig = -9;
   function bigHit(e) {
@@ -274,7 +301,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   function drawCircle(u, f, dt) {
     if (u.def.id === 'post') return; const z = f.zone || (f.zone = circle(u)), edge = u.bands ? 0 : 0.35, full = u.bands ? u.bands.mid : (u.def.cls ? u.strike.range[1] : u.hold[1]) + 0.35, A = u.act, sk = A && A.sk, aimed = sk && sk.range[1] && sk.shape !== 'ally' && sk.shape !== 'self';
-    const B = u.breath; let lo = -Math.PI, hi = Math.PI, R = full, glow = 0, show = u.alive && state.circles && u.frozen <= 0 && !(u.wall && !A);
+    const B = u.breath; let lo = -Math.PI, hi = Math.PI, R = full, glow = 0, show = u.alive && state.circles && u.frozen <= 0 && !(u.wall && !A) && !(sk && sk.execute && !A.done) && !(u.spent > 0);
     if (aimed) {
       const [a, b] = sectorOf(u.def, sk), n = Math.max(1, A.cuts.length), last = A.cuts[n - 1], swing = 0.13 + (n - 1) * 0.14; z.open = 0;
       if (!A.done) { const p = clamp(A.t / sk.wind, 0, 1), e = p * p * (3 - 2 * p); lo = -Math.PI + (a + Math.PI) * e; hi = Math.PI + (b - Math.PI) * e; R = full + (sk.range[1] + edge - full) * e; glow = p; }
@@ -313,7 +340,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       case 'rush': rushFx(u, e); break;
       case 'drop': { const q = e.q; flash(flatRing(0.1, q.r), PALE[q.el], 0.28, 0.6, (m, k) => m.scale.setScalar(0.5 + k * 0.7), m => m.position.set(q.x, 0.12, q.z)); burst(q.x, 0.2, q.z, PALE[q.el], 7, 2.6, 0.05); break; }
       case 'parry': clash(u, e.by); note(u, 'Parry', '#ffe9a8'); if (!calm) shake = Math.max(shake, 0.03); break;
-      case 'answer': if (e.sk) note(u, e.how === 'parry' ? 'Counter' : e.how === 'under' ? 'Under, and through' : 'Step back, and in', '#ffe9a8'); break;
+      case 'answer': if (e.how === 'clear') { note(u, 'Out of it', '#c8fff2'); break; } if (e.sk) note(u, e.how === 'parry' ? 'Counter' : e.how === 'under' ? 'Under, and through' : 'Step back, and in', '#ffe9a8'); break;
       case 'shell': burst(u.x, 1.4, u.z, '#d8cdb4', 7, 1.6, 0.05); break;
       case 'shellbreak': note(u, 'Plate breaks', '#e8dcc0'); burst(u.x, 1.3, u.z, '#d8cdb4', 18, 3.6, 0.085); break;
       case 'breath': shout(u, 'Fire breath', '#ffb35a'); break;
@@ -325,7 +352,14 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       case 'stray': note(u, 'Stray blow', '#ffb27a'); tell(`${e.meant ? e.meant.def.name + ' gets clear, and ' : ''}${e.by.def.name}'s blow carries on into <b>${n}</b>.`); break;
       case 'aggro': shout(u, 'Turns', '#ff9c8a'); tell(`${n} turns on <b>${e.on.def.name}</b> for nearly killing ${e.kin.def.name}.`); break;
       case 'hit': if (e.n > 0.5 && !e.el) burst(u.x, y, u.z, ETHER, 8, 2.6); break;
-      case 'dodge': note(u, e.how === 'under' ? 'Under it' : e.how === 'over' ? 'Over it' : 'Dodge', '#c8fff2'); for (let i = 0; i < 7; i++) bit(u.x, 0.2 + i * 0.22, u.z, -Math.cos(u.dir), 0.2, -Math.sin(u.dir), 0.045, 0.45, '#d9f5ef', 0); break;
+      case 'frenzy': { const c = u.def.els.map(q => GLOW[q]), k = u.size; shout(u, 'Frenzy', PALE[u.def.els[0]]); c.forEach((q, i) => flash(flatRing(0.8, 1.02), q, 0.55 + i * 0.15, 0.95, (m, p) => m.scale.setScalar(k * (0.8 + Math.sqrt(p) * 3.4)), m => m.position.set(u.x, 0.13 + i * 0.12, u.z))); flash(new THREE.CylinderGeometry(u.r * 1.1, u.r * 1.5, u.top * 1.7, 18, 1, true), c[0], 0.45, 0.5, (m, p) => m.scale.set(1 + p * 0.6, 1, 1 + p * 0.6), m => m.position.set(u.x, u.top * 0.85, u.z)); burst(u.x, u.top * 0.5, u.z, c[0], 16, 3.5 + k, 0.06 + k * 0.03); if (!calm) { shake = Math.max(shake, 0.05 * k); cue = { x:u.x, y:u.top * 0.5, z:u.z, t:0, life:0.7, zoom:0.8, tilt:0.03, lines:0 }; } f.roar = 0.5; tell(`${n} has been hurt too fast. <b>Frenzy.</b>`); break; }
+      case 'spent': shout(u, 'Spent', '#d9ffe0'); f.spentFull = e.sec; for (let i = 0; i < 10; i++) bit(u.x + (Math.random() - 0.5) * u.r * 2, u.top * 0.7, u.z + (Math.random() - 0.5) * u.r * 2, 0, 0.5, 0, 0.07 * u.size, 0.9, '#b9b4c4', -0.6); tell(`${n} is spent, and stands open. <b>Now.</b>`); break;
+      case 'mark': { const H = fight.units.filter(q => q.alive && q.hunt && q.hunt.on === e.on); for (const q of H) gaze(q, e.on, 0.55); note(e.on, 'Marked', '#ffcbb8'); tell(`${H.map(q => q.def.name).join(' and ')} ${H.length > 1 ? 'pick' : 'picks'} out <b>${e.on.def.name}</b>.`); break; }
+      case 'strike': { for (const q of fight.units) if (q.alive && q.hunt && q.hunt.on === e.on) { gaze(q, e.on, 0.35, '#ffffff'); flash(flatRing(0.7, 0.8), '#ff8a72', 0.35, 0.8, (m, p) => m.scale.setScalar(q.r * (2.4 - p * 1.4)), m => m.position.set(q.x, 0.12, q.z)); } flash(flatRing(0.9, 1), '#ff8a72', 0.4, 0.9, (m, p) => m.scale.setScalar(1.9 - p * 1.3), m => m.position.set(e.on.x, 0.13, e.on.z)); break; }
+      case 'end': shout(u, e.sk.name, '#ff4a50'); tell(`${n} winds up <b style="color:#ff6a6a">${e.sk.name}</b>. Whoever stands in the red when it fills, dies.`); break;
+      case 'endbroken': shout(u, 'Broken off', '#d9ffe0'); burst(u.x, y, u.z, '#ff4a50', 26, 5, 0.09); burst(u.x, y, u.z, '#ffffff', 14, 3.5, 0.06); flash(flatRing(0.9, 1.05), '#ffffff', 0.5, 0.9, (m, p) => m.scale.setScalar(u.size * (3.4 - p * 2.4)), m => m.position.set(u.x, 0.14, u.z)); if (!calm) { shake = Math.max(shake, 0.09); hold = Math.max(hold, 0.09); cue = { x:u.x, y, z:u.z, t:0, life:0.7, zoom:0.72, tilt:0.05 }; } tell(`They hurt ${n} enough to stop it. <b>The blow breaks off.</b>`); break;
+      case 'ended': sprite(starTex, u.x, 1, u.z, 2.6, 0.26, 0.4, '#ff2a38'); sprite(streakTex, u.x, 1.1, u.z, 6, 0.32, 1.5, '#ff4a50'); flash(new THREE.CylinderGeometry(0.5, 0.7, 6, 16, 1, true), '#ff1a2c', 0.7, 0.6, (m, p) => m.scale.set(1 - p * 0.8, 1, 1 - p * 0.8), m => m.position.set(u.x, 3, u.z)); burst(u.x, 1, u.z, '#ff2a38', 24, 4.5, 0.08); lastBig = -9; bigHit({ u, weight:3, kill:1 }); shout(u, 'Ended', '#ff4a50'); tell(`<b>${e.sk.name}</b> ends ${n}.`); break;
+      case 'dodge': if (e.how === 'clear') { shout(u, 'Clear of it', '#c8fff2'); flash(flatRing(0.6, 0.7), '#c8fff2', 0.6, 0.9, (m, p) => m.scale.setScalar(1 + p * 1.8), m => m.position.set(u.x, 0.13, u.z)); for (let i = 0; i < 12; i++) { const q = i / 12 * 6.283; bit(u.x + Math.cos(q) * 0.5, 0.2, u.z + Math.sin(q) * 0.5, Math.cos(q), 2.2, Math.sin(q), 0.05, 0.7, '#d9fff5', 2); } if (!calm) cue = { x:u.x, y:1.1, z:u.z, t:0, life:0.8, zoom:0.7, tilt:0.04, lines:0 }; tell(`${n} is out of it in time, and ${e.by.def.name} has nothing left to guard with.`); break; } note(u, e.how === 'under' ? 'Under it' : e.how === 'over' ? 'Over it' : 'Dodge', '#c8fff2'); for (let i = 0; i < 7; i++) bit(u.x, 0.2 + i * 0.22, u.z, -Math.cos(u.dir), 0.2, -Math.sin(u.dir), 0.045, 0.45, '#d9f5ef', 0); break;
       case 'block': note(u, 'Block', '#d5dcff'); break;
       case 'leap': bolt(new THREE.Vector3(e.from.x, 1.1, e.from.z), new THREE.Vector3(u.x, y, u.z), GLOW.lightning); break;
       case 'burnlife': f.ether = 1; flash(flatRing(0.3, 1.1), ETHER, 0.7, 0.45, (m, k) => m.scale.setScalar(1.4 - k), m => m.position.set(u.x, 0.15, u.z)); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; bit(u.x + Math.cos(a) * 0.5, 0.2, u.z + Math.sin(a) * 0.5, 0, 1.6 + Math.random() * 1.6, 0, 0.05, 0.8, ETHER, 0); }
@@ -373,14 +407,14 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       const jolt = u.stop > 0 && !calm ? Math.sin(clock * 90) * 0.045 : 0; f.root.position.set(u.x + jolt, u.y || 0, u.z); f.root.rotation.y = -u.dir;
       const held = u.stop > 0, S = u.slide, sv = S ? 2 * S.t / S.over * Math.hypot(S.x, S.z) : 0, fast = S && S.fast ? clamp(S.t / S.over * 1.4, 0, 1) : 0, sa = S ? S.a - u.dir : 0, sk = u.act && u.act.sk, winds = sk && !u.act.done && (sk.leap ? u.act.t < sk.leap.from + 0.02 : sk.dash || sk.step < 0);
       const W = u.wall, onWall = W && W.leg === 'climb'; f.root.rotation.z = 0; if (onWall) { f.root.rotation.order = 'YXZ'; f.root.rotation.y = Math.atan2(W.on.nz, -W.on.nx); f.root.rotation.z = 1.2; }
-      f.roar = Math.max(0, (f.roar || 0) - dt);
-      if (!held) f.pose({ guard:u.guardAt, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0, dash:Math.cos(sa) > 0 ? fast : 0, crouch:u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, hurt:f.hurt, fallen:u.alive ? 0 : (fight.time - u.fell) * 1.7, open:fight.open(u), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
+      f.roar = Math.max(0, (f.roar || 0) - dt); f.look = Math.max(0, (f.look || 0) - dt);
+      if (!held) f.pose({ guard:u.guardAt, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0, dash:Math.cos(sa) > 0 ? fast : 0, crouch:u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, hurt:f.hurt, fallen:u.alive ? 0 : (fight.time - u.fell) * 1.7, open:fight.open(u) || u.spent > 0, frenzy:!!u.frenzy, spent:u.spent > 0, look:f.look > 0, calm, ends:!!(sk && sk.execute && !u.act.done), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
         act:u.act && u.alive && u.frozen <= 0 ? { id:u.act.sk.id, low:u.act.sk.low, move:u.act.sk.move, p:clamp(u.act.t / u.act.sk.time, 0, 1), wind:u.act.sk.wind / u.act.sk.time, cuts:u.act.cuts, limbs:u.act.sk.limb && u.bands ? limbsOf(u, u.act.sk) : null, R:u.bands ? Math.min(u.act.sk.range[1], u.bands.mid) : 0, t:u.act.t, windT:u.act.sk.wind, time:u.act.sk.time } : null }, u.frozen > 0 ? 0 : Math.min(dt, 0.1));
       if (dt && u.alive && u.burn > 0 && Math.random() < dt * 22) bit(u.x + (Math.random() - 0.5) * 0.6, 0.4 + Math.random() * 1.1, u.z + (Math.random() - 0.5) * 0.6, 0, 1.5, 0, 0.06, 0.5, GLOW.fire, 0);
       if (dt && u.alive && u.frozen > 0 && Math.random() < dt * 20) bit(u.x + (Math.random() - 0.5), Math.random() * 1.8, u.z + (Math.random() - 0.5), 0, 0.1, 0, 0.09, 0.5, '#dfe6ff', 0);
       if (dt && u.alive && u.tech && Math.random() < dt * 40) bit(u.x + (Math.random() - 0.5) * 0.9, 0.1, u.z + (Math.random() - 0.5) * 0.9, 0, 3, 0, 0.05, 0.6, GLOW[u.def.el], 0);
     }
-    for (const [u, f] of figs) { drawCircle(u, f, dt); drawAura(u, f, dt); }
+    for (const [u, f] of figs) { drawCircle(u, f, dt); drawAura(u, f, dt); if (u.bands) drawKill(u, f); f.root.visible = !state.bare || !!u.def.cls; } drawPrey(real); drawGloom(real);
     for (const e of fx) { e.t += dt; e.step(Math.min(1, e.t / e.life)); } { const done = fx.filter(e => e.t >= e.life); fx = fx.filter(e => e.t < e.life); done.forEach(e => e.end()); }
     drawWaves(); drawDrops(); marks.draw(fight, dt); drawBreath(dt);
     const o = draw.o || (draw.o = new THREE.Object3D()); bitList = bitList.filter(b => (b.life -= dt) > 0);

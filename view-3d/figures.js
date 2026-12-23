@@ -435,7 +435,7 @@ function monster(def, size = 1) {
   // big bodies breathe and step slower, and their steps are as long as they are large, so feet stay with the floor
   const slow = size ** -0.35, PACE = { ashmaw:1.9, coil:2, squall:2.4, watcher:2 }[def.id] || 1.5; let W = 0, S = 0, gait = Math.random() * 6; body.scale.setScalar(size);
   // the limb that strikes: its tip is put on the cut, wherever the cut is now. The body leans after it and the others carry the weight
-  const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), q1 = new T.Quaternion(), away = []; let dip = 0, leanX = 0, leanZ = 0, outX = 0, outZ = 0;
+  const X = new T.Vector3(), Y = new T.Vector3(), Z = new T.Vector3(), q1 = new T.Quaternion(), away = []; let sag = 0, mad = 0;
   function reach(L, w) {                                                    // X is where the tip should be, in the body's own space
     L.open?.(w); if (L.chain) { L.chain(X.clone(), w); return 0; } away.push(L);
     body.updateMatrixWorld(true); Y.copy(X).applyMatrix4(body.matrixWorld); L.g.parent.worldToLocal(Y).sub(L.g.position); L.tip.getWorldPosition(Z); L.g.worldToLocal(Z); const own = Z.length(), far = Y.length(); Z.applyQuaternion(L.g.quaternion).normalize();
@@ -444,8 +444,8 @@ function monster(def, size = 1) {
   function strike(act, dt) {
     const c = act.cuts[0], t = act.t, W0 = act.windT, over = 0.15, lead = over / 2, way = Math.sign(c.to - c.from) || 1, u0 = clamp((t - W0 + lead) / over, 0, 1), u = 1 - (1 - u0) * (1 - u0), n = act.limbs.length, narrow = Math.abs(c.to - c.from) < 40, tall0 = height * size;
     const w = t < W0 ? ease(clamp(t / (W0 * 0.6), 0, 1)) : 1 - ease(clamp((t - W0 - over - 0.12) / Math.max(0.1, act.time - W0 - over - 0.2), 0, 1)), ext = u > 0 ? lerp(0.62, 1, Math.min(1, u * 2.2)) : lerp(0.62, narrow ? 0.34 : 0.62, w), y0 = strikeAt(tall0, fly, act.low), share = (c.to - c.from) / n;
-    const mid = (c.at || 0) * Math.PI / 180, push = w * (u > 0 ? 1 : -0.35) * act.R * 0.13; outX = Math.cos(mid) * push; outZ = Math.sin(mid) * push; const tilt = w * (u > 0 ? 0.1 : -0.07); leanZ = -Math.cos(mid) * tilt; leanX = Math.sin(mid) * tilt; dip = w;
-    body.position.x += outX; body.position.z = outZ; body.rotation.z = leanZ; body.rotation.x += leanX; if (fly > 1) body.position.y += (strikeAt(tall0, fly) - fly) * w;
+    const mid = (c.at || 0) * Math.PI / 180, push = w * (u > 0 ? 1 : -0.35) * act.R * 0.13; const tilt = w * (u > 0 ? 0.1 : -0.07); 
+    body.position.x += Math.cos(mid) * push; body.position.z += Math.sin(mid) * push; body.rotation.z -= Math.cos(mid) * tilt; body.rotation.x += Math.sin(mid) * tilt; if (fly > 1) body.position.y += (strikeAt(tall0, fly) - fly) * w;
     act.limbs.forEach((id, i) => { const L = limbs[id]; if (!L) return; const from = n > 1 ? c.from + share * i : c.from, to = n > 1 ? from + share : c.to, a = u > 0 ? lerp(from, to, u) : from - way * (narrow ? 0 : 14) * w;
       const aim = () => { pointOf(c, clamp(a, -95, 95), act.R * ext, X); X.y = Math.max(0.05, X.y + y0); body.updateMatrix(); X.applyMatrix4(Z0.copy(body.matrix).invert()); return reach(L, w); }, short = aim();
       if (n === 1 && short > 0.02) { const go = Math.min(short, act.R * 0.42); body.position.x += Math.cos(mid) * go; body.position.z += Math.sin(mid) * go; aim(); } });               // a short limb brings the body along
@@ -456,13 +456,18 @@ function monster(def, size = 1) {
     if (st.moving > 0.01) gait += dt * clamp((st.v ?? PACE) / (PACE * size), 0.25, 2.6); st = { ...st, gait, time:st.time * slow };
     const act = st.act; let w = 0, h = 0; if (act) { if (act.p < act.wind) w = ease(act.p / act.wind); else h = Math.max(0, 1 - (act.p - act.wind) / (1 - act.wind) * 1.6); }
     if (limbed) { w *= 0.35; h *= 0.35; }                                  // the rest of the body only goes along with it
+    if (st.ends) w *= 1.25; sag += ((st.spent ? 1 : 0) - sag) * Math.min(1, dt * 4); mad += ((st.frenzy ? 1 : 0) - mad) * Math.min(1, dt * 9); if (sag > 0.01) { W *= 1 - 0.3 * sag; S *= 1 - 0.3 * sag; }
     W += (w - W) * Math.min(1, dt * 16); S += (h - S) * Math.min(1, dt * 28);
     for (const f of anim) f(st, W, S, dt);
     core.rotation.y += dt * (st.open ? 5 : 1.2); if (def.core === 'hunger') core.rotation.y = 0;
     core.scale.setScalar((st.throat ? (def.boss ? 1.25 : 1.6) : st.open ? 1.45 : 1) * (1 + Math.sin(st.time * (st.open ? 11 : 3)) * 0.08));
     for (const q of mats) q.emissiveIntensity = st.coreOff ? 0.04 : st.open ? 2 : 1.1; if (def.id !== 'cairn') a.emissiveIntensity = 0.7 + W * 0.9 + (st.breath ? 1.2 : 0) + (st.throat ? 0.9 : 0) + (st.rage || 0) * 0.35; b.emissiveIntensity = 0.65 + W;
     const f = ease(clamp(st.fallen || 0, 0, 1)), hv = (st.fly ?? fly) * (1 - f); root.children[0].position.y = hv + (fly ? Math.sin(st.time * 1.6) * 0.07 * (1 - f) : 0) + (def.id === 'coil' ? 0 : 0) + (fly > 1 ? f * 0.45 * size : 0);
-    body.rotation.x = f * (def.id === 'watcher' ? 0.5 : def.boss ? 0.3 : 1.25); body.position.x = -(st.hurt || 0) * 0.12; body.scale.y = size * (1 - f * (def.boss ? 0.55 : 0.45));
+    body.rotation.x = f * (def.id === 'watcher' ? 0.5 : def.boss ? 0.3 : 1.25); body.position.x = -(st.hurt || 0) * 0.12; body.scale.set(size, size * (1 - f * (def.boss ? 0.55 : 0.45)), size);
+    // spent: everything hangs, and it pants. In frenzy it leans in and cannot keep still. Before a killing blow it draws itself up
+    if (!f && (sag > 0.01 || mad > 0.01 || st.ends || st.look)) { const pant = Math.sin(st.time * 6) * 0.018 * sag; body.scale.y *= 1 - 0.2 * sag + pant + (st.ends ? 0.12 * clamp(act.p / act.wind, 0, 1) : 0); body.scale.x *= 1 + 0.05 * sag; body.scale.z *= 1 + 0.07 * sag; if (fly > 1) body.position.y -= fly * 0.3 * sag; body.rotation.z += -0.13 * sag * (def.boss ? 0.4 : 1) - 0.07 * mad * (def.boss ? 0.4 : 1) + (st.look ? 0.09 : 0);
+      if (!st.calm && (mad > 0.05 || st.ends)) { const j = 0.018 * size * Math.max(mad, st.ends ? 0.7 : 0), t = st.time * 70; body.position.x += Math.sin(t) * j; body.position.z += Math.sin(t * 1.31) * j; } }
+    if (sag > 0.01) { a.emissiveIntensity *= 1 - 0.75 * sag; b.emissiveIntensity *= 1 - 0.75 * sag; } if (mad > 0.01) { a.emissiveIntensity += mad * 0.9; b.emissiveIntensity += mad * 0.9; }
     if (limbed && !f) strike(limbed, dt);
   }
   return { root, body, limbs, pose, tip, k:size, height: height * size + fly * (def.id === 'coil' ? 0.6 : 1), tint: A, tint2: B };
