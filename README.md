@@ -15,7 +15,7 @@ python3 -m http.server 8000
 
 - **Elements**: eight elements roaming a field, each with its own code effect and its own way of growing.
 - **Dungeon**: a map made from crossing angles, and every room from inside, in twelve looks and four views.
-- **Passage**: six knights against seven monsters and a dragon, with a sheet for every character.
+- **Passage**: six knights against seven monsters and a dragon, with a sheet for every character. Monsters come in sizes, strike with their own limbs, go into a frenzy, hunt the weakest and can end a life. One switch goes back to the plain rules.
 
 The demos load three.js r128 and two fonts from the internet.
 
@@ -23,8 +23,10 @@ The demos load three.js r128 and two fonts from the internet.
 
 ```js
 import { battle } from './core/battle.js';
+import { METRICS } from './core/metrics.js';
 
-const fight = battle({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7 });
+const fight = battle({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7, metrics:METRICS });
+// leave metrics out for the plain rules: one size, no limbs, no frenzy
 // add room:buildField(43).rooms[5] to fight in a room of a dungeon, in place of the passage
 fight.step(1 / 60);          // advance
 fight.units; fight.marks;    // state to draw
@@ -38,7 +40,7 @@ fight.events.splice(0);      // what happened since last time
 | `core` | Everything that decides. No page, no three.js, no clock. A seed goes in, state and events come out. |
 | `view-svg` | The dungeon and the elements, drawn from outside. |
 | `view-3d` | A window into one room, and the fighters, in three.js. |
-| `data` | The content as JSON, and `golden.json`, the record that seeded fights and maps are checked against. |
+| `data` | The content as JSON, and `golden.json` and `golden-metrics.json`, the records that seeded fights and maps are checked against. |
 | `demos` | One page for each part. |
 | `docs` | What was decided, how the rules work, and the phases ahead. |
 | `tools` | Export the data, and count who wins over many fights. |

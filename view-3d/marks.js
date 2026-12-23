@@ -9,7 +9,7 @@ import { mkRng } from '../core/rng.js';
 import { makeTexture } from './blocks.js';
 
 export function createMarks({ scene, walls, inside, bit }) {
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, WARM = new THREE.Color(2.1, 1.05, 0.6), markFx = new Map(), markTex = {}, markGeo = new THREE.PlaneGeometry(1, 1);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, WARM = new THREE.Color(2.1, 1.05, 0.6), markFx = new Map(), markTex = {}, markGeo = new THREE.PlaneGeometry(1, 1, 4, 4);
   const r = mkRng(41), blot = (g, s, n, rad, col, wob = 0.3) => { for (let k = 0; k < n; k++) { g.fillStyle = col(k / n); g.beginPath(); for (let i = 0; i <= 26; i++) { const a = i / 26 * 6.283, q = rad * s * (1 - k / n * 0.75) * (1 - wob / 2 + r() * wob); g.lineTo(s / 2 + Math.cos(a) * q, s / 2 + Math.sin(a) * q); } g.fill(); } };
   const crawl = (g, s, n, col, w, len, bend) => { g.lineCap = 'round'; for (let i = 0; i < n; i++) { let a = i / n * 6.283 + r() * 0.5, x = s / 2, y = s / 2, q = w; g.strokeStyle = col; for (let k = 0; k < len; k++) { g.lineWidth = Math.max(0.6, q); g.beginPath(); g.moveTo(x, y); a += (r() - 0.5) * bend; x += Math.cos(a) * s / len * 0.46; y += Math.sin(a) * s / len * 0.46; g.lineTo(x, y); g.stroke(); q *= 0.82; if (r() < 0.35) { g.lineWidth = q * 0.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a + 0.9) * s * 0.07, y + Math.sin(a + 0.9) * s * 0.07); g.stroke(); } } } };
   const make = (k, f) => { markTex[k] = [makeTexture((g, s) => { g.clearRect(0, 0, s, s); f(g, s); }, 256)]; };
@@ -54,11 +54,11 @@ export function createMarks({ scene, walls, inside, bit }) {
     const now = new Set(fight.marks.map(m => m.id)); for (const [id, m] of markFx) if (!now.has(id)) { m.end(); markFx.delete(id); } rubble(fight);
     for (const m of fight.marks) {
       let f = markFx.get(m.id); const size = m.size * (m.kind === 'slash' ? 1.5 : 2.3), stage = stageOf(fight, m);
-      if (!f) { const mat = new THREE.MeshStandardMaterial({ map:worn(m.kind, stage), transparent:true, depthWrite:false, roughness:1, polygonOffset:true, polygonOffsetFactor:-2, clippingPlanes:edges(), side:THREE.DoubleSide }), o = new THREE.Mesh(markGeo, mat); o.receiveShadow = true; o.renderOrder = 0;
+      if (!f) { const mat = new THREE.MeshLambertMaterial({ map:worn(m.kind, stage), transparent:true, depthWrite:false, alphaTest:0.03, polygonOffset:true, polygonOffsetFactor:-2, clippingPlanes:edges(), side:THREE.DoubleSide }), o = new THREE.Mesh(markGeo, mat); o.receiveShadow = true; o.renderOrder = 0;
         if (m.wall) { const w = walls()[fight.walls.indexOf(m.wall)]; if (!w) { mat.dispose(); continue; } o.position.set((m.x - w.s.a.x) * w.s.ex + (m.z - w.s.a.z) * w.s.ez, m.y, 0.1 + (m.id % 9) * 0.002); o.rotation.z = m.turn; w.g.add(o); f = { o, mat, end() { w.g.remove(o); mat.dispose(); } }; }
         else { o.rotation.set(-Math.PI / 2, 0, -m.turn); o.position.set(m.x, 0.07 + (m.id % 9) * 0.0012, m.z); scene.add(o); f = { o, mat, end() { scene.remove(o); mat.dispose(); } }; } f.kind = m.kind; f.stage = stage; f.since = 0; markFx.set(m.id, f); }
       if (f.kind !== m.kind || f.stage !== stage) { if (f.kind !== m.kind) f.since = 0; f.kind = m.kind; f.stage = stage; f.mat.map = worn(m.kind, stage); }      // two marks have met, or the same spot was struck again
-      f.since += dt; f.o.scale.setScalar(size * Math.min(1, 0.55 + f.since * 4)); f.mat.opacity = Math.min(1, (m.life - m.t) / (m.life * 0.35)) * 0.95; f.mat.roughness = m.kind === 'sheet' ? 0.12 : m.kind === 'live' || m.kind === 'mud' ? 0.4 : 1;
+      f.since += dt; f.o.scale.setScalar(size * Math.min(1, 0.55 + f.since * 4)); f.mat.opacity = Math.min(1, (m.life - m.t) / (m.life * 0.35)) * 0.95;
       const heat = m.kind === 'fire' ? Math.max(0, 1 - m.t / 1.6) : m.kind === 'blaze' && m.hot > 0 ? 0.8 + (still ? 0 : Math.sin(m.t * 9 + m.id) * 0.2) : 0; if (heat || f.warm) f.mat.color.setScalar(1).lerp(WARM, heat); f.warm = heat > 0;
       if (m.kind === 'live') f.mat.color.setScalar(m.hot > 0 ? still ? 1.5 : 1.1 + (Math.sin(m.t * 31 + m.id) > 0.4 ? 1.3 : 0) : 0.9);
       if (!dt) continue; const some = n => Math.random() < dt * n, on = () => { const a = Math.random() * 6.283, q = Math.random() * m.size * 0.7; return m.wall ? [m.x + m.wall.ex * Math.cos(a) * q + m.wall.nx * 0.15, m.y + Math.sin(a) * q, m.z + m.wall.ez * Math.cos(a) * q + m.wall.nz * 0.15] : [m.x + Math.cos(a) * q, 0.12, m.z + Math.sin(a) * q]; };

@@ -9,7 +9,9 @@ import { ELEMENTS } from '../core/elements.js';
 import { FLOOR, cornersOf, onMap } from '../core/room.js';
 
 const NS = 'http://www.w3.org/2000/svg', R = 6, f = v => v.toFixed(2), tint = el => (ELEMENTS[el] || { color:'#d8cfa8' }).color;
-export const sizeOf = def => def.boss ? 1.7 : 1;
+/** How large a token is. With metrics a monster has a size: the area of the token goes with its height, so a small one can still be read. */
+export const sizeOf = (def, size = 0) => size ? Math.sqrt(size) * (def.boss ? 1.35 : 1) : def.boss ? 1.7 : 1;
+const MADE = { claw:'#1c1412', dent:'#1c1412', gouge:'#1c1412', steam:'#e6eef4', live:'#8fd8ff', blaze:'#ff9a3a', sheet:'#2c4a78', mud:'#6b4a2c' }, THIN = ['slash', 'claw', 'gouge'];   // marks that are not an element
 /** One token round (0, 0). Two elements share a monster's. */
 export function token(def) {
   const a = tint(def.el || def.els[0]), b = tint(def.el || def.els[1]), glyph = ELEMENTS[def.el || def.els[0]].glyph, q = R * 1.18;
@@ -32,21 +34,21 @@ export function lifeView(svg, life, page = life.field) {
 
   /** Tokens in one room step aside for each other, so everybody can be seen. Only the picture moves. */
   function apart(L) {
-    const P = L.map(a => ({ x:a.x, y:a.y, room:here(a) ? a.room : null, r:R * sizeOf(a.def) }));
+    const P = L.map(a => ({ x:a.x, y:a.y, room:here(a) ? a.room : null, r:R * sizeOf(a.def, a.unit.size) }));
     for (let n = 0; n < 6; n++) P.forEach((p, i) => { if (p.room !== null) for (const q of P.slice(i + 1)) if (q.room === p.room) { const x = q.x - p.x || 0.1, y = q.y - p.y, d = Math.hypot(x, y), k = ((p.r + q.r) * 0.95 - d) / d / 2; if (k > 0) { p.x -= x * k; p.y -= y * k; q.x += x * k; q.y += y * k; } } });
     return P;
   }
   function draw() {
     rooms.forEach((r, i) => { const on = life.fighting(r.id); ring[i].setAttribute('visibility', on ? 'visible' : 'hidden'); if (on) ring[i].setAttribute('transform', `translate(${f(r.x)} ${f(r.y)})`); });
     const M = rooms.map(r => life.scenes[r.id]).flatMap(s => s.marks.filter(m => !m.wall).map(m => ({ m, r:s.room }))), S = spots(M.length);
-    M.forEach(({ m, r }, i) => { const p = onMap(r, m.x, m.z), e = S[i]; e.setAttribute('cx', f(p.x)); e.setAttribute('cy', f(p.y)); e.setAttribute('r', f(m.size * r.outer * FLOOR / r.radius * (m.kind === 'slash' ? 0.35 : 0.8))); e.setAttribute('fill', m.kind === 'slash' ? '#d8cfa8' : tint(m.kind)); e.setAttribute('fill-opacity', f(Math.max(0, 1 - m.t / m.life) * 0.42)); });
+    M.forEach(({ m, r }, i) => { const p = onMap(r, m.x, m.z), e = S[i]; e.setAttribute('cx', f(p.x)); e.setAttribute('cy', f(p.y)); e.setAttribute('r', f(m.size * r.outer * FLOOR / r.radius * (THIN.includes(m.kind) ? 0.35 : 0.8))); e.setAttribute('fill', MADE[m.kind] || (m.kind === 'slash' ? '#d8cfa8' : tint(m.kind))); e.setAttribute('fill-opacity', f(Math.max(0, 1 - m.t / m.life) * 0.42)); });
     const C = life.actors.filter(a => a.cast && here(a)), F = fields(C.length); C.forEach((a, i) => { const e = F[i]; e.setAttribute('cx', f(a.x)); e.setAttribute('cy', f(a.y)); e.setAttribute('r', f(a.body.stats.reach)); for (const k of ['fill', 'stroke']) e.setAttribute(k, tint(a.cast)); e.setAttribute('fill-opacity', '.13'); e.setAttribute('stroke-opacity', '.6'); });
     const near = life.air.seeds.filter(s => s.floor === floor), D = seeds(near.length); near.forEach((s, i) => { D[i].setAttribute('cx', f(s.x)); D[i].setAttribute('cy', f(s.y)); });
     const drawn = life.air.marks.filter(m => m.floor === floor), P = lines(drawn.length); drawn.forEach((m, i) => { P[i].setAttribute('d', m.d); P[i].setAttribute('stroke', tint(m.el)); P[i].setAttribute('stroke-width', m.width); P[i].setAttribute('opacity', f(Math.max(0, m.life / m.full))); });
     const L = life.actors.filter(a => here(a) && !(a.fellAt !== null && a.room === null)), at = apart(L); for (const { g } of tokens.values()) g.setAttribute('visibility', 'hidden');
     L.forEach((a, i) => {
       const { g, bar } = tokenOf(a), down = a.fellAt !== null; g.setAttribute('visibility', 'visible');
-      g.setAttribute('transform', `translate(${f(at[i].x)} ${f(at[i].y)}) scale(${sizeOf(a.def)})`); g.setAttribute('opacity', down ? 0.35 : 1);
+      g.setAttribute('transform', `translate(${f(at[i].x)} ${f(at[i].y)}) scale(${sizeOf(a.def, a.unit.size).toFixed(3)})`); g.setAttribute('opacity', down ? 0.35 : 1);
       const part = Math.max(0, a.unit.life / a.unit.max); bar.setAttribute('stroke-dasharray', `${f(part * 100)} 100`); bar.setAttribute('stroke', part < 0.35 ? '#ff5a4a' : '#58c46a');
     });
   }

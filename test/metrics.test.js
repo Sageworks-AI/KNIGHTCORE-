@@ -73,3 +73,19 @@ test('a living dungeon with metrics: three minutes, sizes differ, the lair is th
   const life = createLife(buildDungeon(43), { metrics:M }), kinds = {}; for (let t = 0; t < 180; t += 0.5) { life.step(0.5); for (const s of life.scenes) for (const e of s.events.splice(0)) kinds[e.type] = (kinds[e.type] || 0) + 1; }
   for (const a of life.actors) assert(isFinite(a.x + a.y + a.unit.life), a.def.id); const looms = life.actors.filter(a => a.side === 'monsters').map(a => a.unit.size); assert(new Set(looms).size > 5); if (life.lair >= 0 && life.actors.some(a => a.def.boss && a.fellAt === null)) assert(life.scenes[life.lair].height > 8.9); assert(kinds.impact > 0, JSON.stringify(kinds));
 });
+
+test('a limb never hurts anybody outside its slice or past its reach', () => {
+  let hits = 0;
+  for (const monsters of [['loom', 'cairn', 'squall'], ['silt', 'coil', 'watcher'], ['leech', 'leech', 'leech'], ['ashmaw']]) for (const seed of [31, 62, 93]) {
+    const b = battle({ knights:['thorin', 'sigrid', 'kara'], monsters, seed, metrics:M }), blow = b.blow.bind(b);
+    b.blow = (u, v, x, els, sk) => {
+      if (sk && sk.slice) {
+        const d = Math.hypot(v.x - u.x, v.z - u.z), at = (Math.atan2(v.z - u.z, v.x - u.x) - u.dir) * 180 / Math.PI, half = Math.asin(Math.min(1, v.r / d)) * 180 / Math.PI; hits++;
+        assert(d - v.r <= sk.range[1] + 1e-6, `${u.def.id} ${sk.id} reaches ${d - v.r}`); assert(d < v.r + 0.1 || inSlice(sk.slice, at, half + 1e-6), `${u.def.id} ${sk.id} hits at ${at}`);
+      }
+      return blow(u, v, x, els, sk);
+    };
+    while (!b.over && b.time < 40) { b.step(1 / 30); b.events.length = 0; }
+  }
+  assert(hits > 100, `${hits} blows with a limb were looked at`);
+});

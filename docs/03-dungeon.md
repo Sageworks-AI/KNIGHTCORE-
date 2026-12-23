@@ -26,7 +26,7 @@ A room that no corridor reaches is joined to the nearest room that can be reache
 - *Elements.* On the road and in quiet rooms each may use the code effect of its element, from `core/elements.js` itself, on foes within 90 map units. It slows, pushes, burns or roots them, but cannot take anyone below a fifth of their life. In a fight only the fight's own rules count.
 - *The lair.* Ashmaw has the room with the most floor, the first room excepted. No other monster goes in, knights may.
 
-On the map a knight is a round token and a monster a square one (`view-svg/life.js`). A red ring marks a fight. Opening a room with somebody in it shows that same battle in 3D: `passage.follow(life.scenes[id])` draws it and does not move it on.
+On the map a knight is a round token and a monster a square one (`view-svg/life.js`). With metrics a bigger monster has a bigger token. A red ring marks a fight. Opening a room with somebody in it shows that same battle in 3D: `passage.follow(life.scenes[id])` draws it and does not move it on.
 
 **Floors** (`core/layers.js`). `buildDungeon(seed)` stacks three maps. The top one is the map that seed always gave. Each floor turns about its middle at its own speed, 0.55 to 0.95 degrees a second, and neighbours turn against each other. The dungeon is the disc a turning floor needs, so nothing can swing out of it.
 - *Stairs.* Up to four pairs of rooms join each two floors, chosen as far from the middle as each other so that they pass over each other. A stair is open only while its two rooms overlap, about 10 to 20 seconds at a time. Rooms with a stair wander less, so that they keep meeting.
