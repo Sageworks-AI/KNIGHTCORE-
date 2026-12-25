@@ -192,7 +192,7 @@ export class Battle {
     if (sk.shape === 'rain') { this.rain(u, aim, sk, x, els); return true; }
     if (sk.shape === 'breath') { const s = u.side2 *= -1, w = 0.62 + u.phase * 0.08; u.breath = { t:0, dur:sk.dur, from:-w * s, to:w * s, next:0, x, sk, hurt:new Map() }; this.say('breath', u, { sk }); return true; }
     if (sk.plain) this.impress(u, sk); else this.leave(u, sk, els);
-    if (this.M && D.core) this.say('impact', u, { sk, force:(sk.force ?? 2) * (u.size || 1), x:u.x + Math.cos(u.dir) * sk.range[1] * 0.6, z:u.z + Math.sin(u.dir) * sk.range[1] * 0.6 });
+    if (this.M && D.core) { const at = u.dir + (sk.slice ? (sk.slice[0] + sk.slice[1]) / 2 * Math.PI / 180 : 0); this.say('impact', u, { sk, force:(sk.force ?? 2) * (u.size || 1), x:u.x + Math.cos(at) * sk.range[1] * 0.6, z:u.z + Math.sin(at) * sk.range[1] * 0.6 }); }   // a tail lands behind
     for (const v of hit) if (this.blow(u, v, x, els, sk)) landed = true;
     if (!hit.length) this.say('miss', u, { sk, at:aim });
     if (!landed && sk.shape !== 'ring' && !(sk.plain && sk.band !== 'far') && !this.demo) this.waves.push({ by:u, x:u.x, z:u.z, dir:u.dir, gone:0, reach:sk.range[1] + (sk.shape === 'line' ? 3 : 2.8), speed:17, power:x * 0.65, els, sk, skip:hit[0] || aim, roll:(cutsOf(D, sk)[0] || {}).roll || 0, id:++this.look });
