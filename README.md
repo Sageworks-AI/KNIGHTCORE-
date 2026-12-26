@@ -15,22 +15,22 @@ python3 -m http.server 8000
 
 - **Elements**: eight elements roaming a field, each with its own code effect and its own way of growing.
 - **Dungeon**: a map made from crossing angles, and every room from inside, in twelve looks and four views.
-- **Passage**: six knights against seven monsters and a dragon, with a sheet for every character. Monsters come in sizes, strike with their own limbs, go into a frenzy, hunt the weakest and can end a life. One switch goes back to the plain rules.
+- **Passage**: six knights against seven monsters and a dragon, with a sheet for every character. Monsters come in sizes, strike with their own limbs, go into a frenzy, hunt the weakest and can end a life. One switch picks the version of the rules, and a copied link plays the same fight again.
 
 The demos load three.js r128 and two fonts from the internet.
 
 ### Use it
 
 ```js
-import { battle } from './core/battle.js';
-import { METRICS } from './core/metrics.js';
+import { play } from './core/play.js';
 
-const fight = battle({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7, metrics:METRICS });
-// leave metrics out for the plain rules: one size, no limbs, no frenzy
+const run = play({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7, version:'v2' }), { fight } = run;
+// version v1 is the plain rules: one size, no limbs, no frenzy. core/versions.js lists them all
 // add room:buildField(43).rooms[5] to fight in a room of a dungeon, in place of the passage
-fight.step(1 / 60);          // advance
+run.advance(1 / 60);         // the time since the last frame. Any frame rate gives the same fight
 fight.units; fight.marks;    // state to draw
 fight.events.splice(0);      // what happened since last time
+run.record();                // plain JSON. replay(record), from the same file, plays it again
 ```
 
 ### What is where

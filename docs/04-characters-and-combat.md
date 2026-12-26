@@ -2,6 +2,7 @@
 
 - `core/roster.js`: who everyone is. `core/battle.js`: every rule. No drawing, both run in Node.
 - `core/metrics.js`: sizes, limbs, tempo, frenzy and the rest, for a battle given `metrics:METRICS`. The rules are in `core/measure.js` and `core/beasts.js`, and [07-metrics.md](07-metrics.md) explains them. The dungeon and the passage use them.
+- `core/versions.js`: the versions of the fight. `core/play.js`: a fight on a fixed step, saved and played again. See [Versions and replays](#versions-and-replays).
 - `view-3d/figures.js`: the bodies, built from simple shapes, and how they pose. A limb is put on the same point of the cut as the arc (`pointOf`).
 - `view-3d/aura.js`: the auras of monsters, one way of moving for each.
 - `view-3d/blocks.js`: turns lists of blocks into walls and floors.
@@ -16,6 +17,27 @@ fight.step(1 / 60);          // advance
 fight.units; fight.marks;    // state to draw
 fight.events.splice(0);      // what happened, for effects and sound
 ```
+
+## Versions and replays
+A version is one set of fight rules, listed in `core/versions.js`. `v1` is the plain rules, `v2` adds the metrics. A later version is a layer over the one before.
+
+- A released version never changes its fights. New rules are a new version.
+- Every version has its own record of seeded fights in `data/`, and `test/versions.test.js` plays them again: `golden.json` for `v1`, `golden-metrics.json` for `v2`.
+
+```js
+import { play, replay } from './core/play.js';
+
+const run = play({ knights:['thorin','sigrid','kara'], monsters:['ashmaw'], seed:7, version:'v2' });
+run.advance(seconds);                          // on every frame, with the time it took
+const saved = JSON.stringify(run.record());    // the setup and the number of steps
+replay(JSON.parse(saved)).fight;               // the same fight, at the same moment
+```
+
+`play` moves a fight in steps of 1/60 of a second and keeps the time left over for the next call, so every frame rate gives the same fight. `run.between` says how far along the next step is, and the passage draws bodies that far between their last two places. `battle({ ..., version:'v2' })` gives the bare battle, to step by hand.
+
+A room of a dungeon is saved whole. Its seed and age bring it back only if nobody moved the dial or opened new pages in the meantime.
+
+**The limit:** a replay is exact within one JavaScript engine. Another browser may differ slightly, because its `Math` functions may round differently.
 
 ## Knights
 | Name | Class | Element | Weapon | Home guard | Technique |
@@ -100,20 +122,22 @@ Everyone locks onto one foe, and the heavy knight takes the biggest. Nearly kill
 Skills leave a patch for their element on the floor, and on the wall when they reach it: scorch, frost, cracks, burn lines, scour, stain, wet, roots. Plain cuts close to a wall leave a slash. At most 70 at once, or 110 with metrics, fading with time. With metrics limbs leave claw marks, dents and gouges, two marks that meet become a third (steam, live water, blaze, black ice, mud), and a spot that is struck again looks chipped, cracked, then broken. The boss's breath sweeps from wall to wall and scorches both.
 
 ## Balance
-With metrics, 100 seeded fights each (`node tools/simulate.js --metrics`), how often the knights win:
+100 seeded fights each. The numbers moved a little when the simulation went from 30 steps a second to the 60 that the game uses. The rules did not change.
+
+With metrics (`node tools/simulate.js --version v2`), how often the knights win:
 
 | | Shallow Brood | Deep Brood | Grave Pack | Ashmaw |
 |---|---|---|---|---|
-| Ember Watch | 69% | 60% | 98% | 93% |
-| Night Oath | 73% | 54% | 38% | 32% |
+| Ember Watch | 77% | 57% | 97% | 86% |
+| Night Oath | 80% | 54% | 49% | 43% |
 
-Six knights beat Ashmaw 88% of the time.
+Six knights beat Ashmaw 78% of the time, and both broods together 80%.
 
-With the plain rules, when the engine began:
+With the plain rules (`node tools/simulate.js --version v1`):
 
 | | Shallow Brood | Deep Brood | Grave Pack | Ashmaw |
 |---|---|---|---|---|
-| Ember Watch | 79% | 28% | 100% | 88% |
-| Night Oath | 91% | 66% | 59% | 34% |
+| Ember Watch | 81% | 23% | 100% | 95% |
+| Night Oath | 92% | 72% | 55% | 32% |
 
-Six knights beat Ashmaw 55% of the time. Two results stand out: Ember Watch never loses to the Grave Pack, and struggles with the Deep Brood.
+Six knights beat Ashmaw 66% of the time, and both broods together 84%. Two results stand out: Ember Watch never loses to the Grave Pack, and struggles with the Deep Brood.

@@ -40,11 +40,4 @@ On the fight: `fight.height` is the height of the room now, in metres. Marks hav
 - **Room height.** Half the outside angle of the room is the angle at which somebody inside looks up at the top of the wall. A triangle gives 60°, an octagon 22.5°. If anybody in the room needs more headroom than that, the room rises, and settles slowly once they have gone.
 
 ## Balance
-50 seeded fights each, how often the knights win. Run `node tools/simulate.js --metrics` after changing a number, and turn `balance` in `metrics.js` last.
-
-| | Shallow Brood | Deep Brood | Grave Pack | Ashmaw |
-|---|---|---|---|---|
-| Ember Watch | 74% | 54% | 100% | 92% |
-| Night Oath | 80% | 50% | 38% | 36% |
-
-Ember Watch never lost to the Grave Pack before the metrics either.
+How often the knights win is in [04-characters-and-combat.md](04-characters-and-combat.md#balance). Run `node tools/simulate.js --version v2` after changing a number, and turn `balance` in `metrics.js` last.
