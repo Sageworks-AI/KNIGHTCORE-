@@ -22,6 +22,8 @@
  *          0 being straight ahead. The body and the arc of light are both drawn from those three numbers.
  * METRICS  battle({ ..., metrics:METRICS }) gives monsters sizes, limbs, frenzy and a hunt for the weakest (metrics.js, beasts.js), and the room its height.
  *          Without metrics nothing here changes, down to the last number.
+ * VERSION  battle({ ..., version:'v2' }) names the rules to fight by (versions.js). Without one they are the plain rules, or metrics if those are given.
+ *          To play at any frame rate, or to save a fight, use play.js.
  * ROOM     a fight happens in any room of room.js: battle({ ..., room }). Without one it is the passage.
  * Distances are metres, times are seconds, aura runs 0 to 100.
  */
@@ -31,6 +33,7 @@ import { headOf, inSlice, riseTo } from './measure.js';
 import { mix, STEP } from './rng.js';
 import { fromWall, innerRadius, keepIn, makePassage, sizeOf, wallsOf } from './room.js';
 import { BASICS, CHAINS, FEEL, MARKS, STYLE, activesOf, basicOf, byId, cutsOf, statsOf, strikeOf } from './roster.js';
+import { versionOf } from './versions.js';
 
 // ── the fight ──
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
@@ -46,12 +49,17 @@ export function sectorOf(d, sk) {
   return [lo - 0.24, hi + 0.24];
 }
 const HIGH = 1.7, UP = 3.4;                                              // how high a wall run strikes from, and the top of the wall
+/** Whoever has this id. Either kind may stand on either side, so that knights can spar. */
+function known(id, kind) {
+  if (Object.hasOwn(byId, id)) return byId[id];
+  throw new Error(`There is no ${kind} called "${id}". Choose from ${Object.values(byId).filter(d => !!d.cls === (kind === 'knight')).map(d => d.id).join(', ')}.`);
+}
 export class Battle {
   constructor({ knights = [], monsters = [], seed = 1, demo = false, room = makePassage(), metrics = null, sizes = [] } = {}) {
     Object.assign(this, { M:metrics, s: seed >>> 0 || 1, time:0, units:[], events:[], over:null, demo, waves:[], drops:[], marks:[], duels:[], look:0, room, walls:wallsOf(room), size:sizeOf(room) });
     this.faces = this.walls.filter(w => !w.end);                        // walls that can be marked and climbed
-    knights.forEach((id, i) => this.add(byId[id], 'knights', -7 - (i % 3 === 0 ? 0 : 1.6) - Math.floor(i / 3) * 3, ((i % 3) - 1) * 2.1));
-    monsters.forEach((id, i) => this.add(byId[id], 'monsters', 5.5 + (i % 3 === 1 ? 0 : 1.6) + Math.floor(i / 3) * 3, ((i % 3) - 1) * 2.2, sizes[i]));
+    knights.forEach((id, i) => this.add(known(id, 'knight'), 'knights', -7 - (i % 3 === 0 ? 0 : 1.6) - Math.floor(i / 3) * 3, ((i % 3) - 1) * 2.1));
+    monsters.forEach((id, i) => this.add(known(id, 'monster'), 'monsters', 5.5 + (i % 3 === 1 ? 0 : 1.6) + Math.floor(i / 3) * 3, ((i % 3) - 1) * 2.2, sizes[i]));
     this.measureBoss(); if (monsters.length === 1) this.units[this.units.length - 1].z = 0;
     if (!room.long) { const near = innerRadius(room), kx = Math.min(1, near / 10), kz = Math.min(1, near / 3.2); for (const u of this.units) Object.assign(u, this.keep(u.x * kx, u.z * kz, 0.3, u.r)); }   // the same line-up, drawn in to fit
     this.height = metrics ? headOf(metrics, room, this.tallest()).height : room.height;
@@ -519,4 +527,8 @@ export class Battle {
   }
 }
 
-export const battle = o => new Battle(o);
+export function battle({ version, ...o } = {}) {
+  if (version === undefined) return new Battle(o);
+  if (o.metrics) throw new Error('Give a fight a version or metrics, not both: the version decides which rules it has.');
+  return versionOf(version).start(o, setup => new Battle(setup));
+}
