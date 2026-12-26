@@ -1490,5 +1490,251 @@
    "ribs": 1,
    "says": "Low walls, and a dome that makes up for them."
   }
+ },
+ "roofs": {
+  "vaults": {
+   "spire": {
+    "fits": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 1,
+    "rings": true,
+    "says": "Walls that never quite meet."
+   },
+   "beams": {
+    "fits": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 0,
+    "rings": true,
+    "says": "Beams from wall to wall under a low slope."
+   },
+   "tent": {
+    "fits": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 1,
+    "rings": true,
+    "says": "A slope from every wall to one stone."
+   },
+   "ribs": {
+    "fits": [
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 2,
+    "rings": true,
+    "says": "A rib from every corner, and hollows between them."
+   },
+   "broken": {
+    "fits": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 1,
+    "rings": true,
+    "says": "A dome once. One side has come down."
+   },
+   "dome": {
+    "fits": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 1,
+    "rings": true,
+    "says": "A dome, round over all its corners."
+   },
+   "barrel": {
+    "fits": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 1,
+    "rings": true,
+    "says": "One long arch, from wall to wall."
+   },
+   "steps": {
+    "fits": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 0,
+    "rings": true,
+    "says": "Rings of stone, each further in than the last."
+   },
+   "fold": {
+    "fits": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "ribs": 0,
+    "rings": false,
+    "says": "Flat facets, like a cut stone."
+   }
+  },
+  "lean": 0.45,
+  "tiers": [
+   100,
+   220
+  ],
+  "open": 0.16666666666666666,
+  "hole": [
+   0.18,
+   0.3
+  ],
+  "gap": [
+   0.45,
+   0.7
+  ],
+  "beams": 1.5,
+  "clear": 0.65
+ },
+ "objects": {
+  "many": [
+   0.2,
+   0.45,
+   0.25,
+   0.1
+  ],
+  "body": 0.45,
+  "air": 0.3,
+  "flat": 0.06,
+  "over": 3.3,
+  "kinds": {
+   "urn": {
+    "on": [
+     "corner",
+     "wall"
+    ],
+    "wide": [
+     0.24,
+     0.5
+    ],
+    "says": "an urn"
+   },
+   "pillar": {
+    "on": [
+     "corner",
+     "roof"
+    ],
+    "wide": [
+     0.26,
+     0.56
+    ],
+    "long": [
+     1,
+     2.2
+    ],
+    "says": "a broken pillar"
+   },
+   "rubble": {
+    "on": [
+     "corner",
+     "floor"
+    ],
+    "wide": [
+     0.24,
+     0.6
+    ],
+    "lies": [
+     0.9,
+     1.6
+    ],
+    "says": "rubble"
+   },
+   "chain": {
+    "on": [
+     "roof"
+    ],
+    "long": [
+     1.2,
+     3.4
+    ],
+    "says": "a chain"
+   },
+   "banner": {
+    "on": [
+     "wall"
+    ],
+    "wide": [
+     0.8,
+     1.2
+    ],
+    "says": "a banner"
+   },
+   "bowl": {
+    "on": [
+     "corner",
+     "roof"
+    ],
+    "wide": [
+     0.26,
+     0.56
+    ],
+    "long": [
+     1,
+     2.6
+    ],
+    "says": "a bowl of fire"
+   },
+   "slab": {
+    "on": [
+     "floor"
+    ],
+    "lies": [
+     1.1,
+     1.9
+    ],
+    "says": "a slab"
+   },
+   "ring": {
+    "on": [
+     "floor"
+    ],
+    "lies": [
+     1.6,
+     3
+    ],
+    "says": "a ring cut into the floor"
+   }
+  }
  }
 }

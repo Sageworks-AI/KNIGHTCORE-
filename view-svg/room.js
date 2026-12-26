@@ -1,10 +1,13 @@
 /* One room of the map, seen from straight above. It is built from the same blocks as the 3D room, so every look works in both.
  *   roomSvg(room)    // SVG text around (0, 0), room.outer map units from the middle to the corners
+ * A furnished room shows its objects, and light on the floor where its roof is open. The roof itself is not drawn, as it would hide the room.
  * Looking down into a room its walls lean outward, so each one shows its inner face as a band around the floor.
  */
 import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
 import { TAU } from '../core/geometry.js';
+import { blocksOf, paintOf } from '../core/objects.js';
 import { mkRng } from '../core/rng.js';
+import { openingOf } from '../core/roofs.js';
 import { FLOOR, clearSpot, cornersOf, openFor, wallsOf } from '../core/room.js';
 
 const METRE = 6.5;                 // map units to a metre of stone, the same in every room, so big rooms have more stones and not bigger ones
@@ -44,6 +47,14 @@ function pile(lamp, bright, rng) {
   };
 }
 
+/** An object from straight above, by its own blocks and as large as stones are drawn here, so that a small one can be seen. One in a corner stands further in for it. */
+function thing(room, look, o, heap, k, walls) {
+  const c = Math.cos(o.turn), s = Math.sin(o.turn), big = o.on === 'floor' ? Math.max(k, METRE * 0.7) : METRE, out = Math.hypot(o.x, o.z) || 1, X = o.x * k, Z = o.z * k;
+  const near = o.on === 'corner' ? Math.max(0, o.size * 0.5 * (big - k) / Math.sin(room.interior * Math.PI / 360)) : 0, x = X - o.x / out * near, z = Z - o.z / out * near;
+  for (const b of blocksOf(room, o).sort((p, q) => p.y - q.y)) { const bx = x + (b.x * c + b.z * s) * big, bz = z + (b.z * c - b.x * s) * big; heap.add(cut(face({ x:bx, y:bz, w:b.w * big, h:b.d * big }, b.shape === 'column' ? 'pebble' : 'box', -(o.turn + (b.ry || 0))), walls), paintOf(room, look, b.paint), b.tint + 0.1); }
+  return `<g class="object" data-kind="${o.kind}" stroke="#050408" stroke-opacity=".55" stroke-width=".35">${heap.svg()}${o.kind === 'bowl' ? pool(x, z, 7, '#ffb060', 0.8) : ''}</g>`;
+}
+
 let ids = 0;
 /** A soft pool of light. */
 const pool = (x, y, r, color, k) => { const id = 'pool' + ++ids; return `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${n(k)}"/><stop offset=".35" stop-color="${color}" stop-opacity="${n(k * 0.45)}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${id})"/>`; };
@@ -66,6 +77,10 @@ export function roomSvg(room, look = room.look) {
     out.push(heap.svg());
   }
 
+  // ── what lies on the floor, and the light through a hole in the roof
+  const things = (room.objects || []).map(o => ({ o, heap:pile(under, bright, rng) })), draw = on => { for (const { o, heap } of things) if (on.includes(o.on)) out.push(thing(room, look, o, heap, k, walls)); }; draw(['floor']);
+  const hole = openingOf(room); if (hole.length) { const m = hole.reduce((n, p) => [n[0] + p.x * k / hole.length, n[1] + p.z * k / hole.length], [0, 0]); out.push(`<path class="opening" fill="#c9d9f6" fill-opacity=".3" d="${d(hole.map(p => [p.x * k, p.z * k]))}"/>`, pool(m[0], m[1], floor * 0.5, '#c9d9f6', 0.55)); }
+
   // ── walls: along the wall, then up it, which from above is outward
   const lean = (w, x, y) => { const s = 1 + y * (1 / FLOOR - 1); return [(w.a.x + w.ex * x) * s, (w.a.z + w.ez * x) * s]; }, tall = (size - floor) / METRE;
   walls.forEach((w, i) => {
@@ -87,6 +102,8 @@ export function roomSvg(room, look = room.look) {
   // ── where wall meets floor, the corner posts, and the rim
   out.push(`<path fill="none" stroke="#000" stroke-opacity=".45" stroke-width="1.1" d="${d(ring(floor))}"/>`);
   if (!wall.flat) ring(floor).forEach(([x, y], i) => { const s = 1 / FLOOR; out.push(`<path stroke="${lit(wall.color, lampOf(i), bright * 0.55)}" stroke-width="1.7" stroke-linecap="round" d="M${n(x)} ${n(y)}L${n(x * s)} ${n(y * s)}"/>`); });
+
+  draw(['corner', 'wall', 'roof']);
 
   // ── torches, where the 3D room has them
   const count = Math.min(room.sides, 4), flames = [];
