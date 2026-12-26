@@ -9,6 +9,7 @@
  */
 import { extAngle } from './geometry.js';
 import { innerRadius } from './room.js';
+import { riseAt } from './roofs.js';
 
 const RAD = Math.PI / 180, wrap = d => ((d + 180) % 360 + 360) % 360 - 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LEAST = 7, WIDEST = 150;                                           // degrees: no slice is narrower, or wider
@@ -69,8 +70,11 @@ export function headOf(M, room, top = 0) {
 }
 /** How tall the room should be for whoever is standing in it, and one step of the way there. It rises quickly and settles slowly. */
 export const riseTo = (M, now, want, dt) => want > now ? Math.min(want, now + M.rooms.rise * dt) : Math.max(want, now - M.rooms.settle * dt);
+/** How much of the height the roof takes. A roof of its own (roofs.js) leaves the walls at its pitch and is level at the top, so it climbs half as far as that angle would. It never begins lower than a head can be. */
+export const crownOf = (M, room) => !room.roof ? M.structures[room.long ? 4 : room.sides].crown : Math.min(1 - M.roofs.clear, innerRadius(room) * Math.tan(room.roof.pitch * RAD) / 2 / headOf(M, room).rest);
 /** The ceiling over a point of the floor. It starts at the top of the walls, less the crown, and closes towards the middle as its vault does. */
 export function ceilingAt(M, room, height, x, z) {
+  if (room.roof) return height * (1 - crownOf(M, room) * (1 - riseAt(room, x, z)));
   const S = M.structures[room.long ? 4 : room.sides], q = clamp(1 - Math.hypot(x, z) / innerRadius(room), 0, 1), wall = height * (1 - S.crown), c = height - wall;
   const up = { spire:q ** 1.6, beams:1, tent:q, ribs:Math.sqrt(q), broken:x > 0 ? Math.sqrt(q) : q * 0.6, dome:Math.sqrt(1 - (1 - q) ** 2) }[S.vault];
   return wall + c * up;

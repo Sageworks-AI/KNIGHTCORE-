@@ -131,5 +131,31 @@ const structures = {
   5:{ vault:'tent',   crown:0.28, ribs:1, says:'Five slopes to one stone.' },                   6:{ vault:'ribs',   crown:0.3,  ribs:2, says:'A rib from every corner.' },
   7:{ vault:'broken', crown:0.22, ribs:1, says:'It was a dome once. One side has come down.' }, 8:{ vault:'dome',   crown:0.35, ribs:1, says:'Low walls, and a dome that makes up for them.' }
 };
+/** A roof of its own for a room, and what stands in it, for whoever asks: roofs.js and objects.js. Without that, structures above holds.
+ *  vaults: every shape. fits: the numbers of sides it goes with. Hollows between ribs hang like a sack in a triangle, so they are left out there. ribs: on each corner, and between. rings: whether it can rise in several.
+ *  lean: how far off the middle the top stands at 60 degrees, as a share of the way to a wall. tiers: more square metres than this, one more ring.
+ *  open: how often one is open. hole: from the top outwards. gap: how much of one wall a fallen side is wide. beams: metres between two. clear: a share of the height nobody's head reaches (1 / headroom), and a little more. */
+const every = [3, 4, 5, 6, 7, 8];
+const roofs = {
+  vaults:{
+    spire:{ fits:every, ribs:1, rings:true, says:'Walls that never quite meet.' },             beams:{ fits:every, ribs:0, rings:true, says:'Beams from wall to wall under a low slope.' },
+    tent:{ fits:every, ribs:1, rings:true, says:'A slope from every wall to one stone.' },     ribs:{ fits:[4, 5, 6, 7, 8], ribs:2, rings:true, says:'A rib from every corner, and hollows between them.' },
+    broken:{ fits:every, ribs:1, rings:true, says:'A dome once. One side has come down.' },    dome:{ fits:every, ribs:1, rings:true, says:'A dome, round over all its corners.' },
+    barrel:{ fits:every, ribs:1, rings:true, says:'One long arch, from wall to wall.' },       steps:{ fits:every, ribs:0, rings:true, says:'Rings of stone, each further in than the last.' },
+    fold:{ fits:every, ribs:0, rings:false, says:'Flat facets, like a cut stone.' }
+  },
+  lean:0.45, tiers:[100, 220], open:1 / 6, hole:[0.18, 0.3], gap:[0.45, 0.7], beams:1.5, clear:0.65
+};
+/** What stands in a furnished room (objects.js). many: how often there are one, two, three or four. body: the smallest body there is, half its width, and air: how far all of them stay off a wall. flat: nothing on the open floor is higher, so that marks stay on top of it.
+ *  over: what is on a wall begins this high, above doors and torches. kinds: where each may be, in the order of trying. wide: metres, least and most, when it stands or lies. long: when it hangs. says: in words. */
+const objects = {
+  many:[0.2, 0.45, 0.25, 0.1], body:0.45, air:0.3, flat:0.06, over:3.3,
+  kinds:{
+    urn:{ on:['corner', 'wall'], wide:[0.24, 0.5], says:'an urn' },                        pillar:{ on:['corner', 'roof'], wide:[0.26, 0.56], long:[1, 2.2], says:'a broken pillar' },
+    rubble:{ on:['corner', 'floor'], wide:[0.24, 0.6], lies:[0.9, 1.6], says:'rubble' },   chain:{ on:['roof'], long:[1.2, 3.4], says:'a chain' },
+    banner:{ on:['wall'], wide:[0.8, 1.2], says:'a banner' },                              bowl:{ on:['corner', 'roof'], wide:[0.26, 0.56], long:[1, 2.6], says:'a bowl of fire' },
+    slab:{ on:['floor'], lies:[1.1, 1.9], says:'a slab' },                                 ring:{ on:['floor'], lies:[1.6, 3], says:'a ring cut into the floor' }
+  }
+};
 
-export const METRICS = { bodies, growth, sizes, tempos, ranks, strides, moves, beasts, rhythm, balance, ends, frenzy, cull, auras, auraStates, marks, reactions, wear, rooms, structures };
+export const METRICS = { bodies, growth, sizes, tempos, ranks, strides, moves, beasts, rhythm, balance, ends, frenzy, cull, auras, auraStates, marks, reactions, wear, rooms, structures, roofs, objects };

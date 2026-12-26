@@ -283,6 +283,7 @@ html, body {
 .opts i { width: 13px; height: 13px; border-radius: 50%; display: inline-block; }
 .opts input[type=color] { width: 26px; height: 24px; border: 0; padding: 0; background: none; cursor: pointer; }
 .opts input[type=range] { width: 96px; accent-color: var(--gold); }
+#roof button { min-width: 146px; justify-content: center; } #roof button[hidden] { display: none; } #about-room { flex: 1 1 0; min-width: 0; font-family: var(--mono); font-size: 0.78rem; line-height: 1.3; color: #a99fc0; }
 #room-selector { position: static; display: flex; flex-wrap: nowrap; justify-content: flex-start; padding: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3a3058 transparent; }
 .room-btn { flex: none; min-height: 34px; font-size: 0.82rem; color: #c9bfdf; border-color: #3a3058; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); outline-offset: -2px; }
@@ -293,7 +294,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   #dock { padding: 6px 10px 8px; } .opts button, .opts label, .room-btn { min-height: 40px; }
   #variations { display: none; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 132px; overflow: auto hidden; }
   #side-tabs { padding: 6px 10px; } #stage.fp #stats-overlay { display: none; } #stage.fp #view-hint { max-width: 48%; } #footer { display: none; } #main { bottom: 0; }
-  .row { grid-template-columns: 56px minmax(0,1fr); }
+  .row { grid-template-columns: 56px minmax(0,1fr); } #about-room { max-height: 3.9em; overflow-y: auto; }
   /* the map gets the room it needs, and the dock comes back with the variations */
   #main.map { grid-template-rows: minmax(0,1fr) minmax(0,1.7fr); } #main.map #dock { display: none; } #main.map:has(#stage.fp) { grid-template-rows: minmax(0,1.25fr) minmax(0,1fr); }
 }
@@ -360,6 +361,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
     </div>
     <div id="dock">
       <div class="row"><b>View</b><div class="opts" id="o-view"></div></div>
+      <div class="row"><b>Roof</b><div class="opts" id="roof"><button id="cutaway"></button><p id="about-room" tabindex="0"></p></div></div>
       <div class="row"><b>Light</b><div class="opts" id="o-light">
         <label>Any colour <input type="color" id="custom-light" value="#ff66cc"></label>
         <label>Brightness <input type="range" id="bright" min="0.3" max="2" step="0.1" value="1"></label></div></div>
@@ -390,6 +392,8 @@ import { createWalk } from '../core/walk.js';
 import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
 import { METRICS } from '../core/metrics.js';
+import { furnish, tellObjects } from '../core/objects.js';
+import { tellRoof } from '../core/roofs.js';
 import { GROUNDS, LIGHTS, MIX, PRESETS, WALLS, lookFor } from '../core/looks.js';
 import { createPassage } from '../view-3d/passage.js';
 import { createRoomView } from '../view-3d/room.js';
@@ -407,7 +411,7 @@ const HINTS = {
 };
 
 const $ = id => document.getElementById(id), asked = new URLSearchParams(location.search);
-const model = { seed:43, field:null, active:0, chaos:0, heightOf:r => life?.scenes[r.id]?.height ?? r.height, torch:METRICS.rooms.torch, door:METRICS.rooms.door };      // field is the page on show (core/growth.js), active the id of a room
+const model = { seed:43, field:null, active:0, chaos:0, metrics:METRICS, heightOf:r => life?.scenes[r.id]?.height ?? r.height, torch:METRICS.rooms.torch, door:METRICS.rooms.door };      // field is the page on show (core/growth.js), active the id of a room
 let dungeon, stacked = false, steps, stack;                               // every floor, whether they are all shown at once, and the two drawings of them
 let life, people, inside = false, first = 0, from = 0;   // who lives here, their tokens, whether we look in on them, and the room and the second to open at
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
@@ -531,6 +535,7 @@ function paintDock() {
   const opts = (kind,o,on) => Object.entries(o).map(([k,v]) =>
     `<button data-${kind}="${k}" aria-pressed="${k===on}">${kind==='light'?`<i style="background:${v.color||'conic-gradient('+MIX.join()+')'}"></i>`:''}${v.label}</button>`).join('');
   set('o-view', opts('view',{all:{label:'Whole map'},orbit:{label:'One room'},top:{label:'From above'},fp:{label:'First person'},inside:{label:'Who is inside'}},walking ? 'fp' : inside ? 'inside' : room.view));
+  $('cutaway').hidden = inside || room.view!=='orbit'; $('cutaway').textContent = room.cut ? 'Put the roof on' : 'Lift the roof off';
   const custom = !LIGHTS[look.light];
   document.querySelectorAll('#o-light button').forEach(b=>b.remove());
   $('o-light').insertAdjacentHTML('afterbegin', opts('light',LIGHTS,look.light));
@@ -554,6 +559,7 @@ $('dock').addEventListener('click', e => {
   const d = b.dataset, key = ['view','light','walls','ground'].find(k => d[k]);
   if (key==='view') setView(d.view);
   else if (key) changeLook({ [key]:d[key] });
+  else if (b.id==='cutaway') { room.cutaway(!room.cut); paintDock(); }
   else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); paintMap(); }
   else if (b.id==='look-mix') { lookAll = null; dress(); updateActiveRoom(); }
   else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, ...tileOf(activeRoom()), light, bright, walls, ground }); }
@@ -596,6 +602,7 @@ function updateActiveRoom() {
   $('s-ext').textContent   = nd.exterior.toFixed(1)+'°';
   $('s-scale').textContent = nd.scale.toFixed(2)+'×';
   $('s-type').textContent  = nd.feels;
+  $('about-room').textContent = `${tellRoof(nd)} In the room: ${tellObjects(nd)}.`;
 
   if (inside) watch.follow(life.scenes[model.active]); else room.build();
   paintDock();
@@ -622,7 +629,7 @@ function buildRoomSelector() {
 // ── Main generate ──────────────────────────────────────────────
 function generate(seed) {
   $('seed-display').textContent = seed;
-  dungeon = buildDungeon(seed); dungeon.chaos = model.chaos; people = null; life = createLife(dungeon, { metrics:METRICS }); model.field = dungeon.floors[0]; late = from; from = 0;
+  dungeon = buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { metrics:METRICS }); model.field = dungeon.floors[0]; late = from; from = 0;
   model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
   you = stage.walker = createWalk(dungeon, model.active);
   paintMap();
@@ -668,6 +675,7 @@ $('btn-drift').onclick = () => { moving = !moving; paintDrift(); };
 /** What has happened: the dungeon may have grown. Returns the rooms whose doors were hung afresh. */
 function hear() {
   const E = life.events.splice(0), turned = E.filter(e => e.type==='doors').map(e => e.room), grown = E.filter(e => e.type==='grew').map(e => dungeon.pages[e.page]);
+  for (const i of turned) furnish(dungeon.rooms[i]); for (const p of grown) p.rooms.forEach(r => furnish(r));      // things make way for a door that has moved
   if (grown.length) { if (lookAll) dress(grown); if (grown.some(p => p.next.includes(model.field))) { paintMap(); drawFloor(); } $('f-all').textContent = dungeon.rooms.length; }
   return turned;
 }
@@ -687,7 +695,7 @@ function catchUp() {
   for (const end = performance.now() + 100; late > 0 && performance.now() < end; late -= 0.5) life.step(Math.min(0.5, late));
   $('later').hidden = late <= 0; $('later').textContent = `Living through the first ${Math.ceil(life.time / 60)} minutes`;
   if (late > 0) return; room.sleep(inside);
-  life.events.length = 0; for (const s of life.scenes) s.events.length = 0; if (lookAll) dress();
+  life.events.length = 0; for (const s of life.scenes) s.events.length = 0; dungeon.rooms.forEach(r => furnish(r)); if (lookAll) dress();
   if (tile) { const [floor, px, py, i] = tile; tile = null; const rooms = life.reveal(floor, px, py).rooms; model.active = (rooms[i] || rooms[0]).id; hear(); if (walking) { you.enter(model.active); you.events.length = 0; life.visit(model.active); } }
   updateActiveRoom(); listPeople(); moveDrawings(); if (room.view==='all') room.move(); if (!walking && asked.has('room') && life.scenes[model.active].units.length) setView('inside');
 }

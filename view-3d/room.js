@@ -3,8 +3,9 @@
  *   const room = createRoomView({ stage, canvas, model, onPick });
  *   if (room.start()) room.build();
  *
- * model is the page's own, and is only read here: { field, active, chaos }, where active is the id of a room and chaos runs from 0 to 1. heightOf(room), torch and door, in metres, are for a dungeon with metrics, whose rooms are as tall as whoever is in them. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
+ * model is the page's own, and is only read here: { field, active, chaos }, where active is the id of a room and chaos runs from 0 to 1. metrics, heightOf(room), torch and door, in metres, are for a dungeon with metrics, whose rooms are as tall as whoever is in them. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
  * Views: 'all' the whole dungeon, 'orbit' one room, 'top' from above. Being in a room, on foot or to watch a fight, is passage.js.
+ * A furnished room (core/objects.js) shows its objects, and cutaway(false) puts its roof on in 'orbit', cutaway(true) lifts it off again. It starts off, or nobody could look in.
  * onPick(id) runs when a room is tapped in the whole-dungeon view.
  */
 import * as THREE from 'three';
@@ -14,6 +15,8 @@ import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
 import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, onWay, openFor, wallsOf, wayBetween } from '../core/room.js';
 import { blocks, doorway, glowTex, makeTextures, matter } from './blocks.js';
+import { overhead } from './hall.js';
+import { stand } from './objects.js';
 import { stairwell } from './stairs.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -25,6 +28,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   let wallParts = [];           // { objs, nx, nz, c } so walls facing the camera can hide
   let torches   = [];
   let roomSize  = { R:4, H:3 };
+  let roof = null, off = true, lift = 1;      // the roof of the room on show, whether it is to be off, and how far off it is, 0 to 1
 
   // ── The camera ──
   let view = 'orbit';
@@ -117,6 +121,10 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       for (const w of wallParts) for (const o of w.objs) o.visible = true;
       threeRenderer.render(threeScene, threeCamera);
     }
+    if (roof) {
+      const to = off || view!=='orbit' ? 1 : 0; lift = calm ? to : lift<to ? Math.min(to,lift+dt/0.9) : Math.max(to,lift-dt/0.9);
+      const u = lift*lift*(3-2*lift); for (const { o, y } of roof) { o.visible = lift<1; o.position.y = y+u*H*1.5; }
+    }
     const p = threeCamera.position;
     for (const w of wallParts) {
       const shown = w.sides.every(s => s.nx*p.x + s.nz*p.z + s.c > 0);
@@ -139,7 +147,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     if (!threeRenderer) return;
     clearRoom();
     roomRoot = new THREE.Group(); threeScene.add(roomRoot);
-    wallParts = []; torches = []; well = null;
+    wallParts = []; torches = []; well = roof = null;
     const { rooms, corridors, seed, all = rooms } = model.field, rng = mkRng(seed*13+5);
     const sun = new THREE.DirectionalLight(0xffffff,0.75); sun.position.set(30,60,20); roomRoot.add(sun);
     ambient.color.set('#ffffff'); ambient.groundColor.set('#555566'); ambient.intensity = 0.55;
@@ -214,17 +222,18 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
 
   // ── Small pictures of a look ──
   function drawThumb({ p, nd, canvas }) {    // borrow the renderer for one small picture, then put everything back
-    const keep = { roomRoot, well, wallParts, torches, roomSize, view, cam:{...cam}, a:threeCamera.aspect, f:threeCamera.fov, r:threeRenderer.getPixelRatio(),
+    const keep = { roomRoot, well, roof, wallParts, torches, roomSize, view, cam:{...cam}, a:threeCamera.aspect, f:threeCamera.fov, r:threeRenderer.getPixelRatio(),
       pos:threeCamera.position.clone(), q:threeCamera.quaternion.clone(), ac:ambient.color.clone(), ag:ambient.groundColor.clone(), ai:ambient.intensity };
     if (roomRoot) threeScene.remove(roomRoot);
     roomRoot = null; view = 'orbit'; Object.assign(cam,{ yaw:0.55, pitch:0.42, zoom:0.82, spin:false, blend:1 });
     buildRoomScene(nd, p.look);
     threeRenderer.setPixelRatio(1); threeRenderer.setSize(320,220,false);
     threeCamera.aspect = 320/220; threeCamera.updateProjectionMatrix();
+    for (const { o } of roof || []) o.visible = false; roof = null;
     drawFrame(0);
     canvas.getContext('2d').drawImage(threeRenderer.domElement,0,0,320,220);
     clearRoom();
-    ({ roomRoot, well, wallParts, torches, roomSize, view } = keep); Object.assign(cam,keep.cam);
+    ({ roomRoot, well, roof, wallParts, torches, roomSize, view } = keep); Object.assign(cam,keep.cam);
     if (roomRoot) threeScene.add(roomRoot);
     ambient.color.copy(keep.ac); ambient.groundColor.copy(keep.ag); ambient.intensity = keep.ai;
     threeCamera.position.copy(keep.pos); threeCamera.quaternion.copy(keep.q); threeCamera.fov = keep.f;
@@ -249,7 +258,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     if (!threeRenderer) return;
     clearRoom();
     roomRoot = new THREE.Group(); threeScene.add(roomRoot);
-    wallParts = []; torches = [];
+    wallParts = []; torches = []; roof = null;
     const add = (o, parent=roomRoot) => { parent.add(o); return o; };
 
     const n = roomData.sides, scale = roomData.scale, floorR = roomData.radius, wallH = model.heightOf ? model.heightOf(roomData) : roomData.height, verts = cornersOf(roomData), sides = wallsOf(roomData);
@@ -330,6 +339,13 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       wallParts.push({ objs:[cup,flame,halo], sides:[s] });
     }
 
+    // ── What stands here, and the roof over it
+    if (roomData.objects) {
+      const M = model.metrics, things = stand({ room:roomData, M, look, lamp:mix ? new THREE.Color(MIX[0]) : lamp, glow, shadows:true }); add(things.root); things.set(wallH);
+      for (const w of things.onWalls) wallParts.push({ objs:[w.g], sides:[w.s] });
+      for (const q of things.flames) torches.push({ light:{}, flame:q.f, glow:q.h, phase:q.p, base:0 });
+      if (M && roomData.roof) { const over = overhead({ room:roomData, M, spec:wallSpec, top:{ value:200 }, outside:true }); add(over.vault); over.set(wallH); roof = [over.vault, ...things.hung].map(o => ({ o, y:o.position.y })); }
+    }
     const centre = add(new THREE.PointLight(groundSpec.molten?0xff5a10:col, groundSpec.molten?0.9:0.35, floorR*2.4));
     centre.position.set(0,0.6,0);
     ambient.color.copy(lamp).lerp(new THREE.Color('#ffffff'),0.35);
@@ -380,6 +396,8 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     /** Start three.js and the frame loop. False if this browser has no WebGL. */
     start() { try { initThree(); return true; } catch (err) { threeRenderer = null; console.error(err); return false; } },
     get view() { return view; },
+    /** Lift the roof off the room on show, or put it back. */
+    cutaway(on) { off = on; }, get cut() { return off; },
     /** Stop gliding and stand where the view belongs. */
     settle() { cam.blend = 1; },
     /** Pictures to draw: [{ p, nd, canvas }], a preset, the room to show it in, and where it goes. */
