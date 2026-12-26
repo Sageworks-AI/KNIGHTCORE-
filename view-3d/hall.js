@@ -64,7 +64,8 @@ function ownRoof({ room, at, shell, cross, top, spec, outside, M }) {
     const loop = edge.map((p, i) => [p, edge[(i + 1) % edge.length]]), L = [], A = [], sky = [], over = p => { const q = up(p); q[1] += 0.04; return q; };
     for (const [p, q] of loop) { put([up(p), up(q), over(q), over(p)], 1.2); L.push(...up(p), ...up(q), q.x, 0, q.z, ...up(p), q.x, 0, q.z, p.x, 0, p.z); for (const a of [0.24, 0.24, 0.02, 0.24, 0.02, 0.02]) A.push(1, 1, 1, a); }     // how thick the roof is, and the light that falls
     for (let i = 0; i < edge.length / 2 - 1; i++) { const q = [edge[i], edge[i + 1], edge[edge.length - 2 - i], edge[edge.length - 1 - i]].map(over); sky.push(...q[0], ...q[1], ...q[2], ...q[0], ...q[2], ...q[3]); } mesh(sky, new THREE.MeshBasicMaterial({ color:DAY, side:THREE.DoubleSide, fog:false, toneMapped:false }));
-    const beam = { color:DAY, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide }; mesh(L, new THREE.MeshBasicMaterial({ ...beam, vertexColors:true, opacity:0.5 }), A).renderOrder = 2;
+    const beam = { color:DAY, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide }; const far = loop.reduce((n, [p, q]) => n + p.x * q.z - q.x * p.z, 0) > 0 ? THREE.BackSide : THREE.FrontSide;      // only the far side of the light is drawn: one layer costs half of two
+    mesh(L, new THREE.MeshBasicMaterial({ ...beam, side:far, vertexColors:true, opacity:0.7 }), A).renderOrder = 2;
     const pool = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(edge.map(p => new THREE.Vector2(p.x, p.z)))).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ ...beam, opacity:0.2 })); pool.position.y = 0.075; pool.renderOrder = 1; cross.parent.add(pool);
   }
   // when the dial lifts the roof off its walls, this goes up with it, and until then it is hidden in them

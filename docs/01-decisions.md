@@ -104,4 +104,10 @@
 |---|---|
 | Skills leave marks on the dungeon | Yours |
 | Dungeon rooms are about three times as wide as the prototype's, triangles twice | Yours |
+| The angle logic on the rooms and their design, a few objects here and there in each, and much more variety in the roofs, for each and every room | Yours |
+| The nine shapes, how far a roof leans, twists and rises, and one in six open | Guess |
+| The eight kinds of object, one to four in a room, and where they are | Guess |
+| Objects never touch a fight | Guess |
+| A room has a roof and objects of its own only when asked for. The dungeon page asks for every room | Guess |
+| One room opens with its roof off | Guess |
 | Fire and roots hurt or hold, ice slows, the rest only show | Guess. See `data/combat.json` |

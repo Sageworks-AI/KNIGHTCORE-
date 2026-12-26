@@ -40,7 +40,7 @@ export function objectsOf(room, M = METRICS) {
   let q = rng(), many = 1; while (many < 4 && (q -= O.many[many - 1]) >= 0) many++;
   const clear = (x, z, r) => !s || Math.hypot(x - s.x, z - s.z) > WELL + r, apart = (o, r) => out.every(p => Math.hypot(p.x - o.x, p.z - o.z) > reachOf(room, p, 0, M).r + r + 0.25);
   const byDoor = (x, z, r) => room.doors.some(d => { const w = W[d.wall]; return fromWall(w, x, z) - r < DEEP && Math.abs(wallAt(w, x, z) - d.at) < d.width / 2 + r; });
-  const size = (range, k) => Math.round(between(() => k, ...range) * 100) / 100;
+  const size = (range, k) => Math.floor(between(() => k, ...range) * 100) / 100;
   const roof = room.roof ? topOfRoof(room) : { x:0, z:0 }, line = (i, t) => room.roof ? ribAt(room, i, t) : { x:C[i % n].x * t, z:C[i % n].z * t };
   const put = {
     corner(kind, K, i, a, b) { const most = Math.min(K.wide[1], nook.r * 2); if (most < K.wide[0]) return null; const c = C[i], l = Math.hypot(c.x, c.z), wide = size([K.wide[0], most], 0.6 + a * 0.4), k = 1 - nook.away / l; return { kind, x:c.x * k, y:0, z:c.z * k, turn:Math.atan2(-c.x, -c.z), size:wide, on:'corner' }; },
