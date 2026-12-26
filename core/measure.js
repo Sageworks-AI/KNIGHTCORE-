@@ -12,6 +12,7 @@ import { innerRadius } from './room.js';
 
 const RAD = Math.PI / 180, wrap = d => ((d + 180) % 360 + 360) % 360 - 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const LEAST = 7, WIDEST = 150;                                           // degrees: no slice is narrower, or wider
+const STEEP = 60, SWING = 130, DROP = 80;                                // a cut steeper than this always falls, and swings less far to either side, or it would pass under and behind the body
 
 /** The size a body is born with: small ones as often as large ones. q is a number from 0 to 1. */
 export const sizeFor = (body, q) => body.vary ? body.vary[0] * (body.vary[1] / body.vary[0]) ** q : 1;
@@ -40,8 +41,8 @@ export function sliceAt(M, id, limb, r, k = 1, at = limb.at) {
 export const inSlice = ([a, b], at, pad = 0) => Math.abs(wrap(at - (a + b) / 2)) <= (b - a) / 2 + pad;
 /** The swing that fills a slice: roll, from and to, as knights have them, with at for the side of the body it is on. */
 export function cutFor(limb, [a, b], roll, way = 1) {
-  const at = (a + b) / 2, flat = Math.max(0.12, Math.cos(roll * RAD)), half = Math.min(130, (b - a) / 2 / flat);
-  return { limb:limb.id, at, roll, from:half * way, to:-half * way };
+  const at = (a + b) / 2, flat = Math.max(0.12, Math.cos(roll * RAD)), steep = Math.abs(roll) > STEEP, half = Math.min(steep ? DROP : SWING, (b - a) / 2 / flat) * (steep ? 1 : way);
+  return { limb:limb.id, at, roll, from:half, to:-half };
 }
 /** The limb to use on a foe at this angle: the one whose slice at that distance points at it best. */
 export function limbFor(M, id, kinds, at, r, k = 1) {

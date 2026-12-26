@@ -89,3 +89,16 @@ test('a limb never hurts anybody outside its slice or past its reach', () => {
   }
   assert(hits > 100, `${hits} blows with a limb were looked at`);
 });
+
+test('steep cuts always fall, and stay in front of the limb', () => {
+  for (const d of MONSTERS) for (const name of M.beasts[d.id].basics) for (const way of [1, -1]) {
+    const m = moveFor(M, d.id, name, 0, 1, way), c = m.cuts && m.cuts[0]; if (!c) continue;
+    if (Math.abs(c.roll) > 60) assert(c.from > 0 && c.to < 0 && c.from <= 80, `${d.id} ${name}: ${c.from} to ${c.to}`); else assert.equal(Math.sign(c.from), way, `${d.id} ${name} goes either way`);
+  }
+});
+
+test('a limb lands where its slice is, also behind the body', () => {
+  const { b, m, k } = duel('ashmaw'); b.events.length = 0; const sk = moveFor(M, 'ashmaw', 'lash', 180, m.size); k.x = m.x - m.r - 2;
+  b.use(m, sk, true); for (let i = 0; i < 90; i++) b.step(1 / 30);
+  const e = b.events.find(q => q.type === 'impact' && q.sk.id === 'lash'); assert(e, 'it lands'); assert(e.x < m.x - 1, `behind it, not at ${e.x}`);
+});
