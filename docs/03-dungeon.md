@@ -1,6 +1,6 @@
 # Dungeon
 
-Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), `core/room.js` (the room record), `core/looks.js` (materials and looks), `view-svg/map.js` (the map), `view-svg/room.js` (one room on it), `view-3d/room.js` (the rooms) and `demos/dungeon.html` (the page).
+Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), `core/room.js` (the room record), `core/looks.js` (materials and looks), `core/roofs.js` and `core/objects.js` (a roof and a few objects for a room), `view-svg/map.js` (the map), `view-svg/room.js` (one room on it), `view-3d/room.js` (the rooms) and `demos/dungeon.html` (the page).
 
 **How a map is made** (`buildField(seed)`). Four to seven anchors are placed, each a polygon of three to eight sides. Rays leave every anchor at its polygon's angles. Where rays from two anchors cross there is a room, and crossings that nearly touch are merged. Rooms on the same ray are joined by a corridor, and each room is also joined to near neighbours. A room takes its number of sides from its anchor.
 
@@ -13,6 +13,28 @@ A room that no corridor reaches is joined to the nearest room that can be reache
 **How a room feels.** The inside angle sets the scale: a triangle feels vast, an octagon tight. See `sides` in `data/dungeon-looks.json`. Rooms are three times as wide as in the prototype, triangles twice, so that three against three have room to fight (`ROOMY` in `core/room.js`). Heights are the prototype's.
 
 **A look is plain data:** `{ light, bright, walls, ground }`. There are eight light settings (one of them mixed, with a colour per torch), six walls and seven grounds, counting the flat ones. Twelve presets combine them. Walls and ground are real blocks, so torchlight catches the edges. A new material is one entry in `WALLS` or `GROUNDS`.
+
+**A roof for each room** (`core/roofs.js`). `furnish(room, wish)` gives a room `roof` and `objects`. Without that call a room is what it always was. The same room always gets the same ones, and a fight never notices them.
+
+| Part of `room.roof` | What it is | Comes from |
+|---|---|---|
+| `vault` | The shape: spire, beams, tent, ribs, broken, dome, barrel, steps or fold | The sides, then the seed. The shape a room of that many sides always had comes up twice as often |
+| `pitch` | How steeply it leaves the wall | Half the outside angle |
+| `lean`, `toward` | How far its top stands off the middle, and toward which corner | The seed, less for wide angles |
+| `twist` | How far the ribs turn on their way up | The seed, up to half the outside angle |
+| `tiers` | One to three rings, each steeper than the last | The size of the floor |
+| `open` | A hole at the top, or a side that has fallen | The seed, in one room out of six |
+
+![24 rooms from inside, looking up](pictures/roofs.jpg)
+
+A wish narrows a part: `furnish(room, { vault:['ribs', 'steps'], tiers:[2, 3], open:0.5 })`. Two pairs are left out: ribs with a triangle, where the hollows hang like a sack, and rings with fold, whose facets would no longer be flat.
+
+**A few objects** (`core/objects.js`). One to four in a room, most often two: `{ kind, x, y, z, turn, size, on }`. The kinds are urn, broken pillar, rubble, chain, banner, bowl of fire, slab, and a ring that repeats the angles of the room. Each stands in a corner, lies on the line from a corner to the middle, hangs where ribs run or meet, or is a quarter of the way along a wall.
+- *Out of the way.* Bodies keep 0.3 m and their own radius off the walls, so a sharp corner has room that nobody can reach. Urns, pillars, bowls and heaps of rubble stand there, in triangles and squares. In wider rooms they hang above every head, are on a wall above the torches, or lie flat.
+- *Never* before a door, on a stair or over a torch. When the doors of a room are hung afresh, call `furnish` again, as the demo does.
+- *Made of blocks* in the material of the walls, by `blocksOf(room, object)`. Both views draw the same blocks.
+
+On the map an object is a small shape, and an open roof is light on the floor. The rest of the roof is not drawn, as it would hide the room. In **One room**, **Put the roof on** and **Lift the roof off** do what they say, and the line beside the button tells what the roof is made of.
 
 **The drawn map** (`roomSvg(room)`). Each room is drawn from straight above out of the same blocks as the 3D room, so a new material appears on the map without more work. Walls lean outward, as they do when you look down into a room, and show their inner face. Stones are the same size in every room. Torches hang where the 3D room has them. The angle lines are helpers, and start switched off.
 

@@ -38,6 +38,8 @@ On the fight: `fight.height` is the height of the room now, in metres. Marks hav
 - **The weakest.** Wounds count most, then being caught, a small body, and being alone. At most two hunt one knight.
 - **Killing blows.** Nothing blocks or parries them. A knight can get clear, or the others can hurt the monster enough to break it. They come back after 55 to 70 seconds.
 - **Room height.** Half the outside angle of the room is the angle at which somebody inside looks up at the top of the wall. A triangle gives 60°, an octagon 22.5°. If anybody in the room needs more headroom than that, the room rises, and settles slowly once they have gone.
+- **Roofs.** `structures` has one ceiling for each number of sides. A furnished room has its own (`room.roof`, see [03-dungeon.md](03-dungeon.md)), and `ceilingAt` reads that instead. Such a roof leaves the wall at its pitch and is level at the top, so it climbs half as far as that angle would: `inner radius x tan(pitch) / 2`. It never begins below 65% of the height, and nobody's head is above 1 / `headroom`, which is 64.5%. It rises with the room, and the dial stretches it. `roofs` holds its numbers.
+- **Objects.** `objects` says how many, how large, and where each kind may be. `body` and `air` are the narrowest body and the distance it keeps from a wall. They decide what fits in a corner.
 
 ## Balance
 How often the knights win is in [04-characters-and-combat.md](04-characters-and-combat.md#balance). Run `node tools/simulate.js --version v2` after changing a number, and turn `balance` in `metrics.js` last.

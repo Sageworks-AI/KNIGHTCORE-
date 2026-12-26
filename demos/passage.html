@@ -93,6 +93,7 @@ import { GLOW } from '../view-3d/figures.js';
 import { moveFor, ownSlice, topOf } from '../core/measure.js';
 import { decide, hurt } from '../core/beasts.js';
 import { METRICS } from '../core/metrics.js';
+import { furnish } from '../core/objects.js';
 import { play } from '../core/play.js';
 import { VERSIONS } from '../core/versions.js';
 import { PALE, createPassage } from '../view-3d/passage.js';
@@ -115,6 +116,7 @@ const place = !field ? undefined : out ? reachPage(field, ...tile.slice(0, 3)).r
 if (place) {
   const { light, bright, walls, ground } = Object.fromEntries(asked), L = place.look, has = (o, k) => Object.hasOwn(o, k);
   place.look = { light:has(LIGHTS, light) || /^#[0-9a-f]{6}$/i.test(light) ? light : L.light, bright:+bright >= 0.3 && +bright <= 2 ? +bright : L.bright, walls:has(WALLS, walls) ? walls : L.walls, ground:has(GROUNDS, ground) ? ground : L.ground };
+  furnish(place);                                                                                                           // the roof and the objects it has on the map
   state.look = 'own'; $('to-duel').textContent = place.name; $('stage').setAttribute('aria-label', '3D dungeon room'); $('to-map').hidden = false; $('to-map').href = `dungeon.html?seed=${num('dungeon') || 43}&room=${num('room')}${out ? '&tile=' + tile.join('.') : ''}&time=${time}&chaos=${num('chaos')}`;
 }
 
