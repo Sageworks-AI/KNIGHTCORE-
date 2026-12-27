@@ -1,0 +1,33 @@
+# Prepares a release and leaves it as a draft. Nothing is public until somebody opens the draft and presses Publish.
+# Run it by hand: Actions, Draft a release, Run workflow. The version is the one in package.json.
+name: Draft a release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  draft:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if gh release view "v$version" >/dev/null 2>&1; then echo "::error::There is a release or a draft v$version already."; exit 1; fi
+          awk -v v="## $version" '/^## /{on=(index($0" ", v" ")==1); next} on' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md says nothing about $version."; exit 1; }
+          node tools/site.js site
+          (cd site && zip -qr "../night-core-$version-web.zip" .)
+          gh release create "v$version" "night-core-$version-web.zip" --draft --target "$GITHUB_SHA" --title "Night Core $version" --notes-file notes.md

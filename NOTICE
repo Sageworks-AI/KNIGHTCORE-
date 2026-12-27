@@ -1,0 +1,19 @@
+Night Core
+Copyright 2026 Peace Thabiwa
+
+Licensed under the Apache License, Version 2.0. The text is in LICENSE.
+
+The folder vendor/ holds copies of other people's work, unchanged. Each has a
+licence of its own, and the one above does not cover them:
+
+three.js, r128
+  Copyright 2010-2021 three.js authors
+  MIT License, in vendor/three/LICENSE
+
+Cinzel
+  SIL Open Font License 1.1, in vendor/fonts/cinzel/OFL.txt
+
+Alegreya
+  SIL Open Font License 1.1, in vendor/fonts/alegreya/OFL.txt
+
+Where they were taken from is in vendor/README.md.

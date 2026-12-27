@@ -24,7 +24,8 @@ At the end it says `fail 0`. It takes two to four minutes on four cores. Among o
 - play every seeded fight in `data/golden*.json` again, and compare it with the record to the last digit,
 - build the ten floors of four seeds again, and compare them with `data/golden-floors.json`,
 - run every sample in the README and the [guide](guide.md),
-- check that the pages take nothing from another host.
+- check that the pages take nothing from another host,
+- put the website together, and check that nothing it loads is missing and that every file names the same version.
 
 Do not write the golden files anew to make a test pass. A difference is what they are there to show.
 
@@ -45,7 +46,15 @@ Any other static server will do. Open these. Three.js and the fonts come from `v
 | `/demos/elements.html` | The eight elements |
 | `/examples/first-pack/` | The example pack |
 
-3D needs a browser with WebGL.
+3D needs a browser with WebGL. [Four short walks](walkthroughs.md) say what to press.
+
+The website is the same pages, copied into a folder with what they load:
+
+```bash
+node tools/site.js ../night-core-site
+```
+
+The folder must be new or empty. Any static server can show it, also from a subfolder.
 
 ## 4. The example pack
 

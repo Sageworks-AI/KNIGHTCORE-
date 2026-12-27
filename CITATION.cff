@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+type: software
+title: Night Core
+version: 1.0.0
+license: Apache-2.0
+authors:
+  - given-names: Peace
+    family-names: Thabiwa
+    affiliation: Sageworks AI
+abstract: >-
+  A free engine for the browser: dungeons made from angles, and knights and
+  monsters who fight by sword rules you can read. Plain JavaScript modules, with
+  nothing to install and nothing to build. The engine works out what happens: a
+  seed goes in, and out comes where everybody is and what they have just done.
+keywords:
+  - game engine
+  - procedural generation
+  - dungeon generation
+  - computational geometry
+  - SVG
+  - JavaScript
+repository-code: https://github.com/Sageworks-AI/KNIGHTCORE-
+url: https://sageworks-ai.github.io/KNIGHTCORE-/

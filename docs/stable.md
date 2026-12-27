@@ -1,6 +1,6 @@
 # What stays as it is
 
-What is on this page does not change without a new major version, the first number in `package.json`. New things may be added at any time. The version is still `0.0.0`: the promise begins with `1.0.0`. Until then this page says what is meant to stay, and a change to it is told in the pull request that makes it.
+What is on this page does not change without a new major version, the first number in `package.json`. New things may be added at any time. The promise begins with `1.0.0`, the first release. What each release adds is in the [changelog](../CHANGELOG.md).
 
 `test/stable.test.js` compares these lists with the code.
 
