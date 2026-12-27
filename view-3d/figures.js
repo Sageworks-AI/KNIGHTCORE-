@@ -5,12 +5,14 @@
  * act.cuts are the swing angles from roster.js; the sword arm is aimed along them, so blade and arc agree.
  * A monster's plain attack has act.limbs, the limbs that make it, and act.R, how far they reach. pointOf below says where a cut is at every angle, and both the tip of the limb and the arc of light are put there.
  * A knight's feet, if state has them: { lead:'left'|'right', deg }, the foot in front and the line from the back foot to it, 0 straight at the foe, 90 square to it. Without them the left foot leads.
+ * With joined:true the pose is corrected as one connected body (joined.js), and without it not at all. It then reads slide:{ left, far, fast }, the push that runs: seconds left, metres, and whether it is a rush, and flight, the seconds a jump lasts.
  * Knights also have blades, [{ g, from, reach, half, bend }], along +x of g, and limbs, [[from, to, r0, r1]], places on the body with its thickness there, for auras to lie on.
  * act.p runs 0 to 1 over the skill; act.wind is the moment the blow lands.
  * Two cores show on every knight: the element core in the chest, the ether core at the belt.
  */
 import * as T from 'three';
 import { FEEL } from '../core/roster.js';
+import { joined } from './joined.js';
 
 export const ETHER = '#4db8ff';
 // deeper versions of the element colours: under torchlight the pale ones all turn white
@@ -232,7 +234,7 @@ function knight(def, tall) {
   const spring = { yaw:[0, 0], lean:[0, 0], side:[0, 0], hip:[0, 0], lunge:[0, 0] };
   const pull = (n, to, rate, dt) => { const s = spring[n]; for (let left = dt; left > 0; left -= 0.012) { const h = Math.min(left, 0.012); s[1] += ((to - s[0]) * rate * rate - 2 * DAMP * rate * s[1]) * h; s[0] += s[1] * h; } return s[0]; };
   let front = -1, across = 0, walk = Math.random() * 6, air = 0, run = 0, crouch = 0, dash = 0;
-  const feel = FEEL[def.id] || { snap:0.1, cock:0.55 };
+  const feel = FEEL[def.id] || { snap:0.1, cock:0.55 }; let link;
   function pose(st, dt) {
     const S0 = STANCE[st.guard], hold = !S0 ? guard : def.shield ? { ...S0, ls:guard.ls, la:guard.la, le:guard.le, yaw:S0.yaw * 0.4 + 0.2 } : def.weapon === 'Dual blades' ? { ...S0, ls:S0.rs * 0.8 - 0.1, la:0.35, le:S0.re * 0.9, lw:S0.rw * 0.85, yaw:S0.yaw * 0.5 } : light && st.guard !== 'press' ? { ...S0, ls:0.35, la:0.55, le:1.1, low:S0.low + 0.14, lean:S0.lean + 0.14 } : S0;
     let want = hold, k = Math.min(1, dt * (heavy ? 9 : light ? 17 : 12)), hit = 0, bend = 0, side = 0, turn = 0, lunge = 0;
@@ -280,10 +282,11 @@ function knight(def, tall) {
     for (const q of tails) q.g.rotation.z = q.i === 0 ? -0.12 - 0.5 * st.moving - lean * 0.6 - hit * 0.3 - air * 0.5 : Math.sin(st.time * 2.4 - q.i * 0.9 + q.z * 9) * 0.07 - 0.1 * st.moving;
     const pulse = 1 + Math.sin(st.time * (st.tech ? 14 : 2.6)) * (st.tech ? 0.25 : 0.08); core.scale.setScalar(pulse * (st.tech ? 1.4 : 1)); core.rotation.y += dt * 1.5; ether.scale.setScalar(1 + Math.sin(st.time * 1.9) * 0.1);
     m.glow.emissiveIntensity = st.stain ? 0.05 : st.tech ? 2 : hit ? 1.6 : 0.95; m.ether.emissiveIntensity = st.burnlife ? 3 : 1.4;
+    if (st.joined) { link ??= joined({ root, body, hips, torso, head, arms, legs, th, sh, W, H, shield:def.shield }, def.id); link?.(st, dt, { go, air, low, whirl, front:fore / LUNGE, fore }); }
     fall(root, body, st, 0.16);
   }
   const k = tall ? tall / (1.95 * H) : 1; root.scale.setScalar(k);
-  return { root, pose, tip, k, height: 1.95 * H * k, tint: el, id:def.id, blades, limbs };
+  return { root, pose, tip, k, height: 1.95 * H * k, tint: el, id:def.id, blades, limbs, get link() { return link; }, rig:{ hips, torso, head, arms, legs } };
 }
 function fall(root, body, st, lift) { const f = ease(clamp(st.fallen || 0, 0, 1)); body.rotation.z = f * 1.5; body.position.y = f * lift; }
 

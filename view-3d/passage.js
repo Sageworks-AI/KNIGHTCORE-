@@ -10,6 +10,7 @@
  * Where the dungeon has passages (core/passages.js) their first metres are drawn behind a door before you reach it, and in one you see the room at the end you face: state.sceneOf(id) gives its battle,
  * and state.roadIn(passage) those who are on the way in it. way.js draws the passage. No more than one passage or room is built in one frame.
  * state.cleared(id) says whether a room has the mark of a cleared one on its floor (waymark.js). Without it no room has.
+ * state.joined says whether somebody alone is drawn as one connected body (joined.js). In a fight its version says so: from v3 on.
  * look names one of PASSAGE_LOOKS, or 'own' for the look the room itself has.
  * A fight moves in steps of 1/60 whatever the screen does, and bodies are drawn between their last two places, so seen(u) is a unit where it is drawn.
  * onStep(dt) runs after each step of the battle, so the page can start another. onTechnique(u) runs when one opens.
@@ -27,8 +28,10 @@ import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, op
 import { FEEL, statsOf } from '../core/roster.js';
 import { trapsOn } from '../core/traps.js';
 import { CARRIERS } from '../core/aura.js';
+import { BODIES } from '../core/knight-bodies.js';
 import { beastAura } from './aura.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
+import { bodyView } from './body-view.js';
 import { ETHER, GLOW, make, strikeAt } from './figures.js';
 import { bandOf, raise } from './hall.js';
 import { cutMark, knightAura } from './knight-aura.js';
@@ -39,7 +42,7 @@ import { stairwell } from './stairs.js';
 import { inlay } from './waymark.js';
 import { buildWay } from './way.js';
 
-const ANGLES = new URLSearchParams(location.search).has('angles');            // draws the hidden angles of the auras, for building
+const ANGLES = new URLSearchParams(location.search).has('angles'), BODY = new URLSearchParams(location.search).has('body');            // for building: the hidden angles of the auras, and the joints, weight and clocks of the bodies
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ── arcs of light and flat shapes ──
@@ -77,7 +80,7 @@ const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
   let clock2 = 0, shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, signTex, duelText = '';
-  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, things = null, snares = null, tall = 0, metric = null, bits, bitList = [], fx = [], run = null, late = 0, fight, figs = new Map(), live = true, follows = false, hung = null, well = null, veils = [], lit = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
+  let bones = null, marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, things = null, snares = null, tall = 0, metric = null, bits, bitList = [], fx = [], run = null, late = 0, fight, figs = new Map(), live = true, follows = false, hung = null, well = null, veils = [], lit = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
   // ── the passage ──
@@ -126,6 +129,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
 
   /** The mark of a cleared room, once it is one. */
   function markCleared() { if (!hall.userData.cleared && state.cleared?.(room.id)) { hall.userData.cleared = true; hall.add(inlay(room)); } }
+  /** Whether bodies are drawn as one connected body (joined.js): in fights from v3 on, and for somebody alone if the page says so. */
+  const linked = () => !!(fight.codex || state.mode === 'solo' && state.joined);
   const topOf = (room, M) => (x, z, H) => M ? ceilingAt(M, room, H, x, z) : H;
   /** The room as tall as the fight says it is now. When another fight starts here the walls travel there from where they stand, at the speed of the room. */
   function rise(sec = 99) { const M = fight && fight.M; tall = !M ? room.height : calm || !tall ? fight.height : riseTo(M, tall, fight.height, sec); const bent = (room.scale - 1) * 0.5 * (state.chaos || 0); if (upper) upper.set(tall, bent); if (things) things.set(tall * (1 + bent)); }
@@ -519,13 +524,14 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       const held = u.stop > 0, S = u.slide, sv = S ? 2 * S.t / S.over * Math.hypot(S.x, S.z) : 0, fast = S && S.fast ? clamp(S.t / S.over * 1.4, 0, 1) : 0, sa = S ? S.a - u.dir : 0, sk = u.act && u.act.sk, winds = sk && !u.act.done && (sk.leap ? u.act.t < sk.leap.from + 0.02 : sk.dash || sk.step < 0);
       const W = u.wall, onWall = W && W.leg === 'climb'; f.root.rotation.z = 0; if (onWall) { f.root.rotation.order = 'YXZ'; f.root.rotation.y = Math.atan2(W.on.nz, -W.on.nx); f.root.rotation.z = 1.2; }
       f.roar = Math.max(0, (f.roar || 0) - dt); f.look = Math.max(0, (f.look || 0) - dt);
-      if (!held) f.pose({ guard:u.guardAt, feet:u.feet, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0, dash:Math.cos(sa) > 0 ? fast : 0, crouch:u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, hurt:f.hurt, fallen:u.alive ? 0 : Math.max(0, fight.time - late - u.fell) * 1.7, open:fight.open(u) || u.spent > 0, frenzy:!!u.frenzy, spent:u.spent > 0, look:f.look > 0, calm, ends:!!(sk && sk.execute && !u.act.done), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
+      if (!held) f.pose({ guard:u.guardAt, feet:u.feet, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0, dash:Math.cos(sa) > 0 ? fast : 0, crouch:u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, ...(linked() && u.def.cls ? { joined:true, slide:S ? { left:S.t, far:Math.hypot(S.x, S.z) * S.over, fast:!!S.fast } : null, flight:u.hop ? 0.5 : sk && sk.leap ? sk.leap.to - sk.leap.from : 0 } : null), hurt:f.hurt, fallen:u.alive ? 0 : Math.max(0, fight.time - late - u.fell) * 1.7, open:fight.open(u) || u.spent > 0, frenzy:!!u.frenzy, spent:u.spent > 0, look:f.look > 0, calm, ends:!!(sk && sk.execute && !u.act.done), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
         act:u.act && u.alive && u.frozen <= 0 ? { id:u.act.sk.id, low:u.act.sk.low, move:u.act.sk.move, p:clamp(u.act.t / u.act.sk.time, 0, 1), wind:u.act.sk.wind / u.act.sk.time, cuts:u.act.cuts, limbs:u.act.sk.limb && u.bands ? limbsOf(u, u.act.sk) : null, R:u.bands ? Math.min(u.act.sk.range[1], u.bands.mid) : 0, t:u.act.t, windT:u.act.sk.wind, time:u.act.sk.time } : null }, u.frozen > 0 ? 0 : Math.min(dt, 0.1));
       if (dt && u.alive && u.burn > 0 && Math.random() < dt * 22) bit(u.x + (Math.random() - 0.5) * 0.6, 0.4 + Math.random() * 1.1, u.z + (Math.random() - 0.5) * 0.6, 0, 1.5, 0, 0.06, 0.5, GLOW.fire, 0);
       if (dt && u.alive && u.frozen > 0 && Math.random() < dt * 20) bit(u.x + (Math.random() - 0.5), Math.random() * 1.8, u.z + (Math.random() - 0.5), 0, 0.1, 0, 0.09, 0.5, '#dfe6ff', 0);
       if (dt && u.alive && u.tech && Math.random() < dt * 40) bit(u.x + (Math.random() - 0.5) * 0.9, 0.1, u.z + (Math.random() - 0.5) * 0.9, 0, 3, 0, 0.05, 0.6, GLOW[u.def.el], 0);
     }
     for (const f of figs.values()) { const u = f.seen; f.root.visible = true; if (f.onRoad) { if (f.aura) f.aura.m.visible = false; if (f.beast) f.beast.mesh.visible = false; if (f.shells) f.shells.mesh.visible = false; if (f.zone) f.zone.g.visible = false; continue; } if (f.zone) f.zone.g.visible = true; drawCircle(u, f, dt); drawAura(u, f, dt); if (u.bands) drawKill(u, f); f.root.visible = !state.bare || !!u.def.cls; } drawPrey(real); drawGloom(real);
+    if (BODY) { if (!bones) scene.add((bones = bodyView(stage)).mesh); bones.draw([...figs].filter(([u, f]) => BODIES[u.def.id] && u.alive && !f.onRoad).map(([u, f]) => ({ name:u.def.name, id:u.def.id, f, act:f.seen.act }))); }
     for (const e of fx) { e.t += dt; e.step(Math.min(1, e.t / e.life)); } { const done = fx.filter(e => e.t >= e.life); fx = fx.filter(e => e.t < e.life); done.forEach(e => e.end()); }
     drawWaves(); drawDrops(); marks.draw(fight, dt); if (snares && snares.traps === room.traps) snares.draw(trapsOn(fight), tall); for (const [q, w] of ways) w.snares?.draw(state.walker.trapsOf(q)); drawBreath(dt);
     const o = draw.o || (draw.o = new THREE.Object3D()); bitList = bitList.filter(b => (b.life -= dt) > 0);

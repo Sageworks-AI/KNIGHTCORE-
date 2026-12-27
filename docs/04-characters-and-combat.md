@@ -5,10 +5,12 @@
 - `core/versions.js`: the versions of the fight. `core/play.js`: a fight on a fixed step, saved and played again. See [Versions and replays](#versions-and-replays).
 - `view-3d/figures.js`: the bodies, built from simple shapes, and how they pose. A limb is put on the same point of the cut as the arc (`pointOf`).
 - `view-3d/aura.js`: the auras of monsters, one way of moving for each. `view-3d/knight-aura.js`: those of the knights, by the rules in `core/aura.js` ([09-aura.md](09-aura.md)).
+- `core/body.js`, `core/knight-bodies.js` and `view-3d/joined.js`: a knight as one connected body. In fights of `v3` and later it corrects the pose, so that the weight stays over the feet, the feet stay where they stand and the trunk answers the swing. It changes no fight. See [10-connected-body.md](10-connected-body.md), also for the times a body would need for every cut.
 - `view-3d/blocks.js`: turns lists of blocks into walls and floors.
 - `view-3d/hall.js`: the upper walls, the vault, and how they rise.
 - `view-3d/passage.js`: the room a fight is in, camera and effects. `view-3d/marks.js`: what fights leave on the room.
 - `demos/passage.html`: the page, with its controls and character sheets.
+- For building, `?body` in the address of the page shows the joints, the centre of gravity and each part's clock, and `?angles` the hidden angles of the auras.
 - `test/battle.test.js` checks the rules. `tools/simulate.js` plays many fights and counts who wins: `node tools/simulate.js`.
 
 ```js
@@ -77,7 +79,7 @@ With metrics these are only part of it. Two plain blows with a limb come between
 **Height** is the range they are born in. `node tools/simulate.js --metrics` plays with whatever the seed gives.
 
 ## One cut, three numbers
-A cut is `{ roll, from, to }` in degrees. Roll 0 is level and 90 is upright. The arm, the body and the arc of light are all drawn from it, so they always agree. The same numbers give the slice of the range circle that can be hit (`sectorOf`). Outside that slice nothing lands.
+A cut is `{ roll, from, to }` in degrees. Roll 0 is level and 90 is upright. The arm, the body and the arc of light are all drawn from it, so they always agree. Where the connected body turns the trunk, the arm is turned back by as much. The same numbers give the slice of the range circle that can be hit (`sectorOf`). Outside that slice nothing lands.
 
 ## Basics and guards
 | Guard | What it is |

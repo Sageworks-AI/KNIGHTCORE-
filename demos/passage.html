@@ -148,7 +148,7 @@ function startFight() {
   const M = pick(state.monsters,'shallow','deep'); passage.show(play({ knights:pick(state.knights,'ember','night'), monsters:M, sizes:M.map(sizeFor), seed:state.seed * 7919, room:place, version:state.rules }));
 }
 function startSolo() {
-  if (!passage.ready) return; const d = byId[state.who]; gone = 0;
+  if (!passage.ready) return; const d = byId[state.who]; gone = 0; state.joined = !!battle({ version:state.rules }).codex;                       // drawn as the chosen rules would draw it
   const fight = battle({ demo:true, seed:5, room:place, version:ALONE[state.rules] || state.rules }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1)), away = d.cls ? 1.6 : u.r + 1.9, p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
   u.dir = 0; u.home = 0; p.home = p.away = away; p.homeZ = 0; p.dir = Math.PI; u.aura = 100; u.life = u.max; passage.show(fight); presses = []; wanted = null; showReach(null);
 }

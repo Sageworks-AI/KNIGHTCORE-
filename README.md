@@ -70,7 +70,7 @@ ways.save();                 // plain JSON. ways.load(saved) takes it back in a 
 | `data` | The content as JSON, and the golden files, the records that seeded fights, maps and floors are checked against. |
 | `demos` | One page for each part. |
 | `docs` | What was decided, how the rules work, and the phases ahead. |
-| `tools` | Export the data, and count who wins over many fights. |
+| `tools` | Export the data, count who wins over many fights, and set the times of the rules beside those of a body. |
 
 ### Check it
 

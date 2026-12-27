@@ -9,3 +9,7 @@
 #cap { position:absolute; left:14px; top:10px; max-width:70%; pointer-events:none; text-shadow:0 0 5px #000, 0 0 3px #000; } #cap b { font-size:17px; color:var(--gold2); font-weight:600; }
 /* over a door or a stair, for whoever walks */
 .sign { position:absolute; left:0; top:0; pointer-events:none; white-space:nowrap; padding:2px 7px; background:#0a0810c0; border:1px solid #4a3f66; font:400 12px/1.35 'Share Tech Mono', monospace; color:#e8dcae; }
+/* ?body: how long each part of a knight takes */
+.clocks { position:absolute; z-index:200000; right:14px; top:10px; pointer-events:none; border-collapse:collapse; background:#0a0810d0; border:1px solid #4a3f66; font:400 13px/1.35 'Share Tech Mono', monospace; color:#e8dcae; } .clocks caption { font-size:12px; color:#c9c2ae; background:#0a0810d0; }
+.clocks th, .clocks td { padding:1px 7px; text-align:right; font-weight:400; } .clocks th[scope=row] { text-align:left; } .clocks .now { color:#0a0810; background:var(--gold2); font-weight:700; }
+@media (max-width:860px) { .clocks { right:6px; top:84px; font-size:12px; } .clocks th, .clocks td { padding:0 4px; } }

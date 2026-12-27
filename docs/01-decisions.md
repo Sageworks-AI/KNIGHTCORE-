@@ -79,6 +79,19 @@
 | What the codex keeps on a knight is put down between fights, a held radiance too | Guess |
 | The dungeon and the passage use the codex. A character shown alone uses the rules below it | Guess |
 
+## The connected body
+| | |
+|---|---|
+| A body is one system: when one part moves, the parts joined to it answer | Yours |
+| It is made from human measures, weights, joints and the centre of gravity, and covers jumping back and folding the legs | Yours |
+| Every part has its own clock | Yours |
+| It changes how a move looks from `v3` on, never when it hits or where a body stands | Guess |
+| What each knight, armour and weapon weighs, and that everybody is as strong for their size | Guess |
+| How a sweep is shared out between hips, arm and blade | Guess |
+| When a foot steps, how far the hips may go and how much the trunk may answer (the numbers at the top of `view-3d/joined.js`) | Guess |
+| A rush lifts both feet off the floor, and a cut that turns the body round lifts them a little | Guess |
+| A character shown alone is drawn this way too when `v3` is chosen | Guess |
+
 ## Living in the dungeon
 | | |
 |---|---|
