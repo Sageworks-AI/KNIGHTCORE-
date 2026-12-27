@@ -1,0 +1,564 @@
+{
+ "fights": [
+  {
+   "knights": "ember",
+   "monsters": "shallow",
+   "seed": 1,
+   "won": "knights",
+   "time": 36.55,
+   "events": {
+    "lock": 9,
+    "cast": 90,
+    "rush": 116,
+    "impact": 37,
+    "contact": 83,
+    "hit": 108,
+    "cut": 100,
+    "climb": 11,
+    "guard": 36,
+    "codex": 9,
+    "footing": 4,
+    "block": 3,
+    "ignite": 4,
+    "miss": 18,
+    "drop": 40,
+    "dodge": 6,
+    "parry": 2,
+    "burnlife": 5,
+    "answer": 5,
+    "radiance": 8,
+    "freeze": 2,
+    "clash": 2,
+    "stagger": 1,
+    "technique": 2,
+    "step": 6,
+    "heal": 1,
+    "techdone": 2,
+    "aggro": 2,
+    "frenzy": 3,
+    "crack": 3,
+    "fall": 3,
+    "react": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     31.657
+    ],
+    [
+     "sigrid",
+     190.356
+    ],
+    [
+     "kara",
+     77.207
+    ],
+    [
+     "loom",
+     0
+    ],
+    [
+     "cairn",
+     0
+    ],
+    [
+     "squall",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "deep",
+   "seed": 2,
+   "won": "knights",
+   "time": 48.133,
+   "events": {
+    "lock": 9,
+    "cast": 117,
+    "rush": 130,
+    "impact": 41,
+    "codex": 12,
+    "contact": 125,
+    "hit": 149,
+    "cut": 132,
+    "climb": 14,
+    "drop": 31,
+    "ignite": 5,
+    "guard": 53,
+    "miss": 14,
+    "answer": 10,
+    "parry": 6,
+    "dodge": 5,
+    "burnlife": 7,
+    "heal": 6,
+    "radiance": 17,
+    "react": 13,
+    "footing": 5,
+    "bash": 1,
+    "block": 3,
+    "freeze": 4,
+    "end": 1,
+    "spent": 3,
+    "crack": 3,
+    "technique": 3,
+    "step": 9,
+    "frenzy": 3,
+    "techdone": 3,
+    "aggro": 4,
+    "fall": 3,
+    "ward": 3,
+    "stain": 1,
+    "clash": 1,
+    "stray": 1,
+    "empty": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     184.206
+    ],
+    [
+     "sigrid",
+     18.907
+    ],
+    [
+     "kara",
+     83.767
+    ],
+    [
+     "silt",
+     0
+    ],
+    [
+     "coil",
+     0
+    ],
+    [
+     "watcher",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "grave",
+   "seed": 3,
+   "won": "monsters",
+   "time": 70.117,
+   "events": {
+    "lock": 12,
+    "rush": 129,
+    "shell": 58,
+    "cast": 235,
+    "shellbreak": 51,
+    "contact": 180,
+    "hit": 208,
+    "coreoff": 2,
+    "cut": 200,
+    "leap": 11,
+    "impact": 99,
+    "dodge": 21,
+    "guard": 57,
+    "miss": 23,
+    "stray": 1,
+    "codex": 22,
+    "block": 3,
+    "mark": 3,
+    "strike": 3,
+    "radiance": 5,
+    "stagger": 8,
+    "jump": 6,
+    "footing": 9,
+    "clash": 6,
+    "drop": 24,
+    "answer": 11,
+    "parry": 7,
+    "burnlife": 1,
+    "technique": 2,
+    "step": 6,
+    "techdone": 2,
+    "crack": 3,
+    "aggro": 1,
+    "ward": 2,
+    "frenzy": 1,
+    "spent": 1,
+    "fall": 4,
+    "deathless": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     0
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     84.333
+    ],
+    [
+     "leech",
+     119.188
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "boss",
+   "seed": 4,
+   "won": "monsters",
+   "time": 67.6,
+   "events": {
+    "lock": 6,
+    "rush": 37,
+    "cast": 220,
+    "contact": 201,
+    "hit": 268,
+    "coreoff": 1,
+    "cut": 205,
+    "guard": 95,
+    "impact": 20,
+    "codex": 3,
+    "radiance": 7,
+    "frenzy": 2,
+    "breath": 4,
+    "ignite": 8,
+    "throat": 4,
+    "burnlife": 4,
+    "jump": 6,
+    "spent": 3,
+    "technique": 2,
+    "step": 6,
+    "techdone": 2,
+    "roar": 2,
+    "miss": 6,
+    "block": 1,
+    "crack": 1,
+    "deathless": 1,
+    "fall": 3,
+    "stagger": 1,
+    "end": 1,
+    "answer": 2,
+    "dodge": 1,
+    "drop": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     0
+    ],
+    [
+     "ashmaw",
+     41.474
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "shallow",
+   "seed": 5,
+   "won": "knights",
+   "time": 84.967,
+   "events": {
+    "lock": 12,
+    "cast": 177,
+    "rush": 184,
+    "climb": 14,
+    "impact": 64,
+    "miss": 22,
+    "cut": 172,
+    "contact": 159,
+    "hit": 173,
+    "block": 9,
+    "ignite": 1,
+    "guard": 65,
+    "burnlife": 7,
+    "codex": 16,
+    "drop": 76,
+    "dodge": 16,
+    "answer": 16,
+    "radiance": 14,
+    "freeze": 6,
+    "react": 1,
+    "footing": 4,
+    "parry": 8,
+    "end": 3,
+    "technique": 2,
+    "step": 6,
+    "ended": 1,
+    "fall": 5,
+    "heal": 3,
+    "techdone": 2,
+    "ward": 3,
+    "stray": 2,
+    "clash": 2,
+    "empty": 2,
+    "crack": 3,
+    "aggro": 2,
+    "leap": 2,
+    "frenzy": 1,
+    "jump": 1,
+    "stain": 2,
+    "spent": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     0
+    ],
+    [
+     "sigrid",
+     49.319
+    ],
+    [
+     "kara",
+     0
+    ],
+    [
+     "loom",
+     0
+    ],
+    [
+     "cairn",
+     0
+    ],
+    [
+     "squall",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "deep",
+   "seed": 6,
+   "won": "monsters",
+   "time": 42.15,
+   "events": {
+    "lock": 9,
+    "cast": 85,
+    "rush": 110,
+    "guard": 27,
+    "impact": 42,
+    "codex": 8,
+    "footing": 3,
+    "clash": 1,
+    "hit": 108,
+    "cut": 96,
+    "contact": 90,
+    "climb": 12,
+    "ignite": 3,
+    "miss": 10,
+    "burnlife": 5,
+    "heal": 5,
+    "parry": 4,
+    "answer": 6,
+    "freeze": 2,
+    "dodge": 6,
+    "radiance": 7,
+    "drop": 23,
+    "bash": 1,
+    "block": 2,
+    "end": 1,
+    "technique": 2,
+    "step": 6,
+    "react": 8,
+    "ended": 1,
+    "fall": 3,
+    "crack": 1,
+    "techdone": 1,
+    "aggro": 1,
+    "frenzy": 1,
+    "spent": 1,
+    "ward": 1,
+    "jump": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     0
+    ],
+    [
+     "sigrid",
+     0
+    ],
+    [
+     "kara",
+     0
+    ],
+    [
+     "silt",
+     301.016
+    ],
+    [
+     "coil",
+     42.309
+    ],
+    [
+     "watcher",
+     114.048
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "grave",
+   "seed": 7,
+   "won": "knights",
+   "time": 42.117,
+   "events": {
+    "lock": 11,
+    "rush": 81,
+    "cast": 186,
+    "shell": 27,
+    "shellbreak": 27,
+    "contact": 144,
+    "hit": 182,
+    "coreoff": 4,
+    "cut": 166,
+    "leap": 27,
+    "impact": 57,
+    "guard": 49,
+    "codex": 10,
+    "parry": 4,
+    "answer": 8,
+    "miss": 17,
+    "footing": 3,
+    "block": 1,
+    "burnlife": 4,
+    "mark": 2,
+    "drop": 8,
+    "strike": 2,
+    "stagger": 5,
+    "jump": 5,
+    "radiance": 7,
+    "dodge": 13,
+    "stray": 1,
+    "frenzy": 3,
+    "clash": 2,
+    "crack": 3,
+    "spent": 3,
+    "technique": 3,
+    "step": 8,
+    "aggro": 2,
+    "techdone": 2,
+    "fall": 3,
+    "empty": 1,
+    "heal": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     162.328
+    ],
+    [
+     "freya",
+     105.482
+    ],
+    [
+     "eira",
+     60.573
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "boss",
+   "seed": 8,
+   "won": "knights",
+   "time": 76.317,
+   "events": {
+    "lock": 6,
+    "rush": 49,
+    "cast": 258,
+    "contact": 236,
+    "hit": 294,
+    "coreoff": 1,
+    "cut": 248,
+    "guard": 119,
+    "impact": 25,
+    "codex": 7,
+    "parry": 4,
+    "answer": 7,
+    "burnlife": 4,
+    "radiance": 6,
+    "jump": 9,
+    "drop": 16,
+    "ignite": 7,
+    "frenzy": 2,
+    "miss": 9,
+    "spent": 3,
+    "technique": 2,
+    "step": 6,
+    "roar": 2,
+    "techdone": 2,
+    "crack": 1,
+    "breath": 3,
+    "throat": 3,
+    "deathless": 1,
+    "fall": 3,
+    "end": 1,
+    "dodge": 2,
+    "empty": 1,
+    "heal": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     65.652
+    ],
+    [
+     "ashmaw",
+     0
+    ]
+   ]
+  }
+ ]
+}

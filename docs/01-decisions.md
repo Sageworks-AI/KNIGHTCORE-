@@ -62,6 +62,23 @@
 | Tall rooms that show how small people are, driven by the angles, taller for bigger monsters | Yours. Half the outside angle is a guess |
 | Marks that react with each other and wear the room down | Guess, from "more effects to the environment" |
 
+## Codex
+| | |
+|---|---|
+| Pages with conditions, whose equation gives the outcome. Weight class first and aura last. Every page says what the engine gains | Yours |
+| The foot in front and its angle decide how strong the sword is | Yours |
+| A blocked blow moves the feet: stumble, long back, lock forward, shield bash | Yours |
+| Aura let out in costly bursts for attack, block, parry, debuffs and motion, or held open by high-level knights until it is gone | Yours |
+| The six names of the laws, the word radiance, and nearly all the numbers (`TUNE`, `LEVELS` and `BUILD` in `core/codex.js`) | Guess |
+| Waste is lack of mastery, and mastery is aura that keeps its shape, like ground that takes water | Yours |
+| Effects drawn from what an element means, and everything is aura, whatever the element | Yours |
+| Skin first, then a wider circle as the fighter rises, sword and body in one sequence | Yours |
+| Hidden angles for aura that move with the angles of the attack | Yours |
+| The numbers, the five names for mastery, one blade layer for each stage, the four patterns, aura that trails behind, and each knight's mastery | Guess |
+| What earth, lightning, ice, nature, void and the five kinds of aura mean | Guess |
+| What the codex keeps on a knight is put down between fights, a held radiance too | Guess |
+| The dungeon and the passage use the codex. A character shown alone uses the rules below it | Guess |
+
 ## Living in the dungeon
 | | |
 |---|---|

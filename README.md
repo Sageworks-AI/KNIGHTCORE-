@@ -16,6 +16,7 @@ python3 -m http.server 8000
 - **Elements**: eight elements roaming a field, each with its own code effect and its own way of growing.
 - **Dungeon**: ten floors made from crossing angles, each with its own shapes, looks, roofs and monsters, and every room from inside. On foot, **T** opens the rooms that have been cleared, to travel back to. A switch goes back to three plain floors.
 - **Passage**: six knights against seven monsters and a dragon, with a sheet for every character. Monsters come in sizes, strike with their own limbs, go into a frenzy, hunt the weakest and can end a life. One switch picks the version of the rules, and a copied link plays the same fight again.
+- **Codex**: the rules for one blow meeting one knight. Feet, speed, angles and aura decide between a block, a parry, a dodge and a clash, and the page shows the sum.
 
 The demos load three.js r128 and two fonts from the internet.
 
@@ -25,7 +26,7 @@ The demos load three.js r128 and two fonts from the internet.
 import { play } from './core/play.js';
 
 const run = play({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7, version:'v2' }), { fight } = run;
-// version v1 is the plain rules: one size, no limbs, no frenzy. core/versions.js lists them all
+// version v1 is the plain rules: one size, no limbs, no frenzy. v3 adds the codex. core/versions.js lists them all
 // add room:buildField(43).rooms[5] to fight in a room of a dungeon, in place of the passage
 run.advance(1 / 60);         // the time since the last frame. Any frame rate gives the same fight
 fight.units; fight.marks;    // state to draw

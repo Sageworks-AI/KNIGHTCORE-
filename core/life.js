@@ -27,6 +27,7 @@
  *           A knight who falls out there comes back on the page where it fell half the time, so not every search starts from home.
  *           life.visit(id) counts you as an explorer in that room, null as gone. life.reveal(floor, px, py) opens a page at once. life.up is everyone who is awake.
  * METRICS   createLife(field, { metrics:METRICS }) gives every monster a size and every room a height: life.scenes[id].height. Without it nothing changes.
+ * VERSION   createLife(field, { version:'v3' }) gives every fight the rules of that version (versions.js), with its metrics. What a version keeps on a fighter is for one fight: it is put down when that is over, and on the way into a room.
  * The same seed and time always give the same dungeon, if nobody visits.
  */
 import { battle, Battle } from './battle.js';
@@ -79,9 +80,10 @@ export function crowdFor(field) {
 /** Who may live on a new page of a floor, as packs. */
 const newcomers = (field, floor) => { if (field.plan) { const own = packsOf(field.plan[floor]); return own.filter(p => p.every(id => MONSTERS.find(d => d.id === id).roam !== 'keep')); } const last = field.floors.length - 1, all = MONSTERS.filter(d => !d.boss), own = all.filter(d => Math.round((SETS[d.set].depth ?? 0) * last) === floor); return (own.length ? own : all).map(d => [d.id]); };
 
-export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field), metrics = null } = {}) {
+export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field), metrics = null, version } = {}) {
+  if (version && metrics) throw new Error('Give a dungeon a version or metrics, not both: the version decides which rules it has.'); const rules = version ? { version } : { metrics };
   const { rooms } = field, layers = createLayers(field), rng = mkRng(field.seed * 71 + 5), events = [], ears = [];
-  const scenes = rooms.map(room => battle({ room, seed:room.seed, metrics })), nursery = battle({ seed:field.seed + 1, metrics }), air = new Air({ w:field.W, h:field.H, chaos:0, seed:field.seed + 2 });
+  const scenes = rooms.map(room => battle({ room, seed:room.seed, ...rules })), nursery = battle({ seed:field.seed + 1, ...rules }), air = new Air({ w:field.W, h:field.H, chaos:0, seed:field.seed + 2 });
   const defs = Object.fromEntries([...KNIGHTS, ...MONSTERS].map(d => [d.id, d])), pick = a => a[Math.floor(rng() * a.length)];
   const say = (type, o) => { const e = { type, at:time, ...o }; for (const f of ears) f(e); if (events.length < 200) events.push(e); };
   let time = 0, owed = 0; field.chaos ??= 0;
@@ -112,7 +114,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   /** The page on that side, with somebody in it. */
   function open(p, side) {
     if (p.next[side]) return p.next[side]; const { page, hung } = grow(field, p, side);
-    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed, metrics })); const kinds = newcomers(field, page.floor), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
+    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed, ...rules })); const kinds = newcomers(field, page.floor), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
     for (let n = Math.max(1, Math.round(page.rooms.length / SPARSE)); kinds.length && n > 0;) { let lead = null; for (const id of pick(kinds)) { const a = enlist(id, quiet.length ? quiet : page.rooms, lead); lead ??= a; wake(a, a.home); place(a); n--; } }
     say('grew', { page:page.index }); for (const room of hung) say('doors', { room }); return page;
   }
@@ -144,7 +146,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
     for (const u of s.units) if (!u.alive && u.actor.fellAt === null) { const a = u.actor; a.fellAt = time; a.backAt = time + (a.def.boss ? 90 : between(rng, 22, 40)); say('fell', { actor:a, room:id }); }
     if (!s.over || s.time - s.overAt < AFTER) return;
     s.hot = false; s.over = null; s.waves = []; s.drops = []; s.duels = [];
-    for (const u of s.units) if (u.alive) { Battle.calm(u); u.actor.wait = between(rng, 1, 4); } say('won', { room:id, side:of(id, 'knights').length ? 'knights' : 'monsters' });
+    for (const u of s.units) if (u.alive) { Battle.calm(u); s.forget?.(u); u.actor.wait = between(rng, 1, 4); } say('won', { room:id, side:of(id, 'knights').length ? 'knights' : 'monsters' });
   }
 
   // ── elements on the road ──

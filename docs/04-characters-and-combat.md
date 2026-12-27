@@ -4,7 +4,7 @@
 - `core/metrics.js`: sizes, limbs, tempo, frenzy and the rest, for a battle given `metrics:METRICS`. The rules are in `core/measure.js` and `core/beasts.js`, and [07-metrics.md](07-metrics.md) explains them. The dungeon and the passage use them.
 - `core/versions.js`: the versions of the fight. `core/play.js`: a fight on a fixed step, saved and played again. See [Versions and replays](#versions-and-replays).
 - `view-3d/figures.js`: the bodies, built from simple shapes, and how they pose. A limb is put on the same point of the cut as the arc (`pointOf`).
-- `view-3d/aura.js`: the auras of monsters, one way of moving for each.
+- `view-3d/aura.js`: the auras of monsters, one way of moving for each. `view-3d/knight-aura.js`: those of the knights, by the rules in `core/aura.js` ([09-aura.md](09-aura.md)).
 - `view-3d/blocks.js`: turns lists of blocks into walls and floors.
 - `view-3d/hall.js`: the upper walls, the vault, and how they rise.
 - `view-3d/passage.js`: the room a fight is in, camera and effects. `view-3d/marks.js`: what fights leave on the room.
@@ -19,10 +19,10 @@ fight.events.splice(0);      // what happened, for effects and sound
 ```
 
 ## Versions and replays
-A version is one set of fight rules, listed in `core/versions.js`. `v1` is the plain rules, `v2` adds the metrics. A later version is a layer over the one before.
+A version is one set of fight rules, listed in `core/versions.js`. `v1` is the plain rules, `v2` adds the metrics, `v3` adds [the codex](08-codex.md). A later version is a layer over the one before.
 
 - A released version never changes its fights. New rules are a new version.
-- Every version has its own record of seeded fights in `data/`, and `test/versions.test.js` plays them again: `golden.json` for `v1`, `golden-metrics.json` for `v2`.
+- Every version has its own record of seeded fights in `data/`, and `test/versions.test.js` plays them again: `golden.json` for `v1`, `golden-metrics.json` for `v2`, `golden-codex.json` for `v3`.
 
 ```js
 import { play, replay } from './core/play.js';

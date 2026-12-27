@@ -26,10 +26,12 @@ import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, stretches, wallsOf } from '../core/room.js';
 import { FEEL, statsOf } from '../core/roster.js';
 import { trapsOn } from '../core/traps.js';
+import { CARRIERS } from '../core/aura.js';
 import { beastAura } from './aura.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
 import { ETHER, GLOW, make, strikeAt } from './figures.js';
 import { bandOf, raise } from './hall.js';
+import { cutMark, knightAura } from './knight-aura.js';
 import { stand } from './objects.js';
 import { lay } from './traps.js';
 import { createMarks } from './marks.js';
@@ -37,6 +39,7 @@ import { stairwell } from './stairs.js';
 import { inlay } from './waymark.js';
 import { buildWay } from './way.js';
 
+const ANGLES = new URLSearchParams(location.search).has('angles');            // draws the hidden angles of the auras, for building
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ── arcs of light and flat shapes ──
@@ -166,7 +169,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   // ── who is on stage ──
   /** A knight as tall as the metrics make it, a monster as large as it was born. */
   const sized = u => u.def.cls ? { tall:fight.M?.bodies[u.def.id]?.tall } : { size:u.size };
-  function drop(u) { const f = figs.get(u); scene.remove(f.root); if (f.zone) dropGroup(f.zone.g); if (f.aura) { scene.remove(f.aura.m); f.aura.m.geometry.dispose(); f.aura.m.material.dispose(); } f.beast?.end(); f.kill?.end(); f.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); f.tag?.remove(); figs.delete(u); }
+  function drop(u) { const f = figs.get(u); scene.remove(f.root); if (f.zone) dropGroup(f.zone.g); if (f.aura) { scene.remove(f.aura.m); f.aura.m.geometry.dispose(); f.aura.m.material.dispose(); } f.beast?.end(); f.shells?.end(); f.kill?.end(); f.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); f.tag?.remove(); figs.delete(u); }
   function clearFigures() { for (const u of [...figs.keys()]) drop(u); { const old = fx; fx = []; old.forEach(e => e.end()); fx = []; } for (const m of waves.values()) m.end(); waves.clear(); for (const s of prey.values()) s.end(); prey.clear(); for (const m of rainFx.values()) m.end(); rainFx.clear(); marks?.clear(); if (fireLight) fireLight.intensity = 0; focus = null; duelText = ''; bitList = []; tags.innerHTML = ''; }
   function bring(u) {
     const D = u.def, f = gl ? make(D, sized(u)) : { root:null, pose() {}, height:2, k:1 }; if (u.top) f.height = u.top; if (gl) scene.add(f.root);
@@ -238,10 +241,17 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     if (u.def.els) return limbPath(u, c, sk, hit);
     const W = statsOf(u.def).weight, R = Math.max(1.5, sk.shape === 'line' && !c.thrust ? 2.6 : sk.range[1] + 0.2), life = 0.24 + W * 0.08 + (sk.last ? 0.1 : 0);
     if (sk.thrown) throwEdge(u, c, hit);
+    const y = (sk.low ? 0.55 : 1.12) * figs.get(u).k + (u.y || 0);
     for (const roll of c.hand === 'both' && !c.thrust ? [c.roll, 180 - c.roll] : [c.roll]) {
-      const g = arcMesh({ ...c, roll }, R, R * (0.13 + W * 0.075) * (sk.last ? 1.25 : 1), u.def.el, hit); g.position.set(u.x, (sk.low ? 0.55 : 1.12) * figs.get(u).k + (u.y || 0), u.z); g.rotation.y = -u.dir; scene.add(g);
+      if (CARRIERS[u.def.id]) { markPath(u, { ...c, roll }, R, y, life, hit, W); continue; }
+      const g = arcMesh({ ...c, roll }, R, R * (0.13 + W * 0.075) * (sk.last ? 1.25 : 1), u.def.el, hit); g.position.set(u.x, y, u.z); g.rotation.y = -u.dir; scene.add(g);
       fadePath(g, life, c.thrust);
     }
+  }
+  /** The mark of a knight's cut: it follows the rest of the swing, then fades. */
+  function markPath(u, c, R, y, life, hit, W) {
+    const m = cutMark(u, c, R, { hold:life, floor:0.06 - y, light:hit ? 1 : 0.55, wide:0.9 + W * 0.25 }), over = FEEL[u.def.id].snap, at = clock; m.mesh.position.set(u.x, y, u.z); m.mesh.rotation.y = -u.dir; scene.add(m.mesh);
+    fx.push({ t:0, life:over * 0.5 + life, step(k) { const t = k * (over * 0.5 + life); m.draw(Math.min(1, 0.6 + t / over * 0.8), Math.max(0, t - over * 0.5), calm ? at : clock); }, end() { m.end(); } });
   }
   /** A cut let go from the ground at something out of reach. */
   function throwEdge(u, c, hit) {
@@ -275,7 +285,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     for (const w of fight.waves) { let m = waves.get(w.id); if (!m) { const g = arcMesh({ roll:w.by.def.cls ? w.roll : 0, from:62, to:-62 }, 0.95, 0.42, w.els[0], true, 0.6); g.rotation.y = -w.dir; scene.add(g); m = { g, end() { dropGroup(g); } }; waves.set(w.id, m); }
       const back = 0.6 + w.speed * late; m.g.position.set(w.x - Math.cos(w.dir) * back, 1.1, w.z - Math.sin(w.dir) * back); for (const c of m.g.children) c.material.opacity = c.userData.op * clamp((w.reach - w.gone) / 2, 0.15, 0.85); }
   }
-  // ── aura: wisps rising off the body, taller as the aura fills. Each knight's has its own shape (FEEL.aura) ──
+  // ── aura: a knight's comes from knight-aura.js and a monster's from aura.js. Under the plain rules monsters have wisps, taller as they wind up ──
   const WS = 6;
   function auraMesh(u) {
     const [n] = (FEEL[u.def.id] || { aura:[9] }).aura, two = u.def.els, geo = new THREE.BufferGeometry(), N = n * WS * 6; geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -285,7 +295,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     return { m, n, lvl:0, seed:Array.from({ length:n }, () => Math.random()) };
   }
   function drawAura(u, f, dt) {
-    if (u.def.id === 'post') return; if (u.bands) { if (!f.beast) { f.beast = beastAura(u, fight.M); scene.add(f.beast.mesh); } f.beast.draw({ u, y:u.def.fly ? f.body.position.y : (u.top || 2) * 0.5, clock, dt, camera:cam3, calm }); return; } const A = f.aura || (f.aura = auraMesh(u)), D = u.def, [, H, W, speed, sway, jag] = (FEEL[D.id] || { aura:[9, 0.9, 0.16, 0.9, 0.12, 0.2] }).aura, wind = u.act && !u.act.done ? u.act.t / u.act.sk.wind : 0;
+    if (u.def.id === 'post') return; if (CARRIERS[u.def.id]) { if (!f.shells) { f.shells = knightAura(f); scene.add(f.shells.mesh); } f.shells.draw({ u, clock, dt, camera:cam3, calm, angles:ANGLES }); return; }
+    if (u.bands) { if (!f.beast) { f.beast = beastAura(u, fight.M); scene.add(f.beast.mesh); } f.beast.draw({ u, y:u.def.fly ? f.body.position.y : (u.top || 2) * 0.5, clock, dt, camera:cam3, calm }); return; } const A = f.aura || (f.aura = auraMesh(u)), D = u.def, [, H, W, speed, sway, jag] = (FEEL[D.id] || { aura:[9, 0.9, 0.16, 0.9, 0.12, 0.2] }).aura, wind = u.act && !u.act.done ? u.act.t / u.act.sk.wind : 0;
     const want = !u.alive || u.stain > 0 || u.off > 0 ? 0 : D.cls ? (u.tech ? 1.5 : 0.12 + u.aura / 100 * 0.55 + wind * 0.3) : 0.12 + wind * 0.55 + (fight.open(u) ? 0.35 : 0); A.lvl += (want - A.lvl) * Math.min(1, dt * 7);
     A.m.visible = A.lvl > 0.03; if (!A.m.visible) return; A.m.material.opacity = Math.min(0.9, 0.12 + A.lvl * 0.75); A.m.position.set(u.x, (u.y || 0) + (D.fly ? D.fly - 0.6 : 0), u.z);
     const P = A.m.geometry.attributes.position, B = P.array, r = D.cls ? 0.36 : u.r * 0.8, tall = H * (0.55 + A.lvl * 0.9), cx = cam3.position.x - u.x, cz = cam3.position.z - u.z, l = Math.hypot(cx, cz) || 1, ax = -cz / l, az = cx / l; let i = 0;
@@ -405,7 +416,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       for (let i = 0; i < 44; i++) { const a = Math.random() * 6.283, d = R * (0.3 + Math.random() * 0.7); bit(u.x + Math.cos(a) * d, 0.1, u.z + Math.sin(a) * d, Math.cos(a), 2 + Math.random() * 3, Math.sin(a), 0.05 + Math.random() * 0.1, 0.4 + Math.random() * 0.4, c[i % c.length]); } }
   }
   function bolt(a, b, color) { let p = a; for (let i = 1; i <= 5; i++) { const k = i / 5, q = i === 5 ? b : new THREE.Vector3().lerpVectors(a, b, k).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.5)); const s = p, len = s.distanceTo(q); flash(new THREE.BoxGeometry(0.05, 0.05, len), color, 0.25, 1, null, m => { m.position.lerpVectors(s, q, 0.5); m.lookAt(q); }); p = q; } }
-  function note(u, text, color) { const e = document.createElement('div'); e.className = 'shout small'; e.textContent = text; e.style.color = color; tags.append(e); const x = u.x + 0.5, z = u.z; fx.push({ t:0, life:0.75, step(k) { place(e, x, 1.5 + k * 0.6, z, true); e.style.opacity = k > 0.6 ? (1 - k) / 0.4 : 1; }, end() { e.remove(); } }); }
+  function note(u, text, color) { const e = document.createElement('div'); e.className = 'shout small'; e.textContent = text; e.style.color = color; tags.append(e); const x = u.x + 0.5, z = u.z, up = 1.5 + 0.28 * fx.filter(q => q.note === u && q.t < 0.45).length; fx.push({ t:0, life:0.75, note:u, step(k) { place(e, x, up + k * 0.6, z, true); e.style.opacity = k > 0.6 ? (1 - k) / 0.4 : 1; }, end() { e.remove(); } }); }
   function shout(u, text, color) { const lane = fx.filter(e => e.shout && e.t < 1.1).length % 3; const e = document.createElement('div'); e.className = 'shout'; e.textContent = text; if (color) e.style.color = color; tags.append(e); fx.push({ t:0, life:1.7, shout:1, step(k) { const f = figs.get(u); if (f) place(e, f.seen.x, Math.max(f.height, 2) + 0.8 + lane * 0.42 + k * 0.25, f.seen.z, true); e.style.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; }, end() { e.remove(); } }); }
   function tell(html) { const s = log; s.insertAdjacentHTML('beforeend', `<div>${html}</div>`); while (s.children.length > 3) s.firstChild.remove(); }
 
@@ -421,11 +432,17 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     if (e.type === 'trap' || e.type === 'sprung' || e.type === 'caught') { if (gl) snapped(e); return; } if (!e.u) return;                        // marks can meet where nobody is
     const u = e.u, f = figs.get(u), n = u.def.name, y = f ? f.height * 0.55 : 1; if (!f || !gl && e.type !== 'technique') return;
     switch (e.type) {
-      case 'contact': { const late = (FEEL[e.by.def.id] || {}).late || 0; if (late) fx.push({ t:0, life:late, step() {}, end() { if (fight.units.includes(u)) impact(e); } }); else impact(e); if (e.kill || e.last && e.weight > 1) bigHit(e); break; }
+      case 'contact': { const late = (FEEL[e.by.def.id] || {}).late || 0; if (late) fx.push({ t:0, life:late, step() {}, end() { if (figs.has(u)) impact(e); } }); else impact(e); if (e.kill || e.last && e.weight > 1) bigHit(e); break; }
       case 'cut': swordPath(u, e.cut, e.sk, e.hit); break;
       case 'rush': rushFx(u, e); break;
       case 'drop': { const q = e.q; flash(flatRing(0.1, q.r), PALE[q.el], 0.28, 0.6, (m, k) => m.scale.setScalar(0.5 + k * 0.7), m => m.position.set(q.x, 0.12, q.z)); burst(q.x, 0.2, q.z, PALE[q.el], 7, 2.6, 0.05); break; }
       case 'parry': clash(u, e.by); note(u, 'Parry', '#ffe9a8'); if (!calm) shake = Math.max(shake, 0.03); break;
+      case 'clash': clash(u, e.by); note(u, 'Blades meet', '#ffe9a8'); if (!calm) shake = Math.max(shake, 0.03); break;
+      case 'footing': if (e.kind === 'stumble') { note(u, 'Stumbles', '#ffb9a0'); for (let i = 0; i < 6; i++) bit(u.x + (Math.random() - 0.5) * 0.5, 0.08, u.z + (Math.random() - 0.5) * 0.5, -Math.cos(u.dir) * 1.6, 0.7, -Math.sin(u.dir) * 1.6, 0.045, 0.4, '#d8ccb4'); } break;
+      case 'bash': note(u, 'Shield bash', '#d5dcff'); if (!calm) shake = Math.max(shake, 0.05); break;
+      case 'radiance': if (e.why === 'held') note(u, 'Radiance', PALE[u.def.el]); else { f.shells?.burst(); flash(flatRing(0.72, 0.8), GLOW[u.def.el], 0.28, 0.75, (m, k) => { if (!calm) m.scale.setScalar(1 + k * 0.9); }, m => m.position.set(u.x, 0.13, u.z)); } break;
+      case 'ward': note(u, 'Burned off', '#fff0c0'); break;
+      case 'empty': note(u, 'Aura spent', '#c9c2d8'); break;
       case 'answer': if (e.how === 'clear') { note(u, 'Out of it', '#c8fff2'); break; } if (e.sk) note(u, e.how === 'parry' ? 'Counter' : e.how === 'under' ? 'Under, and through' : 'Step back, and in', '#ffe9a8'); break;
       case 'shell': burst(u.x, 1.4, u.z, '#d8cdb4', 7, 1.6, 0.05); break;
       case 'shellbreak': note(u, 'Plate breaks', '#e8dcc0'); burst(u.x, 1.3, u.z, '#d8cdb4', 18, 3.6, 0.085); break;
@@ -502,13 +519,13 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       const held = u.stop > 0, S = u.slide, sv = S ? 2 * S.t / S.over * Math.hypot(S.x, S.z) : 0, fast = S && S.fast ? clamp(S.t / S.over * 1.4, 0, 1) : 0, sa = S ? S.a - u.dir : 0, sk = u.act && u.act.sk, winds = sk && !u.act.done && (sk.leap ? u.act.t < sk.leap.from + 0.02 : sk.dash || sk.step < 0);
       const W = u.wall, onWall = W && W.leg === 'climb'; f.root.rotation.z = 0; if (onWall) { f.root.rotation.order = 'YXZ'; f.root.rotation.y = Math.atan2(W.on.nz, -W.on.nx); f.root.rotation.z = 1.2; }
       f.roar = Math.max(0, (f.roar || 0) - dt); f.look = Math.max(0, (f.look || 0) - dt);
-      if (!held) f.pose({ guard:u.guardAt, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0, dash:Math.cos(sa) > 0 ? fast : 0, crouch:u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, hurt:f.hurt, fallen:u.alive ? 0 : Math.max(0, fight.time - late - u.fell) * 1.7, open:fight.open(u) || u.spent > 0, frenzy:!!u.frenzy, spent:u.spent > 0, look:f.look > 0, calm, ends:!!(sk && sk.execute && !u.act.done), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
+      if (!held) f.pose({ guard:u.guardAt, feet:u.feet, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0, dash:Math.cos(sa) > 0 ? fast : 0, crouch:u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, hurt:f.hurt, fallen:u.alive ? 0 : Math.max(0, fight.time - late - u.fell) * 1.7, open:fight.open(u) || u.spent > 0, frenzy:!!u.frenzy, spent:u.spent > 0, look:f.look > 0, calm, ends:!!(sk && sk.execute && !u.act.done), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
         act:u.act && u.alive && u.frozen <= 0 ? { id:u.act.sk.id, low:u.act.sk.low, move:u.act.sk.move, p:clamp(u.act.t / u.act.sk.time, 0, 1), wind:u.act.sk.wind / u.act.sk.time, cuts:u.act.cuts, limbs:u.act.sk.limb && u.bands ? limbsOf(u, u.act.sk) : null, R:u.bands ? Math.min(u.act.sk.range[1], u.bands.mid) : 0, t:u.act.t, windT:u.act.sk.wind, time:u.act.sk.time } : null }, u.frozen > 0 ? 0 : Math.min(dt, 0.1));
       if (dt && u.alive && u.burn > 0 && Math.random() < dt * 22) bit(u.x + (Math.random() - 0.5) * 0.6, 0.4 + Math.random() * 1.1, u.z + (Math.random() - 0.5) * 0.6, 0, 1.5, 0, 0.06, 0.5, GLOW.fire, 0);
       if (dt && u.alive && u.frozen > 0 && Math.random() < dt * 20) bit(u.x + (Math.random() - 0.5), Math.random() * 1.8, u.z + (Math.random() - 0.5), 0, 0.1, 0, 0.09, 0.5, '#dfe6ff', 0);
       if (dt && u.alive && u.tech && Math.random() < dt * 40) bit(u.x + (Math.random() - 0.5) * 0.9, 0.1, u.z + (Math.random() - 0.5) * 0.9, 0, 3, 0, 0.05, 0.6, GLOW[u.def.el], 0);
     }
-    for (const f of figs.values()) { const u = f.seen; f.root.visible = true; if (f.onRoad) { if (f.aura) f.aura.m.visible = false; if (f.beast) f.beast.mesh.visible = false; if (f.zone) f.zone.g.visible = false; continue; } if (f.zone) f.zone.g.visible = true; drawCircle(u, f, dt); drawAura(u, f, dt); if (u.bands) drawKill(u, f); f.root.visible = !state.bare || !!u.def.cls; } drawPrey(real); drawGloom(real);
+    for (const f of figs.values()) { const u = f.seen; f.root.visible = true; if (f.onRoad) { if (f.aura) f.aura.m.visible = false; if (f.beast) f.beast.mesh.visible = false; if (f.shells) f.shells.mesh.visible = false; if (f.zone) f.zone.g.visible = false; continue; } if (f.zone) f.zone.g.visible = true; drawCircle(u, f, dt); drawAura(u, f, dt); if (u.bands) drawKill(u, f); f.root.visible = !state.bare || !!u.def.cls; } drawPrey(real); drawGloom(real);
     for (const e of fx) { e.t += dt; e.step(Math.min(1, e.t / e.life)); } { const done = fx.filter(e => e.t >= e.life); fx = fx.filter(e => e.t < e.life); done.forEach(e => e.end()); }
     drawWaves(); drawDrops(); marks.draw(fight, dt); if (snares && snares.traps === room.traps) snares.draw(trapsOn(fight), tall); for (const [q, w] of ways) w.snares?.draw(state.walker.trapsOf(q)); drawBreath(dt);
     const o = draw.o || (draw.o = new THREE.Object3D()); bitList = bitList.filter(b => (b.life -= dt) > 0);

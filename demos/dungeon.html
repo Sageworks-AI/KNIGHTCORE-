@@ -415,6 +415,7 @@ import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
 import { thoseIn } from '../core/passages.js';
 import { METRICS } from '../core/metrics.js';
+import { VERSIONS } from '../core/versions.js';
 import { furnish, tellObjects } from '../core/objects.js';
 import { tellTraps } from '../core/traps.js';
 import { tellRoof } from '../core/roofs.js';
@@ -716,7 +717,7 @@ function buildRoomSelector() {
 // ── Main generate ──────────────────────────────────────────────
 function generate(seed) {
   $('seed-display').textContent = seed; $('btn-plan').lastChild.textContent = plan==='ten' ? 'TEN FLOORS' : 'THREE PLAIN FLOORS';
-  dungeon = plan==='ten' ? buildDungeon(seed, FLOORS) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { metrics:METRICS }); jobs = []; stale = false; ways = createWaypoints(life); glow = null; $('light').style.opacity = 0; listWays(false); model.field = dungeon.floors[0]; late = from; from = 0;
+  dungeon = plan==='ten' ? buildDungeon(seed, FLOORS) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { version:VERSIONS.at(-1).id }); jobs = []; stale = false; ways = createWaypoints(life); glow = null; $('light').style.opacity = 0; listWays(false); model.field = dungeon.floors[0]; late = from; from = 0;
   model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
   you = stage.walker = createWalk(dungeon, model.active, { dark:still });
   paintMap();

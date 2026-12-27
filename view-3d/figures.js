@@ -4,6 +4,8 @@
  * Every figure faces +x. state: { time, moving, v (m/s), fwd, lat (-1 to 1), y, crouch, dash, brace, act:{move,p,wind}, hurt, fallen, open, coreOff, tech, guard }
  * act.cuts are the swing angles from roster.js; the sword arm is aimed along them, so blade and arc agree.
  * A monster's plain attack has act.limbs, the limbs that make it, and act.R, how far they reach. pointOf below says where a cut is at every angle, and both the tip of the limb and the arc of light are put there.
+ * A knight's feet, if state has them: { lead:'left'|'right', deg }, the foot in front and the line from the back foot to it, 0 straight at the foe, 90 square to it. Without them the left foot leads.
+ * Knights also have blades, [{ g, from, reach, half, bend }], along +x of g, and limbs, [[from, to, r0, r1]], places on the body with its thickness there, for auras to lie on.
  * act.p runs 0 to 1 over the skill; act.wind is the moment the blow lands.
  * Two cores show on every knight: the element core in the chest, the ether core at the belt.
  */
@@ -202,6 +204,12 @@ function knight(def, tall) {
  return { a, k, f };
   });
 
+  // where steel and skin are, for auras: half is half the width of the steel, bend how much it curves
+  const node = (g, x, y, z = 0) => { const o = new T.Object3D(); o.position.set(x, y, z); g.add(o); return o; }, [from, half, curve] = { Greatsword:[0.2, 0.12, 0], 'Slab blade':[0.2, 0.2, 0], 'Sword and shield':[0.13, 0.05, 0], 'Dual blades':[0.13, 0.042, 0], 'Long thin blade':[0.12, 0.03, 0.064], 'Short curved blade':[0.09, 0.05, 0.22] }[def.weapon];
+  const blades = arms.slice(0, def.weapon === 'Dual blades' ? 2 : 1).map(A => ({ g:A.h, from, reach, half, bend:curve })), limbs = [[torso, head, 0.24 * W, 0.24 * W], [head, node(head, 0, heavy ? 0.34 : 0.26), 0.19, 0.15], [hips, torso, 0.27 * W, 0.24 * W],
+    ...arms.flatMap(A => [[A.a, A.e, 0.16 * K, 0.1 * W], [A.e, A.h, 0.1 * W, 0.08]]), ...legs.flatMap(L => [[L.a, L.k, 0.16 * W, 0.11 * W], [L.k, L.f, 0.11 * W, 0.08], [L.f, node(L.f, 0.16 * W, -0.02), 0.08, 0.06]])];
+  if (def.shield) limbs.push([node(arms[1].e.children.find(o => o.isGroup && o !== arms[1].h).children[0], 0, 0.2), node(arms[1].e.children.find(o => o.isGroup && o !== arms[1].h).children[0], 0, -0.36), 0.24, 0.12]);
+
   // the arm and blade as one straight line, pointing where the cut says: 0 degrees ahead, plus to the right, minus to the left
   const D = Math.PI / 180, dir = new T.Vector3(), tan = new T.Vector3(), nor = new T.Vector3(), M = new T.Matrix4(), q0 = new T.Quaternion(), inv = new T.Quaternion(), grip = new T.Vector3();
   function aimArm(i, roll, th, sign, w, withBody) {
@@ -223,7 +231,7 @@ function knight(def, tall) {
   const [FOL, DAMP, TURN, BEND, SIDE, LUNGE, STRIDE] = { heavy:[13, 0.5, 1.15, 1, 0.42, 0.34, 0.5], shield:[20, 0.8, 0.75, 0.5, 0.18, 0.2, 0.5], dual:[25, 0.62, 1.05, 0.6, 0.3, 0.22, 0.68], light:[36, 0.72, 1.1, 0.75, 0.36, 0.3, 0.92] }[kind];
   const spring = { yaw:[0, 0], lean:[0, 0], side:[0, 0], hip:[0, 0], lunge:[0, 0] };
   const pull = (n, to, rate, dt) => { const s = spring[n]; for (let left = dt; left > 0; left -= 0.012) { const h = Math.min(left, 0.012); s[1] += ((to - s[0]) * rate * rate - 2 * DAMP * rate * s[1]) * h; s[0] += s[1] * h; } return s[0]; };
-  let walk = Math.random() * 6, air = 0, run = 0, crouch = 0, dash = 0;
+  let front = -1, across = 0, walk = Math.random() * 6, air = 0, run = 0, crouch = 0, dash = 0;
   const feel = FEEL[def.id] || { snap:0.1, cock:0.55 };
   function pose(st, dt) {
     const S0 = STANCE[st.guard], hold = !S0 ? guard : def.shield ? { ...S0, ls:guard.ls, la:guard.la, le:guard.le, yaw:S0.yaw * 0.4 + 0.2 } : def.weapon === 'Dual blades' ? { ...S0, ls:S0.rs * 0.8 - 0.1, la:0.35, le:S0.re * 0.9, lw:S0.rw * 0.85, yaw:S0.yaw * 0.5 } : light && st.guard !== 'press' ? { ...S0, ls:0.35, la:0.55, le:1.1, low:S0.low + 0.14, lean:S0.lean + 0.14 } : S0;
@@ -252,8 +260,10 @@ function knight(def, tall) {
     // legs: the stride is as long as the build allows, and turns over exactly as fast as the ground goes by
     const v = (st.v || 0) / root.scale.x, go = clamp(v / (heavy ? 0.7 : 1.1), 0, 1) * (1 - air), reachL = STRIDE * (0.35 + 0.65 * clamp(v / (light ? 4 : 2), 0, 1)); walk += dt * v * Math.PI / (2 * (th + sh) * Math.sin(reachL * 0.9) + 0.05) * (fwd < -0.1 ? -1 : 1);
     const s = Math.sin(walk), c = Math.cos(walk), low = clamp(cur.low + crouch * (light ? 0.75 : 0.35), 0, 1.25), split = (1 - go) * (0.16 + low * 0.5) + dash * 0.45, ahead = Math.abs(fwd) >= Math.abs(lat) ? 1 : 0.25; let stand = 0;
-    legs.forEach((L, i) => { const q = i ? -1 : 1, f = q * s * reachL * go * ahead - q * split * 0.8 - fore * q * 0.9, lift = Math.max(0, q * c * (fwd < -0.1 ? -1 : 1)) * go * (heavy ? 0.85 : light ? 1.35 : 0.95);
-      L.a.rotation.z = lerp(low * 0.85 + f + lift * 0.4, i ? 1.45 : 0.35, air); L.a.rotation.x = lat * s * q * 0.42 * go; L.k.rotation.z = lerp(-low * 1.7 - lift - (f < 0 ? 0.12 : 0), i ? -1.9 : -1.25, air); L.f.rotation.z = lerp(-(L.a.rotation.z + L.k.rotation.z) * 0.9 - lift * 0.3, -0.35, air);
+    // the feet of the codex: front goes from -1, the left foot, to 1, the right, and the foot that comes forward is lifted on the way. across is how far they stand apart sideways
+    const F = st.feet, step = near(front, F && F.lead === 'right' ? 1 : -1, 13); front = F || step > -0.999 ? step : -1; across = near(across, F ? Math.sin(F.deg * D) : 0, 9); const far = F ? 0.7 + 0.5 * Math.cos(F.deg * D) : 1, pass = 1 - Math.abs(front), to = F && F.lead === 'right' ? 1 : -1;
+    legs.forEach((L, i) => { const q = i ? -1 : 1, f = q * s * reachL * go * ahead + front * q * split * far * 0.8 + front * fore * q * 0.9, lift = Math.max(0, q * c * (fwd < -0.1 ? -1 : 1)) * go * (heavy ? 0.85 : light ? 1.35 : 0.95) + (q === to ? pass * 0.45 * (1 - air) : 0);
+      L.a.rotation.z = lerp(low * 0.85 + f + lift * 0.4, i ? 1.45 : 0.35, air); L.a.rotation.x = lat * s * q * 0.42 * go - q * across * split * 0.6; L.k.rotation.z = lerp(-low * 1.7 - lift - (f < 0 ? 0.12 : 0), i ? -1.9 : -1.25, air); L.f.rotation.z = lerp(-(L.a.rotation.z + L.k.rotation.z) * 0.9 - lift * 0.3, -0.35, air);
       stand = Math.max(stand, th * Math.cos(L.a.rotation.z) + sh * Math.cos(L.a.rotation.z + L.k.rotation.z)); });
     const stamp = heavy ? Math.pow(Math.abs(c), 3) * 0.05 * go : light ? 0 : Math.abs(c) * (def.shield ? 0.012 : 0.05) * go, br = Math.sin(st.time * 2 + reach * 5) * 0.012, flinch = Math.max(0, st.hurt || 0);
     hips.position.y = lerp(stand, (th + sh) * 0.96, air) + 0.09 + stamp; hips.position.x = fore * 0.55 - flinch * 0.06;
@@ -273,7 +283,7 @@ function knight(def, tall) {
     fall(root, body, st, 0.16);
   }
   const k = tall ? tall / (1.95 * H) : 1; root.scale.setScalar(k);
-  return { root, pose, tip, k, height: 1.95 * H * k, tint: el };
+  return { root, pose, tip, k, height: 1.95 * H * k, tint: el, id:def.id, blades, limbs };
 }
 function fall(root, body, st, lift) { const f = ease(clamp(st.fallen || 0, 0, 1)); body.rotation.z = f * 1.5; body.position.y = f * lift; }
 
