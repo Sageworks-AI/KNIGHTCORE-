@@ -4,6 +4,7 @@
 import { battle } from '../core/battle.js';
 import { buildField } from '../core/dungeon.js';
 import { FLOORS } from '../core/floors.js';
+import { GROUPS } from '../core/groups.js';
 import { grow } from '../core/growth.js';
 import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
@@ -11,12 +12,16 @@ import { METRICS } from '../core/metrics.js';
 import { KNIGHTS, MONSTERS, SETS } from '../core/roster.js';
 
 const near = x => Math.round(x * 1000) / 1000;
-/** Everyone in a set, by id. */
-export const idsOf = set => SETS[set].pick || [...KNIGHTS, ...MONSTERS].filter(d => d.set === set).map(d => d.id);
+const group = id => GROUPS.list.find(g => g.id === id);
+/** Everyone in a set or in a group of monsters (core/groups.js), by id. */
+export const idsOf = set => group(set)?.pick || SETS[set].pick || [...KNIGHTS, ...MONSTERS].filter(d => d.set === set).map(d => d.id);
+
+/** The sizes a group stands in, or undefined to leave them to the seed. */
+export const sizesOf = set => group(set)?.sizes;
 
 /** rules: what else battle() is given, such as { version:'v2' }. */
 export function goldenFight(knights, monsters, seed, rules = {}) {
-  const b = battle({ knights:idsOf(knights), monsters:idsOf(monsters), seed, ...rules }), events = {};
+  const b = battle({ knights:idsOf(knights), monsters:idsOf(monsters), sizes:sizesOf(monsters), seed, ...rules }), events = {};
   while (!b.over && b.time < 150) { b.step(1 / 60); for (const e of b.events.splice(0)) events[e.type] = (events[e.type] || 0) + 1; }
   return { knights, monsters, seed, won:b.over, time:near(b.time), events, life:b.units.map(u => [u.def.id, near(u.life)]) };
 }

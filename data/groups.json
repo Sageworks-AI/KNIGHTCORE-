@@ -1,0 +1,484 @@
+{
+ "ills": {
+  "most": 2,
+  "least": 0.04,
+  "again": 6,
+  "every": 0.2,
+  "of": {
+   "fire": "burn",
+   "ice": "chill",
+   "lightning": "static",
+   "earth": "weight",
+   "water": "drench",
+   "void": "drain"
+  },
+  "own": {
+   "leech": {
+    "void": "rot"
+   }
+  },
+  "burn": {
+   "name": "Burn",
+   "el": "fire",
+   "lasts": 3,
+   "harm": 5,
+   "says": "Harm every second. Water puts it out."
+  },
+  "chill": {
+   "name": "Chill",
+   "el": "ice",
+   "lasts": 4,
+   "slow": 0.4,
+   "says": "Steps and swings are slower."
+  },
+  "static": {
+   "name": "Static",
+   "el": "lightning",
+   "lasts": 0.4,
+   "fills": 0.7,
+   "blow": 0.45,
+   "empties": 0.5,
+   "stun": 0.8,
+   "says": "It fills up while you stay. Full, it stuns."
+  },
+  "weight": {
+   "name": "Weight",
+   "el": "earth",
+   "lasts": 0.5,
+   "jump": 0.5,
+   "dodge": 0.3333333333333333,
+   "says": "Lower jumps and shorter dodges."
+  },
+  "drench": {
+   "name": "Drench",
+   "el": "water",
+   "lasts": 4,
+   "push": 0.3333333333333333,
+   "says": "Every push carries further."
+  },
+  "drain": {
+   "name": "Drain",
+   "el": "void",
+   "lasts": 0.5,
+   "aura": 6,
+   "says": "Aura runs out."
+  },
+  "rot": {
+   "name": "Rot",
+   "el": "nature",
+   "lasts": 4,
+   "heal": 1,
+   "says": "Healing does nothing. Life from a friend ends it."
+  }
+ },
+ "chains": {
+  "rise": 0.6,
+  "breaks": 0.05,
+  "again": [
+   8,
+   12
+  ],
+  "first": 3,
+  "power": 0.85,
+  "gap": 0.26,
+  "empty": 1.3,
+  "near": 1.15,
+  "turn": 420,
+  "step": 1.1,
+  "loom": {
+   "name": "Three threads",
+   "ill": "drain",
+   "blows": [
+    [
+     "rake",
+     -20
+    ],
+    [
+     "rake",
+     20
+    ],
+    [
+     "strings",
+     -67
+    ]
+   ]
+  },
+  "cairn": {
+   "name": "Rockfall",
+   "ill": "weight",
+   "blows": [
+    [
+     "stomp",
+     -22
+    ],
+    [
+     "stomp",
+     22
+    ],
+    [
+     "bite",
+     0
+    ]
+   ]
+  },
+  "squall": {
+   "name": "Wing, wing, dive",
+   "ill": "static",
+   "blows": [
+    [
+     "buffet",
+     -37
+    ],
+    [
+     "buffet",
+     37
+    ],
+    [
+     "dart",
+     0
+    ]
+   ]
+  },
+  "silt": {
+   "name": "Undertow",
+   "ill": "drench",
+   "blows": [
+    [
+     "rake",
+     -35
+    ],
+    [
+     "rake",
+     35
+    ],
+    [
+     "bite",
+     0,
+     "chill"
+    ]
+   ]
+  },
+  "coil": {
+   "name": "Whip and fang",
+   "ill": "burn",
+   "blows": [
+    [
+     "lash",
+     -45
+    ],
+    [
+     "hook",
+     45
+    ],
+    [
+     "bite",
+     0
+    ]
+   ]
+  },
+  "watcher": {
+   "name": "Three looks",
+   "ill": "drain",
+   "blows": [
+    [
+     "lash",
+     -31
+    ],
+    [
+     "lash",
+     31
+    ],
+    [
+     "spear",
+     0,
+     "static"
+    ]
+   ]
+  },
+  "leech": {
+   "name": "Claw, claw, latch",
+   "ill": "rot",
+   "blows": [
+    [
+     "rake",
+     -25
+    ],
+    [
+     "rake",
+     25
+    ],
+    [
+     "hook",
+     140
+    ]
+   ]
+  }
+ },
+ "webs": {
+  "strings": {
+   "1": 9,
+   "2": 4,
+   "3": 3
+  },
+  "life": 10,
+  "dries": {
+   "1": 8,
+   "2": 4.5,
+   "3": 1.6
+  },
+  "slack": 5,
+  "slow": 0.4,
+  "hung": 4,
+  "cut": 1.1,
+  "fire": 2,
+  "far": 9,
+  "guard": 0.65,
+  "volley": {
+   "n": 3,
+   "every": 0.12,
+   "speed": 9.5,
+   "r": 0.42,
+   "reach": 9,
+   "again": 1.5,
+   "chance": 0.35,
+   "cool": 7,
+   "wind": 0.5,
+   "time": 0.95
+  }
+ },
+ "latch": {
+  "holds": 1.5,
+  "drinks": 0.6,
+  "lets": 0.05
+ },
+ "bands": {
+  "near": 4,
+  "push": 0.1,
+  "most": 0.3,
+  "share": {
+   "1": 1,
+   "2": 0.85,
+   "3": 0.7,
+   "4": 0.6
+  },
+  "scatter": 2,
+  "together": 2,
+  "window": 0.5,
+  "patience": 0.9,
+  "every": [
+   7,
+   10
+  ],
+  "first": 4,
+  "call": 0.8,
+  "tell": 0.45,
+  "come": 1.4,
+  "half": 0.5,
+  "lost": 1,
+  "meet": 0.9,
+  "circle": 0.5,
+  "gaze": 0.5
+ },
+ "list": [
+  {
+   "id": "watched",
+   "name": "The watched",
+   "lead": "watcher",
+   "rest": "leech",
+   "least": 3,
+   "pick": [
+    "watcher",
+    "leech",
+    "leech"
+   ],
+   "sizes": [
+    1.4,
+    1.2,
+    1.2
+   ],
+   "says": "The eye drains the weakest from afar, and the leeches come to collect. Stand between them and its look.",
+   "gaze": true,
+   "round": {
+    "lead": [
+     "spear",
+     0
+    ],
+    "rest": [
+     "pounce",
+     25
+    ]
+   }
+  },
+  {
+   "id": "storm",
+   "name": "Stone and storm",
+   "lead": "cairn",
+   "rest": "squall",
+   "least": 3,
+   "pick": [
+    "cairn",
+    "squall",
+    "squall"
+   ],
+   "sizes": [
+    1.5,
+    1.3,
+    1.3
+   ],
+   "says": "The stone holds the front, and the storm goes over it. Taunt the stone and the round is off.",
+   "round": {
+    "lead": [
+     "stomp",
+     22
+    ],
+    "rest": [
+     "dart",
+     0
+    ]
+   }
+  },
+  {
+   "id": "brood",
+   "name": "The brood",
+   "lead": "loom",
+   "rest": "loom",
+   "least": 2,
+   "pick": [
+    "loom",
+    "loom",
+    "loom"
+   ],
+   "sizes": [
+    1.9,
+    1.1,
+    1.1
+   ],
+   "says": "The small ones tie, and the great one comes for whoever hangs. Cut the strings, or the small ones first.",
+   "round": {
+    "lead": [
+     "rake",
+     20
+    ],
+    "rest": [
+     "strings",
+     0
+    ],
+    "last": true,
+    "ready": 1.5
+   }
+  },
+  {
+   "id": "shoal",
+   "name": "The shoal",
+   "lead": "squall",
+   "rest": "squall",
+   "least": 2,
+   "pick": [
+    "squall",
+    "squall",
+    "squall",
+    "squall"
+   ],
+   "sizes": [
+    1.4,
+    1.2,
+    1.2,
+    1.2
+   ],
+   "says": "They circle, and dive one after the other. Stop the first and the rest lose the beat.",
+   "circle": true,
+   "round": {
+    "lead": [
+     "dart",
+     0
+    ],
+    "rest": [
+     "dart",
+     0
+    ]
+   }
+  },
+  {
+   "id": "river",
+   "name": "The river pair",
+   "lead": "silt",
+   "rest": "silt",
+   "least": 2,
+   "pick": [
+    "silt",
+    "silt"
+   ],
+   "sizes": [
+    1.9,
+    1.7
+   ],
+   "says": "One in front drenches, one behind bites. Step out, and their jaws meet.",
+   "places": [
+    0,
+    170
+   ],
+   "every": [
+    3.5,
+    5
+   ],
+   "round": {
+    "lead": [
+     "rake",
+     35,
+     "drench"
+    ],
+    "rest": [
+     "bite",
+     0
+    ],
+    "meet": true,
+    "ready": 2.8
+   }
+  },
+  {
+   "id": "pack",
+   "name": "The grave pack",
+   "lead": "leech",
+   "rest": "leech",
+   "least": 2,
+   "pick": [
+    "leech",
+    "leech",
+    "leech"
+   ],
+   "sizes": [
+    1.5,
+    0.85,
+    0.85
+   ],
+   "says": "One latches on, two drink. Fire on the one that holds lets go.",
+   "round": {
+    "lead": [
+     "hook",
+     25,
+     "latch"
+    ],
+    "rest": [
+     "rake",
+     25,
+     "drink"
+    ],
+    "ready": 1.8
+   }
+  }
+ ],
+ "balance": {
+  "shallow": 1.55,
+  "deep": 1.34,
+  "grave": 1.97,
+  "boss": 1.4
+ },
+ "power": {
+  "watched": 1.2,
+  "storm": 1.3,
+  "brood": 1.4,
+  "shoal": 1.25,
+  "river": 1.17,
+  "pack": 1.35
+ }
+}

@@ -112,6 +112,25 @@
 | In a run every step after the first counts half | Guess. In full, a rush would be a walk |
 | Ashmaw hits 16% softer than in `v3`, and the Grave Pack 23% harder | Guess, to keep every pairing between 30% and 90% |
 
+## Groups
+| | |
+|---|---|
+| Burning that grows the closer you stand | Yours |
+| Stuns, and debuffs that are different for every monster | Yours |
+| A web that holds with 3, 4 or 9 strings, by the build of the knight, and has a life bar. Friends cut it open | Yours |
+| Triple attacks | Yours |
+| The monsters there are fight in groups | Yours |
+| Every number at the top of `core/groups.js` | Guess |
+| How a debuff fades: `(1 - d / R)` squared, from skin to skin. Two at most, never the same one twice, six seconds between two stuns | Guess |
+| Which monster gives which debuff, and what ends it: water ends burn, Sigrid's life field ends rot, an open aura keeps all of them off | Guess |
+| How much life a web has, that it dries by itself, that strings let go after five seconds, and that the web falls when its spider does | Guess |
+| Nobody aims a killing blow at a knight in a web, and one spider holds one knight | Guess |
+| What the three blows of each monster are, and that it is open after them | Guess |
+| Who is in which group, that the largest leads, and what each group does in a round | Guess |
+| The ones in a group hit for less each, share aura within 4 m, and scatter for two seconds when the leader falls | Guess |
+| On a floor, monsters of one group look for each other about two times in three | Guess |
+| Ashmaw has no debuff, no chain of three and no group here | Guess. He is left for later |
+
 ## Living in the dungeon
 | | |
 |---|---|

@@ -85,6 +85,7 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
 <script type="module">
 import { battle } from '../core/battle.js';
 import { ELEMENTS as ELS, affinity } from '../core/elements.js';
+import { GROUPS } from '../core/groups.js';
 import { reachPage } from '../core/growth.js';
 import { FLOORS } from '../core/floors.js';
 import { buildDungeon, createLayers } from '../core/layers.js';
@@ -106,7 +107,7 @@ const VIEWS = { side:'From the side', duel:'One duel', top:'From above', back:'B
 const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', look:'keep', view:'side', speed:1, paused:false, seed:12, open:{}, circles:true, rules:VERSIONS.at(-1).id, size:'born' };
 const RULES = Object.fromEntries(VERSIONS.map(v => [v.id, v])), SIZES = { born:0, small:0.7, common:1, great:1.4, giant:1.9 };                 // to look at any monster in any size. The seed only makes the sizes in METRICS.bodies
 const M_OF = Object.fromEntries(VERSIONS.map(v => [v.id, battle({ version:v.id }).M])), metrics = () => M_OF[state.rules];                      // the metrics of these rules, or null
-const ALONE = { v3:'v2', v4:'v2' };                                   // the codex and the places are about two who fight, so somebody on their own is shown by the rules below them
+const ALONE = { v3:'v2', v4:'v2', v5:'v2' };                                   // the codex and the places are about two who fight, so somebody on their own is shown by the rules below them
 const sizeFor = id => { const v = METRICS.bodies[id].vary, k = SIZES[state.size]; return !v || !k ? undefined : byId[id].boss ? v[1] : k; };          // the boss has one size
 const alone = d => battle({ demo:true, seed:5, metrics:METRICS }).add(d, 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1));             // one of them, to read its numbers from
 
@@ -125,6 +126,7 @@ if (place) {
 
 // ── a copied fight: ?knights=ember&monsters=deep&seed=13&rules=v2&size=born, beside the room if there is one ──
 const SIDES = Object.fromEntries(['knights', 'monsters'].map(side => [side, { ...Object.fromEntries(Object.entries(SETS).filter(([, s]) => s.side === side)), both:{ name:'Both sets' } }]));
+for (const g of GROUPS.list) SIDES.monsters[g.id] = g;                    // the groups come after the sets, in the sizes they are written down with
 for (const [k, o] of Object.entries({ ...SIDES, rules:RULES, size:SIZES })) if (Object.hasOwn(o, asked.get(k) ?? '')) state[k] = asked.get(k);
 if (/^\d{1,9}$/.test(asked.get('seed'))) state.seed = +asked.get('seed');
 if (!place && Object.hasOwn(PASSAGE_LOOKS, asked.get('look') ?? '')) state.look = asked.get('look');
@@ -145,8 +147,8 @@ const passage = createPassage({ stage:$('stage'), canvas:$('gl'), lines:$('lines
 
 // ── who fights ──
 function startFight() {
-  if (!passage.ready) return; const pick = (k, a, b) => k === 'both' ? [...inSet(a), ...inSet(b)] : SETS[k].pick || inSet(k);
-  const M = pick(state.monsters,'shallow','deep'); passage.show(play({ knights:pick(state.knights,'ember','night'), monsters:M, sizes:M.map(sizeFor), seed:state.seed * 7919, room:place, version:state.rules }));
+  if (!passage.ready) return; const pick = (k, a, b) => k === 'both' ? [...inSet(a), ...inSet(b)] : SIDES.monsters[k]?.pick || SETS[k].pick || inSet(k), G = GROUPS.list.find(g => g.id === state.monsters);
+  const M = pick(state.monsters,'shallow','deep'); passage.show(play({ knights:pick(state.knights,'ember','night'), monsters:M, sizes:M.map((id, i) => sizeFor(id) ?? G?.sizes[i]), seed:state.seed * 7919, room:place, version:state.rules }));
 }
 function startSolo() {
   if (!passage.ready) return; const d = byId[state.who]; gone = 0; state.joined = !!battle({ version:state.rules }).codex;                       // drawn as the chosen rules would draw it
@@ -236,9 +238,17 @@ function paintBeast(d, box, back) {
     <div class="core" style="--k:var(--c)"><h3><i></i>With its elements</h3><p>One of these after every two plain blows.</p>${[...u.attacks, ...u.skills].map(card).join('')}</div>
     ${B.end ? `<div class="core" style="--k:#ff5a5e"><h3><i></i>A blow that kills</h3><p>The only red on the floor. Get out of it before it fills, or hurt ${d.name} enough to break it off.</p>${u.end ? skill(u.end, `${m1(u.end.wind)} s to fill`) : `<div class="sk"><em>Not at this size</em><b>${B.end.name}</b><small>${B.end.says}</small></div>`}</div>` : ''}
     <div class="core" style="--k:var(--gold2)"><h3><i></i>Frenzy</h3><p>Hurt it too fast and it works through this without a pause. Then it is spent for ${METRICS.frenzy.spent} seconds, and stands open.</p><button class="sk" data-sk="frenzy" aria-pressed="false"><em>${m1(d.boss ? METRICS.frenzy.lastsBoss : METRICS.frenzy.lasts)} s</em><b>See its frenzy</b><small>${B.frenzy.map(name).join(', then ').toLowerCase().replace(/^./, c => c.toUpperCase())}.</small></button></div>
+    ${chainCard(d)}
     <div class="core" style="--k:var(--c)"><h3><i></i>Aura: ${A.form}</h3><p>${A.says} It swells when it winds up, beats in a frenzy, and is gone when it is spent.</p></div>
     <div class="core" style="--k:var(--gold2)"><h3><i></i>${K.name}</h3><p>${K.says}</p><p>Below 40% life the shell cracks and the core shows: it takes 35% more from every blow. Void cuts switch it off for a moment.</p></div>
     <div class="core" style="--k:#c9c2ae"><h3><i></i>What overcomes it</h3><p>${weak.map(elName).join(', ')}.</p></div>`;
+}
+/** Its three blows in a row, and the groups it fights in, where the chosen rules have them. */
+function chainCard(d) {
+  const C = battle({ version:state.rules }).groups && GROUPS.chains[d.id], I = GROUPS.ills; if (!C) return ''; const ill = b => I[b[2] || C.ill], own = [...new Set(C.blows.map(ill))];
+  const blow = b => b[0] === 'strings' ? 'three strings' : `${METRICS.moves[b[0]].name.toLowerCase()} with ${limbName(d, moveFor(METRICS, d.id, b[0], b[1]).limb)}`, L = GROUPS.list.filter(g => g.lead === d.id || g.rest === d.id);
+  return `<div class="core" style="--k:var(--c)"><h3><i></i>Three in a row: ${C.name}</h3><p>Its aura rises, then ${C.blows.map(blow).join(', ')}. Then it stands open.</p>${own.map(q => `<p><b>${q.name}.</b> ${q.says} Strongest against its skin, nothing at the edge of its field.</p>`).join('')}</div>
+    ${L.length ? `<div class="core" style="--k:var(--gold2)"><h3><i></i>Fights in a group</h3>${L.map(g => `<p><b>${g.name}.</b> ${g.says}</p>`).join('')}</div>` : ''}`;
 }
 /** A skill of a monster with metrics, by the name on its button. */
 function beastSkill(d, id) { const u = alone(d); if (id === 'frenzy') return { id, name:'Frenzy', range:[0, u.bands.mid], shape:'ring' }; if (!id.startsWith('m-')) return [...u.attacks, ...u.skills, u.end].find(a => a && a.id === id); const m = moveFor(METRICS, d.id, id.slice(2), 0, u.size); return { ...m, power:m.power * u.force }; }

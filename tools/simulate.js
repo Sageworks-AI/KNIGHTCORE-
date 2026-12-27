@@ -1,23 +1,25 @@
 /* Plays many seeded fights and counts who wins. Run it after changing any combat number.
  *   node tools/simulate.js          every match-up, 100 fights each
- *   node tools/simulate.js 8 300    match-up 8 alone, 300 fights
+ *   node tools/simulate.js 8 300    match-up 8 alone, 300 fights. 0 to 9 are sets, 10 to 21 the groups
  *   add --version v2 to either for fights by that version of the rules (core/versions.js). --metrics is another name for v2. Without it: v1
  * Fights run on the same step as everywhere else, 1/60 of a second (core/play.js).
  */
 import { battle } from '../core/battle.js';
+import { GROUPS } from '../core/groups.js';
 import { STEP } from '../core/play.js';
 import { versionOf } from '../core/versions.js';
-import { idsOf } from './golden.js';
+import { idsOf, sizesOf } from './golden.js';
 
 const MATCHES = [[['ember'], ['shallow']], [['ember'], ['deep']], [['night'], ['shallow']], [['night'], ['deep']], [['ember', 'night'], ['shallow', 'deep']],
-  [['ember'], ['grave']], [['night'], ['grave']], [['ember'], ['boss']], [['night'], ['boss']], [['ember', 'night'], ['boss']]];
+  [['ember'], ['grave']], [['night'], ['grave']], [['ember'], ['boss']], [['night'], ['boss']], [['ember', 'night'], ['boss']],
+  ...GROUPS.list.flatMap(g => [[['ember'], [g.id]], [['night'], [g.id]]])];          // 10 to 21: the groups of monsters (core/groups.js)
 
 const args = process.argv.slice(2), at = args.indexOf('--version'), version = versionOf(at >= 0 ? args.splice(at, 2)[1] : args.includes('--metrics') ? 'v2' : 'v1').id;
 
 function play([knights, monsters], fights) {
   let wins = 0, time = 0; const events = {}, sizes = {}, people = {};
   for (let s = 1; s <= fights; s++) {
-    const b = battle({ knights:knights.flatMap(idsOf), monsters:monsters.flatMap(idsOf), seed:s * 77, version });
+    const b = battle({ knights:knights.flatMap(idsOf), monsters:monsters.flatMap(idsOf), sizes:sizesOf(monsters[0]), seed:s * 77, version });
     while (!b.over && b.time < 240) {
       b.step(STEP);
       for (const e of b.events.splice(0)) events[e.type] = (events[e.type] || 0) + 1 / fights;

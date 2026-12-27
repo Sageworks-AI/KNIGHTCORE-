@@ -1,0 +1,903 @@
+{
+ "fights": [
+  {
+   "knights": "ember",
+   "monsters": "shallow",
+   "seed": 1,
+   "won": "knights",
+   "time": 38.133,
+   "events": {
+    "lock": 8,
+    "cast": 107,
+    "rush": 127,
+    "climb": 11,
+    "drop": 37,
+    "dodge": 11,
+    "cut": 112,
+    "impact": 41,
+    "codex": 11,
+    "footing": 9,
+    "block": 5,
+    "hit": 108,
+    "contact": 86,
+    "spread": 3,
+    "miss": 13,
+    "ignite": 3,
+    "guard": 29,
+    "stray": 2,
+    "charge": 5,
+    "chain": 7,
+    "link": 15,
+    "ill": 9,
+    "radiance": 3,
+    "clash": 7,
+    "slam": 4,
+    "chainbroken": 3,
+    "cured": 9,
+    "burnlife": 5,
+    "answer": 4,
+    "letgo": 3,
+    "pinned": 2,
+    "parry": 1,
+    "stone": 5,
+    "chainend": 4,
+    "freeze": 2,
+    "ward": 13,
+    "technique": 2,
+    "step": 6,
+    "crack": 3,
+    "heal": 1,
+    "frenzy": 3,
+    "techdone": 2,
+    "chargebroken": 1,
+    "aggro": 2,
+    "fall": 3,
+    "volley": 3,
+    "spent": 1,
+    "far": 2,
+    "bounce": 1,
+    "empty": 1,
+    "stunned": 1,
+    "react": 6,
+    "turned": 2,
+    "taunt": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     133.966
+    ],
+    [
+     "sigrid",
+     186.256
+    ],
+    [
+     "kara",
+     50.809
+    ],
+    [
+     "loom",
+     0
+    ],
+    [
+     "cairn",
+     0
+    ],
+    [
+     "squall",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "deep",
+   "seed": 2,
+   "won": "knights",
+   "time": 50.85,
+   "events": {
+    "lock": 12,
+    "cast": 135,
+    "rush": 160,
+    "impact": 54,
+    "contact": 138,
+    "hit": 171,
+    "cut": 149,
+    "miss": 14,
+    "climb": 14,
+    "leap": 18,
+    "coreoff": 4,
+    "guard": 45,
+    "codex": 16,
+    "parry": 5,
+    "answer": 12,
+    "stagger": 7,
+    "chain": 9,
+    "ill": 19,
+    "charge": 8,
+    "link": 24,
+    "radiance": 13,
+    "block": 3,
+    "letgo": 7,
+    "cured": 19,
+    "kick": 1,
+    "dodge": 9,
+    "chainend": 7,
+    "stone": 5,
+    "far": 3,
+    "cross": 2,
+    "frenzy": 2,
+    "react": 7,
+    "slam": 1,
+    "stunned": 2,
+    "mark": 2,
+    "pinned": 3,
+    "stray": 2,
+    "spent": 3,
+    "turned": 4,
+    "taunt": 2,
+    "crack": 3,
+    "burnlife": 2,
+    "heal": 3,
+    "aggro": 1,
+    "end": 1,
+    "technique": 2,
+    "step": 6,
+    "drop": 16,
+    "techdone": 1,
+    "footing": 4,
+    "clash": 4,
+    "fall": 3,
+    "slab": 5,
+    "spread": 2,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0.024
+    ],
+    [
+     "freya",
+     13.509
+    ],
+    [
+     "eira",
+     124.874
+    ],
+    [
+     "silt",
+     0
+    ],
+    [
+     "coil",
+     0
+    ],
+    [
+     "watcher",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "grave",
+   "seed": 3,
+   "won": "knights",
+   "time": 60.6,
+   "events": {
+    "lock": 12,
+    "band": 1,
+    "rush": 134,
+    "shell": 86,
+    "cast": 211,
+    "impact": 76,
+    "contact": 157,
+    "hit": 191,
+    "cut": 176,
+    "shellbreak": 84,
+    "stone": 11,
+    "ignite": 5,
+    "guard": 53,
+    "miss": 27,
+    "dodge": 10,
+    "stray": 8,
+    "round": 3,
+    "slam": 9,
+    "charge": 4,
+    "latch": 2,
+    "unlatched": 1,
+    "chain": 13,
+    "letgo": 3,
+    "far": 1,
+    "link": 32,
+    "ill": 6,
+    "bounce": 1,
+    "cured": 5,
+    "react": 5,
+    "codex": 16,
+    "chainend": 9,
+    "clash": 2,
+    "block": 6,
+    "jump": 4,
+    "burnlife": 5,
+    "pinned": 2,
+    "freeze": 3,
+    "chainbroken": 3,
+    "technique": 2,
+    "step": 6,
+    "chargebroken": 1,
+    "heal": 2,
+    "kick": 4,
+    "techdone": 2,
+    "parry": 2,
+    "answer": 3,
+    "radiance": 7,
+    "footing": 5,
+    "crack": 3,
+    "drop": 8,
+    "aggro": 2,
+    "fall": 4,
+    "scatter": 1,
+    "spread": 1,
+    "ward": 8,
+    "mark": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     0
+    ],
+    [
+     "sigrid",
+     171.421
+    ],
+    [
+     "kara",
+     51.995
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "boss",
+   "seed": 4,
+   "won": "knights",
+   "time": 57.467,
+   "events": {
+    "lock": 4,
+    "rush": 48,
+    "cast": 147,
+    "contact": 122,
+    "hit": 155,
+    "coreoff": 3,
+    "cut": 137,
+    "impact": 20,
+    "codex": 10,
+    "stone": 16,
+    "miss": 12,
+    "guard": 46,
+    "parry": 2,
+    "answer": 3,
+    "burnlife": 7,
+    "drop": 8,
+    "ignite": 3,
+    "charge": 6,
+    "frenzy": 2,
+    "jump": 5,
+    "radiance": 7,
+    "letgo": 6,
+    "far": 3,
+    "cross": 2,
+    "spent": 3,
+    "pinned": 3,
+    "roar": 2,
+    "slam": 3,
+    "stunned": 3,
+    "technique": 3,
+    "step": 9,
+    "empty": 1,
+    "techdone": 3,
+    "breath": 2,
+    "block": 4,
+    "throat": 1,
+    "crack": 1,
+    "slab": 5,
+    "end": 1,
+    "dodge": 1,
+    "fall": 1,
+    "heal": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0.811
+    ],
+    [
+     "freya",
+     181.269
+    ],
+    [
+     "eira",
+     104.44
+    ],
+    [
+     "ashmaw",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "watched",
+   "seed": 5,
+   "won": "knights",
+   "time": 52.217,
+   "events": {
+    "lock": 21,
+    "band": 1,
+    "shell": 46,
+    "cast": 168,
+    "rush": 103,
+    "impact": 55,
+    "miss": 34,
+    "cut": 139,
+    "ill": 10,
+    "shellbreak": 46,
+    "contact": 114,
+    "hit": 153,
+    "codex": 17,
+    "footing": 8,
+    "block": 8,
+    "guard": 40,
+    "chain": 8,
+    "ignite": 4,
+    "link": 17,
+    "cured": 10,
+    "slam": 9,
+    "clash": 1,
+    "round": 3,
+    "burnlife": 4,
+    "chainend": 5,
+    "radiance": 5,
+    "charge": 10,
+    "letgo": 9,
+    "chainbroken": 3,
+    "far": 1,
+    "jump": 4,
+    "answer": 5,
+    "stray": 6,
+    "leap": 1,
+    "parry": 3,
+    "heal": 3,
+    "technique": 3,
+    "step": 8,
+    "react": 12,
+    "end": 1,
+    "crack": 3,
+    "techdone": 2,
+    "dodge": 5,
+    "spent": 1,
+    "mark": 1,
+    "strike": 1,
+    "stone": 4,
+    "fall": 3,
+    "scatter": 1,
+    "freeze": 1,
+    "spread": 2,
+    "latch": 1,
+    "unlatched": 1,
+    "aggro": 1,
+    "frenzy": 2,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     165.995
+    ],
+    [
+     "sigrid",
+     167.935
+    ],
+    [
+     "kara",
+     108.178
+    ],
+    [
+     "watcher",
+     0
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "storm",
+   "seed": 6,
+   "won": "knights",
+   "time": 45.7,
+   "events": {
+    "lock": 16,
+    "band": 1,
+    "cast": 126,
+    "guard": 55,
+    "rush": 131,
+    "impact": 45,
+    "codex": 8,
+    "hit": 159,
+    "footing": 3,
+    "clash": 3,
+    "cut": 140,
+    "climb": 12,
+    "miss": 11,
+    "contact": 130,
+    "coreoff": 6,
+    "dodge": 9,
+    "spread": 2,
+    "leap": 14,
+    "stagger": 11,
+    "answer": 4,
+    "round": 4,
+    "chain": 6,
+    "ill": 13,
+    "link": 13,
+    "charge": 3,
+    "cured": 13,
+    "stunned": 4,
+    "letgo": 2,
+    "chainend": 4,
+    "radiance": 9,
+    "stray": 4,
+    "drop": 22,
+    "react": 1,
+    "parry": 1,
+    "technique": 3,
+    "step": 9,
+    "end": 1,
+    "burnlife": 4,
+    "crack": 3,
+    "techdone": 3,
+    "jump": 1,
+    "kick": 1,
+    "spent": 3,
+    "frenzy": 3,
+    "aggro": 1,
+    "turned": 3,
+    "taunt": 1,
+    "slam": 3,
+    "chainbroken": 2,
+    "fall": 3,
+    "chargebroken": 1,
+    "far": 1,
+    "cross": 1,
+    "stone": 2,
+    "block": 1,
+    "scatter": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     11.409
+    ],
+    [
+     "freya",
+     135.866
+    ],
+    [
+     "eira",
+     81.194
+    ],
+    [
+     "cairn",
+     0
+    ],
+    [
+     "squall",
+     0
+    ],
+    [
+     "squall",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "brood",
+   "seed": 7,
+   "won": "knights",
+   "time": 53.2,
+   "events": {
+    "lock": 17,
+    "band": 1,
+    "rush": 92,
+    "cast": 166,
+    "impact": 44,
+    "dodge": 13,
+    "cut": 135,
+    "contact": 97,
+    "hit": 125,
+    "codex": 11,
+    "footing": 6,
+    "block": 4,
+    "ignite": 9,
+    "miss": 29,
+    "guard": 30,
+    "answer": 6,
+    "round": 4,
+    "stone": 3,
+    "volley": 9,
+    "string": 22,
+    "webbed": 5,
+    "charge": 6,
+    "drop": 25,
+    "ill": 11,
+    "stain": 3,
+    "freed": 5,
+    "mark": 1,
+    "cured": 11,
+    "burnlife": 5,
+    "letgo": 6,
+    "strike": 1,
+    "chain": 5,
+    "stray": 4,
+    "turned": 6,
+    "taunt": 2,
+    "link": 14,
+    "react": 7,
+    "freeze": 1,
+    "slam": 9,
+    "chainbroken": 2,
+    "spread": 5,
+    "chainend": 3,
+    "radiance": 4,
+    "parry": 1,
+    "cutweb": 3,
+    "jump": 4,
+    "end": 1,
+    "spent": 2,
+    "technique": 3,
+    "step": 7,
+    "ward": 9,
+    "heal": 2,
+    "techstop": 1,
+    "clash": 1,
+    "crack": 3,
+    "aggro": 1,
+    "frenzy": 3,
+    "empty": 1,
+    "techdone": 1,
+    "fall": 4,
+    "scatter": 1,
+    "pinned": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "thorin",
+     0
+    ],
+    [
+     "sigrid",
+     136.782
+    ],
+    [
+     "kara",
+     85.819
+    ],
+    [
+     "loom",
+     0
+    ],
+    [
+     "loom",
+     0
+    ],
+    [
+     "loom",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "shoal",
+   "seed": 8,
+   "won": "knights",
+   "time": 79.367,
+   "events": {
+    "lock": 17,
+    "band": 1,
+    "cast": 208,
+    "rush": 202,
+    "guard": 68,
+    "impact": 106,
+    "miss": 44,
+    "cut": 217,
+    "climb": 22,
+    "stray": 12,
+    "contact": 201,
+    "hit": 247,
+    "coreoff": 7,
+    "codex": 35,
+    "block": 6,
+    "drop": 112,
+    "stagger": 8,
+    "spread": 8,
+    "burnlife": 3,
+    "round": 7,
+    "dodge": 17,
+    "clash": 9,
+    "chain": 17,
+    "leap": 27,
+    "link": 44,
+    "ill": 22,
+    "charge": 2,
+    "radiance": 12,
+    "letgo": 2,
+    "far": 1,
+    "chainend": 12,
+    "cross": 1,
+    "footing": 10,
+    "slam": 3,
+    "chainbroken": 4,
+    "cured": 21,
+    "answer": 12,
+    "frenzy": 4,
+    "spent": 3,
+    "crack": 4,
+    "stunned": 4,
+    "aggro": 2,
+    "technique": 2,
+    "step": 4,
+    "roundbroken": 2,
+    "techstop": 1,
+    "fall": 6,
+    "deathless": 1,
+    "pinned": 2,
+    "ward": 10,
+    "parry": 6,
+    "heal": 3,
+    "empty": 1,
+    "kick": 1,
+    "over": 1,
+    "scatter": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     88.941
+    ],
+    [
+     "squall",
+     0
+    ],
+    [
+     "squall",
+     0
+    ],
+    [
+     "squall",
+     0
+    ],
+    [
+     "squall",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "ember",
+   "monsters": "river",
+   "seed": 9,
+   "won": "knights",
+   "time": 56.217,
+   "events": {
+    "lock": 11,
+    "band": 1,
+    "cast": 161,
+    "rush": 89,
+    "contact": 129,
+    "hit": 163,
+    "cut": 142,
+    "impact": 33,
+    "codex": 13,
+    "parry": 3,
+    "answer": 4,
+    "slam": 23,
+    "ignite": 4,
+    "charge": 5,
+    "chargebroken": 2,
+    "round": 5,
+    "miss": 11,
+    "guard": 33,
+    "meet": 2,
+    "stone": 9,
+    "chain": 6,
+    "ill": 18,
+    "link": 14,
+    "radiance": 11,
+    "freeze": 4,
+    "chainbroken": 3,
+    "react": 9,
+    "chainend": 3,
+    "jump": 3,
+    "cured": 18,
+    "spread": 3,
+    "technique": 2,
+    "step": 6,
+    "footing": 4,
+    "block": 3,
+    "techdone": 2,
+    "kick": 1,
+    "roundbroken": 1,
+    "burnlife": 3,
+    "heal": 8,
+    "mark": 1,
+    "letgo": 2,
+    "far": 2,
+    "bounce": 1,
+    "frenzy": 2,
+    "crack": 2,
+    "aggro": 1,
+    "clash": 1,
+    "spent": 1,
+    "dodge": 2,
+    "turned": 2,
+    "taunt": 1,
+    "fall": 2,
+    "pinned": 1,
+    "over": 1,
+    "scatter": 1
+   },
+   "life": [
+    [
+     "thorin",
+     159.949
+    ],
+    [
+     "sigrid",
+     75.855
+    ],
+    [
+     "kara",
+     140
+    ],
+    [
+     "silt",
+     0
+    ],
+    [
+     "silt",
+     0
+    ]
+   ]
+  },
+  {
+   "knights": "night",
+   "monsters": "pack",
+   "seed": 10,
+   "won": "monsters",
+   "time": 57.267,
+   "events": {
+    "lock": 15,
+    "band": 1,
+    "shell": 41,
+    "cast": 193,
+    "rush": 117,
+    "impact": 71,
+    "contact": 143,
+    "hit": 180,
+    "cut": 170,
+    "dodge": 8,
+    "shellbreak": 41,
+    "leap": 27,
+    "guard": 41,
+    "coreoff": 11,
+    "stagger": 7,
+    "miss": 33,
+    "answer": 4,
+    "chain": 11,
+    "ill": 10,
+    "link": 32,
+    "round": 4,
+    "codex": 14,
+    "block": 5,
+    "latch": 7,
+    "chainend": 9,
+    "heal": 3,
+    "stray": 9,
+    "unlatched": 7,
+    "slam": 3,
+    "spread": 4,
+    "charge": 4,
+    "chainbroken": 2,
+    "cured": 9,
+    "letgo": 4,
+    "jump": 4,
+    "footing": 4,
+    "burnlife": 4,
+    "mark": 1,
+    "strike": 1,
+    "turned": 6,
+    "taunt": 2,
+    "technique": 2,
+    "step": 4,
+    "techstop": 1,
+    "stone": 3,
+    "kick": 1,
+    "radiance": 4,
+    "techdone": 1,
+    "drop": 9,
+    "frenzy": 2,
+    "crack": 3,
+    "aggro": 2,
+    "spent": 2,
+    "deathless": 1,
+    "fall": 5,
+    "ward": 3,
+    "parry": 1,
+    "empty": 1,
+    "over": 1
+   },
+   "life": [
+    [
+     "ragnar",
+     0
+    ],
+    [
+     "freya",
+     0
+    ],
+    [
+     "eira",
+     0
+    ],
+    [
+     "leech",
+     42.801
+    ],
+    [
+     "leech",
+     0
+    ],
+    [
+     "leech",
+     0
+    ]
+   ]
+  }
+ ]
+}
