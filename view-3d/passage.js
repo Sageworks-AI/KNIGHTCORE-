@@ -7,6 +7,8 @@
  * state is the page's own: { mode:'duel'|'solo', who, look, view, speed, paused, open, circles }. It is read here on every frame.
  * With view 'walk' you stand in the room: state.walker is one of core/walk.js, state.sign(id) says what is written over the way to a room,
  * and state.chaos how far the ceiling is bent. Dragging turns the walker's head.
+ * Where the dungeon has passages (core/passages.js) their first metres are drawn behind a door before you reach it, and in one you see the room at the end you face: state.sceneOf(id) gives its battle,
+ * and state.roadIn(passage) those who are on the way in it. way.js draws the passage. No more than one passage or room is built in one frame.
  * look names one of PASSAGE_LOOKS, or 'own' for the look the room itself has.
  * A fight moves in steps of 1/60 whatever the screen does, and bodies are drawn between their last two places, so seen(u) is a unit where it is drawn.
  * onStep(dt) runs after each step of the battle, so the page can start another. onTechnique(u) runs when one opens.
@@ -17,8 +19,9 @@ import { headOf, riseTo } from '../core/measure.js';
 import { isAcute, isObtuse } from '../core/geometry.js';
 import { GROUNDS, MIX, PASSAGE_LOOKS, WALLS, lightHex } from '../core/looks.js';
 import { STEP, fixed } from '../core/play.js';
+import { spotAt } from '../core/passages.js';
 import { mkRng } from '../core/rng.js';
-import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, wallsOf } from '../core/room.js';
+import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, stretches, wallsOf } from '../core/room.js';
 import { FEEL, statsOf } from '../core/roster.js';
 import { beastAura } from './aura.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
@@ -27,6 +30,7 @@ import { bandOf, raise } from './hall.js';
 import { stand } from './objects.js';
 import { createMarks } from './marks.js';
 import { stairwell } from './stairs.js';
+import { buildWay } from './way.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -65,13 +69,15 @@ const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
   let clock2 = 0, shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, signTex, duelText = '';
-  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, things = null, tall = 0, metric = null, bits, bitList = [], fx = [], run = null, late = 0, fight, figs = new Map(), live = true, follows = false, hung = null, well = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
+  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, things = null, tall = 0, metric = null, bits, bitList = [], fx = [], run = null, late = 0, fight, figs = new Map(), live = true, follows = false, hung = null, well = null, veils = [], lit = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
   // ── the passage ──
-  function buildHall() {
-    if (hall) { scene.remove(hall); hall.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); }
-    hall = new THREE.Group(); scene.add(hall); walls = []; flames = []; lids = [];
+  const drop3d = g => { scene.remove(g); g.traverse(o => { if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material) o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); };
+  function buildHall() { if (hall) drop3d(hall); makeHall(); lit(); }
+  /** The hall of the room, dark. lit() gives it the lamps, which there is one set of. */
+  function makeHall() {
+    hall = new THREE.Group(); scene.add(hall); walls = []; flames = []; lids = []; veils = [];
     const L = state.look === 'own' ? room.look : PASSAGE_LOOKS[state.look].look, W = WALLS[L.walls], F = GROUNDS[L.ground], rng = mkRng(room.seed), M = fight && fight.M, H = M ? bandOf(M, room).band : room.height, ways = M ? room.doors.map(d => ({ ...d, height:M.rooms.door })) : room.doors; upper = null;   // with metrics this is only the lowest band of the wall, and hall.js has the rest
     const mixed = !lightHex(L.light), lamp = new THREE.Color(lightHex(L.light) || '#ffffff'), sides = wallsOf(room);
     INSIDE = sides.map(s => new THREE.Plane(new THREE.Vector3(s.nx, 0, s.nz), s.c));
@@ -83,9 +89,10 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     sides.forEach((s, i) => {
       const doors = ways.filter(d => d.wall === i), g = new THREE.Group(); g.matrixAutoUpdate = false; hall.add(g);
       g.matrix.makeBasis(new THREE.Vector3(s.ex,0,s.ez), new THREE.Vector3(0,1,0), new THREE.Vector3(s.nx,0,s.nz)).setPosition(s.a.x,0,s.a.z);
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(s.L,H,0.2), new THREE.MeshStandardMaterial({ color:s.end ? 0x030205 : W.back || W.color, roughness:1 })); slab.position.set(s.L/2,H/2,-0.1); slab.receiveShadow = true; g.add(slab);
+      const back = new THREE.MeshStandardMaterial({ color:s.end ? 0x030205 : W.back || W.color, roughness:1 }), slab = (a, b, y0, y1) => { if (b - a < 1e-3 || y1 - y0 < 1e-3) return; const m = new THREE.Mesh(new THREE.BoxGeometry(b - a, y1 - y0, 0.2), back); m.position.set((a + b) / 2, (y0 + y1) / 2, -0.1); m.receiveShadow = true; g.add(m); };
+      for (const [a, b] of stretches({ doors }, s, i)) slab(a, b, 0, H); for (const d of doors) slab(d.at - d.width / 2, d.at + d.width / 2, d.height, H);      // open where a door is, behind its dark
       if (!W.flat) { const m = blocks(room.long ? W.build(rng, s.L, H).filter(p => !inDoor({ doors:ways }, i, p.x, p.y)) : openFor(doors, W.build(rng, s.L, H)), W, matter(W, glow), rng); m.castShadow = false; g.add(m); }
-      for (const d of doors) g.add(...doorway(d, W));
+      for (const d of doors) { const D = doorway(d, W); g.add(...D); veils.push({ to:d.to, m:D[0] }); }
       if (!s.end) {
         const bays = room.long ? Math.max(1, Math.round(s.L / 6.5)) : 0, posts = bays ? Array.from({ length:bays + 1 }, (_, k) => clamp(k * s.L / bays, 0.3, s.L - 0.3)) : W.flat ? [] : [0];
         const spots = bays ? posts.slice(1).map((x, k) => (x + posts[k]) / 2) : [clearSpot(room, s, i)], up = M ? M.rooms.torch : Math.min(2.35, H * 0.6);
@@ -100,10 +107,12 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     });
     if (M) { upper = raise({ room, M, spec:W, sides, walls, doors:ways, rng, glow }); lids = [upper.vault, ...(room.long || room.roof && isObtuse(room.sides) ? [] : ceiling(W, H).slice(1))]; rise(0); } else if (!room.long) lids = ceiling(W); for (const l of lids) hall.add(l);
     things = room.objects ? stand({ room, M, look:L, lamp:mixed ? new THREE.Color(MIX[0]) : lamp, glow }) : null; if (things) { hall.add(things.root); flames.push(...things.flames); walls.push(...things.onWalls); lids.push(...things.hung); rise(0); }
+    const at = room; lit = () => { const room = at;
     const far = room.radius + 2; Object.assign(sun.shadow.camera, room.long ? { left:-15, right:15, top:8, bottom:-6, far:30 } : { left:-far, right:far, top:far, bottom:-far, far:40 }); sun.shadow.camera.updateProjectionMatrix();
     const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; l.base = l.intensity; l.at = l.position.x; });
     lamps.forEach(l => (l.tone ? l.color.set(l.tone) : l.color.copy(lamp)).lerp(new THREE.Color('#fff'), 0.25)); ambient.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.55); ambient.groundColor.copy(lamp).multiplyScalar(0.3); sun.color.copy(lamp).lerp(new THREE.Color('#fff'), 0.6);
     if (F.molten) ambient.groundColor.set('#a03a10');
+    };
   }
 
   /** The room as tall as the fight says it is now. When another fight starts here the walls travel there from where they stand, at the speed of the room. */
@@ -122,7 +131,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   /** What is written over every door and stair, for whoever walks. */
   function drawSigns(on) {
-    const ways = on ? [...room.doors.map(d => { const p = doorAt(room, d); return { to:d.to, x:p.x, y:(fight.M ? fight.M.rooms.door : d.height) + 0.55, z:p.z }; }), ...(room.stair ? [{ to:room.stair.to, x:room.stair.x, y:1.9, z:room.stair.z }] : [])] : [];
+    const y = on && state.walker, p = y && y.passage, e = p && spotAt(p, y.toward === p.a ? 0 : p.long), q = p && seat.in(e.x, e.z);
+    const ways = p ? [{ to:y.toward, x:q.x, y:Math.min(p.high - 0.3, 2.5), z:q.z }] : on ? [...room.doors.map(d => { const p = doorAt(room, d); return { to:d.to, x:p.x, y:(fight.M ? fight.M.rooms.door : d.height) + 0.55, z:p.z }; }), ...(room.stair ? [{ to:room.stair.to, x:room.stair.x, y:1.9, z:room.stair.z }] : [])] : [];
     while (signs.length < ways.length) { const e = document.createElement('div'); e.className = 'sign'; signs.push(e); } signs.forEach((e, i) => { if (i >= ways.length) e.remove(); });
     ways.forEach((w, i) => { const e = signs[i], t = state.sign(w.to); if (!e.isConnected) tags.append(e); if (e.textContent !== t) e.textContent = t; place(e, w.x, w.y, w.z, true); });
   }
@@ -156,13 +166,41 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     f.seen = Object.create(u); f.from = placeOf(u); f.to = placeOf(u); figs.set(u, f); between(u, f, 1);
   }
   // ── where bodies are drawn: between their last two places, as the screen may be faster than the fight ──
-  const placeOf = u => ({ x:u.x, y:u.y || 0, z:u.z, dir:u.dir, act:u.act, t:u.act ? u.act.t : 0 }), seen = u => figs.get(u)?.seen || u;
+  const placeOf = u => road.get(u) || ({ x:u.x, y:u.y || 0, z:u.z, dir:u.dir, act:u.act, t:u.act ? u.act.t : 0 }), seen = u => figs.get(u)?.seen || u;
   /** f.seen reads as the unit itself, but for its place, the way it faces and how far its attack is. The unit is never written to. */
   function between(u, f, k) {
-    const s = f.seen, a = f.from, b = f.to, mid = (p, q) => p + (q - p) * k; if (follows) Object.assign(b, placeOf(u));                // in a dungeon somebody else keeps time
+    const s = f.seen, a = f.from, b = f.to, mid = (p, q) => p + (q - p) * k; tread(u, f); if (follows) Object.assign(b, placeOf(u));                // in a dungeon somebody else keeps time
     s.x = mid(a.x, b.x); s.y = mid(a.y, b.y); s.z = mid(a.z, b.z); s.dir = b.dir - Math.atan2(Math.sin(b.dir - a.dir), Math.cos(b.dir - a.dir)) * (1 - k);
     if (!u.act) { s.act = null; f.actOf = null; return; } if (f.actOf !== u.act) { f.actOf = u.act; s.act = Object.create(u.act); } s.act.t = b.act !== u.act ? u.act.t : mid(a.act === b.act ? a.t : 0, b.t);
   }
+  // ── the passages behind the doors, for whoever walks ──
+  const ways = new Map(), spare = new Map(); let seat = null, road = new Map();      // ways: what is drawn of each passage. spare: the hall at the other end of the one you are in. road: where somebody on the way is drawn
+  const pack = () => ({ hall, walls, flames, lids, veils, upper, things, well, lit, INSIDE, tall, room, metric, doors:room.doors, look:room.look }), unpack = h => { ({ hall, walls, flames, lids, veils, upper, things, well, lit, INSIDE, tall, room, metric } = h); };
+  const fresh = (h, next) => h && h.room === next.room && h.doors === next.room.doors && h.look === next.room.look && h.metric === next.M;
+  function forget(id) { const h = spare.get(id); if (h) { drop3d(h.hall); spare.delete(id); } }
+  function letGo() { for (const id of [...spare.keys()]) forget(id); for (const w of ways.values()) w.end(); ways.clear(); road.clear(); }
+  /** Build a room that is not on show yet. */
+  function prepare(next) { const had = pack(), was = fight; fight = next; room = next.room; metric = next.M; tall = 0; makeHall(); hall.visible = false; spare.set(room.id, pack()); fight = was; unpack(had); }
+  /** Before every frame on foot. At most one thing is built, and what is no longer needed goes. */
+  function afoot(real) {
+    const y = state.walker, near = state.sceneOf && follows ? y.near : [], p = y.passage; for (const [q, w] of ways) if (!near.includes(q)) { w.end(); ways.delete(q); }
+    const down = !p && y.going && y.going.t < 0.5 && follows && state.sceneOf ? y.going.to : undefined, ends = p ? [p.a, p.b] : [room.id, down];      // down: where a stair leads, built while it gets dark for (const id of [...spare.keys()]) if (!ends.includes(id) || id === room.id) forget(id);
+    if (p && y.seen !== room.id && ends.includes(y.seen)) { const next = state.sceneOf(y.seen); if (fresh(spare.get(y.seen), next)) turnTo(next); }
+    let built = false; const other = p ? ends.find(id => id !== room.id) : down, order = p ? [p] : near; for (const q of order) if (!built && !ways.has(q)) { const w = buildWay({ rooms:y.rooms, p:q, M:metric }); w.shown = 0; scene.add(w.root); ways.set(q, w); built = true; }
+    if (!built && other !== undefined && other !== room.id && !fresh(spare.get(other), state.sceneOf(other))) { forget(other); prepare(state.sceneOf(other)); }
+    for (const [q, w] of ways) { const s = y.seat(q, room.id); if (q === p) seat = s; w.root.position.set(s.x, 0, s.z); w.root.rotation.y = -s.turn; for (const id of [q.a, q.b]) { const v = w.veil(id), open = id === room.id; v.visible = !open || (v.material.opacity = open ? Math.max(0, v.material.opacity - real * 4) : 1) > 0.01; if (!open) v.material.opacity = 1; } }
+    for (const v of veils) { const open = near.some(q => ways.has(q) && (q.a === v.to || q.b === v.to)); shade(v.m, open ? (v.m.userData.dark ?? 1) - real * 4 : (v.m.userData.dark ?? 1) + real * 4); }
+    road.clear(); if (state.roadIn) for (const [q, w] of ways) { const s = q === p ? seat : y.seat(q, room.id); for (const o of state.roadIn(q)) { const at = s.in(o.x, o.z), e = Math.min(o.s, q.long - o.s), u = o.unit, fit = Math.min(1, (w.lift(o.s) - 0.12) / (u.top || 2), q.wide * 0.46 / (u.r || 0.4)); road.set(u, { x:at.x, y:o.y, z:at.z, dir:o.dir + s.turn, act:null, t:0, fit:fit + (1 - fit) * clamp(1 - e / 1.2, 0, 1), far:Math.hypot(o.x - (p === q ? y.x : 99), o.z - (p === q ? y.z : 99)) }); } }
+  }
+  const shade = (m, k) => { k = clamp(k, 0, 1); m.userData.dark = k; m.visible = k > 0.01; m.material.transparent = k < 1; m.material.opacity = k; };
+  /** The room at the other end comes on, and the one behind you waits. */
+  function turnTo(next) { const id = next.room.id, h = spare.get(id); clearFigures(); hall.visible = false; spare.delete(id); spare.set(room.id, pack()); fight = next; fight.events.length = 0; unpack(h); hall.visible = true; lit(); hung = { time:fight.time, doors:room.doors, look:room.look }; for (const w of ways.values()) w.veil(id) && (w.veil(id).material.opacity = 1); log.innerHTML = caption.innerHTML = ''; fight.units.forEach(bring); }
+  /** Whoever is on the way walks, is no larger than the passage, and fades when you walk through each other. */
+  function tread(u, f) {
+    const o = road.get(u), s = f.seen; if (!o) { if (f.onRoad) { f.onRoad = false; if (f.beast) f.beast.mesh.visible = true; for (const k of ['moving', 'fwd', 'lat', 'vx', 'vz']) delete s[k]; f.root.scale.setScalar(f.base); ghost(f, 1); } return; }
+    if (!f.onRoad) { f.onRoad = true; f.base = f.root.scale.x; Object.assign(f.from, o); Object.assign(s, { moving:0.8, fwd:1, lat:0, vx:2, vz:0 }); } f.root.scale.setScalar(f.base * o.fit); ghost(f, clamp((o.far - 0.55) / 0.8, 0, 1));
+  }
+  function ghost(f, k) { if ((f.solid ?? 1) === k) return; f.solid = k; f.root.traverse(o => { if (!o.material || Array.isArray(o.material)) return; const m = o.material; m.userData.was ??= [m.transparent, m.opacity]; m.transparent = k < 1 || m.userData.was[0]; m.opacity = m.userData.was[1] * k; }); }
   // ── effects ──
   function bit(x, y, z, vx, vy, vz, size, life, color, fall = 6) { if (bitList.length < 420) bitList.push({ x, y, z, vx, vy, vz, size, life, full:life, c:new THREE.Color(color), fall }); }
   function burst(x, y, z, color, n, v, size = 0.06, fall = 6) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, e = Math.random() * 1.6 - 0.3, s = v * (0.4 + Math.random() * 0.8); bit(x, y, z, Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + 0.8, Math.sin(a) * Math.cos(e) * s, size * (0.6 + Math.random()), 0.35 + Math.random() * 0.4, color, fall); } }
@@ -426,12 +464,13 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   /** The effect of an attack, once, when it lands. */
   function landing(u) { const act = u.act; if (gl && act && act.done && dealt.get(u) !== act && !act.sk.limb && act.sk.shape !== 'self' && act.sk.shape !== 'ally') skillFx(u, act.sk); dealt.set(u, act && act.done ? act : null); }
   /** What has happened in the room since the last look, when the battle is moved on by somebody else. Returns the seconds that passed. */
-  function catchUp() {
+  function catchUp(real) {
     const dt = clamp(fight.time - hung.time, 0, 0.1); hung.time = fight.time; clock += dt;
-    if (hung.doors !== room.doors || hung.look !== room.look) { rebuild(); return dt; }
+    if (hung.doors !== room.doors || hung.look !== room.look) rebuild();
     well?.draw();
-    for (const u of [...figs.keys()]) if (!fight.units.includes(u)) drop(u);
-    for (const u of fight.units) { if (!figs.has(u)) bring(u); landing(u); }
+    if (state.view === 'walk') afoot(real); else if (ways.size || spare.size) { letGo(); for (const v of veils) shade(v.m, 1); }
+    for (const u of [...figs.keys()]) if (!fight.units.includes(u) && !road.has(u)) drop(u);
+    for (const u of fight.units) { if (!figs.has(u)) bring(u); landing(u); } for (const u of road.keys()) if (!figs.has(u)) bring(u);
     for (const e of fight.events.splice(0)) react(e);
     return dt;
   }
@@ -451,13 +490,13 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       if (dt && u.alive && u.frozen > 0 && Math.random() < dt * 20) bit(u.x + (Math.random() - 0.5), Math.random() * 1.8, u.z + (Math.random() - 0.5), 0, 0.1, 0, 0.09, 0.5, '#dfe6ff', 0);
       if (dt && u.alive && u.tech && Math.random() < dt * 40) bit(u.x + (Math.random() - 0.5) * 0.9, 0.1, u.z + (Math.random() - 0.5) * 0.9, 0, 3, 0, 0.05, 0.6, GLOW[u.def.el], 0);
     }
-    for (const f of figs.values()) { const u = f.seen; drawCircle(u, f, dt); drawAura(u, f, dt); if (u.bands) drawKill(u, f); f.root.visible = !state.bare || !!u.def.cls; } drawPrey(real); drawGloom(real);
+    for (const f of figs.values()) { const u = f.seen; f.root.visible = true; if (f.onRoad) { if (f.aura) f.aura.m.visible = false; if (f.beast) f.beast.mesh.visible = false; if (f.zone) f.zone.g.visible = false; continue; } if (f.zone) f.zone.g.visible = true; drawCircle(u, f, dt); drawAura(u, f, dt); if (u.bands) drawKill(u, f); f.root.visible = !state.bare || !!u.def.cls; } drawPrey(real); drawGloom(real);
     for (const e of fx) { e.t += dt; e.step(Math.min(1, e.t / e.life)); } { const done = fx.filter(e => e.t >= e.life); fx = fx.filter(e => e.t < e.life); done.forEach(e => e.end()); }
     drawWaves(); drawDrops(); marks.draw(fight, dt); drawBreath(dt);
     const o = draw.o || (draw.o = new THREE.Object3D()); bitList = bitList.filter(b => (b.life -= dt) > 0);
     bitList.forEach((b, i) => { b.vy -= b.fall * dt; b.x += b.vx * dt; b.y = Math.max(0.03, b.y + b.vy * dt); b.z += b.vz * dt; o.position.set(b.x, b.y, b.z); o.rotation.set(b.life * 5, b.life * 7, 0); o.scale.setScalar(b.size * Math.min(1, b.life / b.full * 1.6)); o.updateMatrix(); bits.setMatrixAt(i, o.matrix); bits.setColorAt(i, b.c); });
     bits.count = bitList.length; bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true;
-    sway *= Math.exp(-dt * 1.5); for (const q of flames) { const k = calm ? 1 : 1 + Math.sin(clock * 7 + q.p) * 0.13 + Math.sin(clock * 13 + q.p * 2) * 0.07, w = Math.sin(clock * 6.5 + q.p) * sway; q.f.scale.y = k * (1 - Math.abs(w) * 0.35); q.f.rotation.z = -w * 0.7; q.h.scale.setScalar(1.15 * k * (1 - Math.abs(w) * 0.3)); q.h.position.x = q.x + w * 0.16; }
+    sway *= Math.exp(-dt * 1.5); for (const q of ways.size ? [...flames, ...[...ways.values()].flatMap(w => w.flames)] : flames) { const k = calm ? 1 : 1 + Math.sin(clock * 7 + q.p) * 0.13 + Math.sin(clock * 13 + q.p * 2) * 0.07, w = Math.sin(clock * 6.5 + q.p) * sway; q.f.scale.y = k * (1 - Math.abs(w) * 0.35); q.f.rotation.z = -w * 0.7; q.h.scale.setScalar(1.15 * k * (1 - Math.abs(w) * 0.3)); q.h.position.x = q.x + w * 0.16; }
     if (upper) lamps.forEach((l, i) => l.position.x = l.at + Math.sin(clock * 6.5 + i * 1.7) * sway * 0.8);               // the light swings with the flames
     // camera
     const asp = cam3.aspect, ease = real > 1 ? 1 : Math.min(1, real * 3); let fov = 40;
@@ -466,7 +505,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       const wideOf = u.def.cls ? Math.max(1, u.strike.range[1] / 3.1) : 1, cx = u.def.cls ? 0.5 + clamp(u.x - 0.9, 0, 4) * 0.55 : 0.5, wide = d * wideOf + (cx - 0.5) * 0.9 + (u.y || 0) * 0.8; look.sx = (look.sx ?? 0.5) + (cx - (look.sx ?? 0.5)) * Math.min(1, ease * 2.5); look.sd = (look.sd ?? d) + (wide - (look.sd ?? d)) * Math.min(1, ease * 2.5);
       const yaw = state.view === 'back' ? a - 2.4 : a; cam3.position.set(look.sx + Math.sin(yaw) * Math.cos(p) * look.sd, h * 0.45 + Math.sin(p) * look.sd, Math.cos(yaw) * Math.cos(p) * look.sd); aim.set(look.sx, h * 0.47 + (u.y || 0) * 0.45, 0); cam3.lookAt(aim);
     } else if (state.view === 'walk') {
-      const y = state.walker; fov = 72; cam3.position.set(y.x, (fight.M ? fight.M.rooms.eye : Math.min(1.6, room.height * 0.55)) + (y.moving && !calm ? Math.sin(clock2 * 9) * 0.03 : 0), y.z); cam3.rotation.set(y.tilt, y.look, 0, 'YXZ');
+      const y = state.walker, at = y.passage && seat ? { ...seat.in(y.x, y.z, y.look), y:y.y } : y; fov = 72; cam3.position.set(at.x, at.y + (fight.M ? fight.M.rooms.eye : Math.min(1.6, room.height * 0.55)) + (y.moving && !calm ? Math.sin(clock2 * 9) * 0.03 : 0), at.z); cam3.rotation.set(y.tilt, at.look, 0, 'YXZ');
     } else {
       let L = fight.units.filter(u => u.alive); const talk = fight.duels.map(d => { const s = k => d.units.filter(u => u.alive && u.side === k).map(u => u.def.name).join(' and '); return s('knights') && s('monsters') ? `<div>${s('knights')} <i>against</i> ${s('monsters')}</div>` : ''; }).join(''); if (talk !== duelText && !fight.over) caption.innerHTML = duelText = talk;
       if (state.view === 'duel') { if (!focus || !focus.alive || clock > focusTill) { const D = fight.duels.filter(d => d.units.some(u => u.alive && u.side === 'knights') && d.units.some(u => u.alive && u.side === 'monsters')), i = D.findIndex(d => focus && d.units.includes(focus)); focus = D.length ? D[(i + 1) % D.length].units.find(u => u.alive) : null; focusTill = clock + 7; } const d = focus && fight.duels.find(d => d.units.includes(focus)); if (d) L = d.units.filter(u => u.alive); }
@@ -479,18 +518,18 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
         const t = look.turn - look.yaw + 0.12, d = 3.6 * look.zoom; const p = keepIn(room, fight.walls, u.x - Math.cos(t) * d, u.z - Math.sin(t) * d + Math.cos(t) * 0.7, 0.6, 0, 0.6); V.set(p.x, Math.min(2.5, tall * 0.8), p.z); cam3.position.lerp(V, Math.min(1, real * 5)); aim.set(u.x + Math.cos(t) * 3, 1.05, u.z + Math.sin(t) * 3); cam3.lookAt(aim);
       } else { const p = state.view === 'top' ? 1.42 : look.pitch, d = look.d * look.zoom * Math.max(0.8, 1.45 / asp) * (state.view === 'top' ? 1.05 : 1); cam3.position.set(look.x + Math.sin(look.yaw) * Math.cos(p) * d, 1.3 + (look.up || 0) + Math.sin(p) * d, look.z + Math.cos(look.yaw) * Math.cos(p) * d); aim.set(look.x, 1.3 + (look.up || 0), look.z); cam3.lookAt(aim); }
     }
-    const afoot = state.view === 'walk'; rise(real); for (const l of lids) l.visible = afoot || (l === upper?.vault || things?.hung.includes(l)) && state.view === 'back' && state.mode !== 'solo';
-    for (const w of walls) w.g.visible = afoot || fromWall(w.s, cam3.position.x, cam3.position.z) > 0;
-    if (cue && !afoot && state.view !== 'top') {                                     // lean in, tilt, let go
+    const walks = state.view === 'walk'; rise(real); for (const l of lids) l.visible = walks || (l === upper?.vault || things?.hung.includes(l)) && state.view === 'back' && state.mode !== 'solo';
+    for (const w of walls) w.g.visible = walks || fromWall(w.s, cam3.position.x, cam3.position.z) > 0;
+    if (cue && !walks && state.view !== 'top') {                                     // lean in, tilt, let go
       const k = cue.t / cue.life, e = k < 0.12 ? k / 0.12 : Math.pow(1 - (k - 0.12) / 0.88, 2), tx = cue.x, ty = cue.y, tz = cue.z, pull = (1 - cue.zoom) * e; cam3.position.x += (tx - cam3.position.x) * pull; cam3.position.y += (ty + 0.4 - cam3.position.y) * pull; cam3.position.z += (tz - cam3.position.z) * pull; aim.x += (tx - aim.x) * e * 0.75; aim.y += (ty - aim.y) * e * 0.75; aim.z += (tz - aim.z) * e * 0.75; cam3.lookAt(aim); cam3.rotateZ(cue.tilt * e); }
-    if (shake > 0.002 && !(afoot && calm)) { cam3.position.x += Math.sin(clock * 71) * shake; cam3.position.y += Math.sin(clock * 97) * shake; }
-    if (cam3.fov !== fov) { cam3.fov = fov; cam3.updateProjectionMatrix(); } cam3.updateMatrixWorld(); drawSigns(afoot);
-    for (const [u, f] of figs) if (f.tag) { if (!u.alive) { f.tag.style.display = 'none'; continue; } place(f.tag, f.seen.x, f.height + 0.28 + f.seen.y, f.seen.z); f.bars[0].style.width = u.life / u.max * 100 + '%'; if (f.bars[1]) f.bars[1].style.width = u.aura + '%'; f.tag.style.zIndex = Math.round((1 - V.z) * 1e5); }
+    if (shake > 0.002 && !(walks && calm)) { cam3.position.x += Math.sin(clock * 71) * shake; cam3.position.y += Math.sin(clock * 97) * shake; }
+    if (cam3.fov !== fov) { cam3.fov = fov; cam3.updateProjectionMatrix(); } cam3.updateMatrixWorld(); drawSigns(walks);
+    for (const [u, f] of figs) if (f.tag) { if (!u.alive || walks && state.walker.passage && !f.onRoad || f.onRoad && (!(walks && state.walker.passage) || (f.solid ?? 1) < 1)) { f.tag.style.display = 'none'; continue; } place(f.tag, f.seen.x, f.height + 0.28 + f.seen.y, f.seen.z); f.bars[0].style.width = u.life / u.max * 100 + '%'; if (f.bars[1]) f.bars[1].style.width = u.aura + '%'; f.tag.style.zIndex = Math.round((1 - V.z) * 1e5); }
     moment(real > 1 ? 0 : real); gl.render(scene, cam3);
   }
   function fit() { const s = stage, w = s.clientWidth, h = s.clientHeight; if (!gl || !w || !h) return; gl.setSize(w, h, false); cam3.aspect = w / h; cam3.updateProjectionMatrix(); if (fight && figs.size) draw(0, 5); }
   let last = 0, thumbs = [];
-  function loop(t) { requestAnimationFrame(loop); if (!live) { last = t; return; } const real = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (thumbs.length) thumb(thumbs.shift()); if (follows) { draw(catchUp(), real); return; } const dt = state.mode === 'duel' ? (state.paused ? 0 : real * state.speed) : real; if (dt) advance(dt); draw(dt, real); }
+  function loop(t) { requestAnimationFrame(loop); if (!live) { last = t; return; } const real = Math.min(0.05, (t - last) / 1000 || 0); last = t; if (thumbs.length) thumb(thumbs.shift()); if (follows) { draw(catchUp(real), real); return; } const dt = state.mode === 'duel' ? (state.paused ? 0 : real * state.speed) : real; if (dt) advance(dt); draw(dt, real); }
 
   // ── small portraits for the list ──
   function thumb({ d, canvas }) {
@@ -521,9 +560,9 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     /** The fight on its fixed step (core/play.js): playing.record() if it can be recorded. */
     get playing() { return run; },
     /** Put another battle on stage, in the room it is fought in. */
-    show(next) { follows = false; clearFigures(); log.innerHTML = ''; run = next.advance ? next : fixed(next); fight = run.fight; const other = room !== fight.room && (room.id !== fight.room.id || room.seed !== fight.room.seed); if (other) room = fight.room; if (other || metric !== fight.M || !tall) { metric = fight.M; tall = metric ? headOf(metric, room).height : 0; buildHall(); } fight.units.forEach(bring); },
+    show(next) { follows = false; letGo(); clearFigures(); log.innerHTML = ''; run = next.advance ? next : fixed(next); fight = run.fight; const other = room !== fight.room && (room.id !== fight.room.id || room.seed !== fight.room.seed); if (other) room = fight.room; if (other || metric !== fight.M || !tall) { metric = fight.M; tall = metric ? headOf(metric, room).height : 0; buildHall(); } fight.units.forEach(bring); },
     /** Look in on a battle that is moved on elsewhere. Null stops looking, and costs nothing until the next. */
-    follow(next) { live = !!next; if (!next) return; const on = follows && fight === next; follows = true; if (on) return; clearFigures(); log.innerHTML = caption.innerHTML = ''; fight = next; fight.events.length = 0; room = fight.room; metric = fight.M; tall = 0; hung = { time:fight.time }; rebuild(); fit(); },
+    follow(next) { live = !!next; if (!next) { letGo(); return; } const on = follows && fight === next; follows = true; if (on) return; if (fresh(spare.get(next.room.id), next)) { turnTo(next); return; } clearFigures(); log.innerHTML = caption.innerHTML = ''; fight = next; fight.events.length = 0; room = fight.room; metric = fight.M; tall = 0; hung = { time:fight.time }; rebuild(); fit(); },
     /** Portraits to draw, one per frame: [{ d, canvas }]. */
     portraits(list) { thumbs = list; },
     thumbsNow() { while (thumbs.length) thumb(thumbs.shift()); },

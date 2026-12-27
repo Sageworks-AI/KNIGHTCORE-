@@ -72,7 +72,7 @@ On the map a knight is a round token and a monster a square one (`view-svg/life.
 
 ![One room of each of the ten floors](pictures/ten-floors.jpg)
 
-- *An entry* is `{ id, name, says, colour, sides, looks, roof, objects, passages, traps, lives, stay, crowd }`. The top of the file says what each part means. `passages` and `traps` are kept for later and do nothing yet.
+- *An entry* is `{ id, name, says, colour, sides, looks, roof, objects, passages, traps, lives, stay, crowd }`. The top of the file says what each part means. `passages` names the kinds of passage it has, `{ kind, wide }` for one that is wider than usual. `traps` are kept for later and do nothing yet.
 - *Your own plan* has 1 to 20 floors. `checkPlan(plan)` looks it over before it is used and says all that is wrong with it.
 - *Angles.* Anchors have only the numbers of sides their floor allows (`buildField(seed, sides)`), so rooms and corridors follow. New pages of a floor obey the same entry.
 - *Looks.* Three rooms out of four wear the floor's own look, and every fourth changes one part of it. Rooms after a plan have their roof and objects from the start. `room.wish` keeps what their floor asks for, so `furnish(room)` gives the same again when doors have been hung afresh.
@@ -103,12 +103,34 @@ A link such as `dungeon.html?seed=43&room=5&time=240&chaos=50` lives the dungeon
 
 In one hour the plain dungeon 43 grows from 50 rooms to 886. A minute costs no more to work out at the end than at the start.
 
-**On foot** (`core/walk.js`). **Step inside** puts you in the room on show, in first person. Walk into a door and you come out of the one that leads back, in the next room. A stair works the same way while it is open, and holds you back while it is shut. You have to face a door or stair to use it, so walking past one does nothing. A sign over each door names the room behind it, with ✓ if you have been there and ⚔ if there is a fight. An arrow on the map shows where you are. Nobody in the dungeon sees you, and all you change is that new pages appear and wake where you go. So a link with a time does not bring back a dungeon you have walked far in. `dungeon.html?seed=43&room=5&view=fp` opens on foot. The view is `view-3d/passage.js`, so whoever lives in the room is there too.
+**Passages** (`core/passages.js`). `passageOf(dungeon, corridor)` gives the way between two rooms of a dungeon after a plan: `{ kind, a, b, line, wide, high, drop, seed, ... }`. `line` is a few straight pieces that start and end in the middle of the two doors. The same line is drawn on the map and walked on foot, so both turn the same way.
+
+| Kind | What it is | From the angles |
+|---|---|---|
+| straight | The plain way, in a gentle curve where the doors do not face each other | |
+| bent | One or two sharp corners | One corner is the outside angle of the room it leaves |
+| narrow | 1.4 m wide and low | |
+| sloping | Down and up again, both ends on the floor | As steep as a quarter of the outside angle, at most 1.8 m deep |
+| gallery | Ribs at even steps, with openings into a wide dark hall | Half the outside angle gives the step |
+| broken | A piece of wall or roof has come down. There is always 1.35 m to pass | |
+| ring | Round a pillar, two ways to the same door | A corner at every outside angle |
+
+![One passage of each kind](pictures/passages.jpg)
+
+- *Length.* 5 to 18 m, whatever the map says. A side way is the narrowest its floor has, and a little narrower still.
+- *Looks.* Walls, ground and light run over from the look of one room to that of the other, block by block. The roof has a quarter of the outside angle of the room it is near.
+- *Drift.* A passage keeps its shape while its rooms wander. `seatOf` says how a room stands to it, also after its doors have been hung afresh, so you always come out of the right door.
+- *A place in it* is a metre along the line and a metre across, and `spotAt` turns that into a point. A passage has no id among the rooms, and nobody fights in one.
+- *Those on the way* (`thoseIn`) are at the spot where the map has them. In a ring some go one way round and some the other.
+- *Drawing* (`view-3d/way.js`). The passages behind the nearest doors are built while you are still in the room, one in a frame, two at most, and let go when you leave.
+
+**On foot** (`core/walk.js`). **Step inside** puts you in the room on show, in first person. Walk through a door, along the passage and out at the other door. You may turn round anywhere. In the plain dungeon, and with reduced motion, a door leads straight to the next room through a moment of dark. So does a stair while it is open, and it holds you back while it is shut. You have to face a door or stair to use it, so walking past one does nothing. A sign over each door names the room behind it, with ✓ if you have been there and ⚔ if there is a fight. An arrow on the map shows where you are. Nobody in the dungeon sees you, and all you change is that new pages appear and wake where you go. So a link with a time does not bring back a dungeon you have walked far in. `dungeon.html?seed=43&room=5&view=fp` opens on foot. The view is `view-3d/passage.js`, so whoever lives in the room is there too.
 
 **Five views:** the whole map (one page of a floor), one room, from above, first person with walking, and who is inside.
 
 Known gaps:
 - Stairs are only on the home pages.
 - **Fight in this room** rebuilds a far page fresh, so its doors may hang a little differently than they did on the map.
-- A door leads straight into the next room. The corridor between is only on the map.
+- In a passage you see only into the room you face. The door behind you is dark until you turn round.
+- If doors are hung so that they face right away from each other, a passage may cut a corner of a room behind its wall. Fifty dungeons that drift for 48 seconds have no such case.
 - The fighting passage has its own six looks (`PASSAGE_LOOKS` in `core/looks.js`), beside the twelve presets. Both have the same shape, so any room can wear either.

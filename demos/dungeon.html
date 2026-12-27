@@ -401,6 +401,7 @@ import { createWalk } from '../core/walk.js';
 import { FLOORS, lookOn } from '../core/floors.js';
 import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
+import { thoseIn } from '../core/passages.js';
 import { METRICS } from '../core/metrics.js';
 import { furnish, tellObjects } from '../core/objects.js';
 import { tellRoof } from '../core/roofs.js';
@@ -410,7 +411,7 @@ import { createRoomView } from '../view-3d/room.js';
 import { colourOf, nameOf, stackView, stairsView } from '../view-svg/floors.js';
 import { lifeView, token, youView } from '../view-svg/life.js';
 import { SIDES, whereIs } from '../core/growth.js';
-import { drawMap, moveMap } from '../view-svg/map.js';
+import { drawMap, markMap, moveMap } from '../view-svg/map.js';
 import { roomSvg } from '../view-svg/room.js';
 
 const HINTS = {
@@ -432,6 +433,7 @@ const room = createRoomView({ stage:$('stage'), canvas:$('three-canvas'), model,
 // A room with somebody in it is drawn by the passage's own view, from the battle that waits in every room
 const stage = { mode:'duel', who:'', look:'own', view:'side', speed:1, paused:false, open:{}, circles:false };
 const watch = createPassage({ stage:$('inside'), canvas:$('gl'), lines:$('lines'), tags:$('tags'), caption:$('cap'), log:$('say'), state:stage });
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;      // no motion that was not asked for: then doors are a moment of dark, not a passage
 let you = null, walking = false, mark;                                   // you on foot, whether you are, and your arrow on the map
 const keys = new Set();                                                  // held down now, on the keyboard or the pad
 let watching = null;                                                    // null until the first look inside, then whether it can be drawn
@@ -461,7 +463,7 @@ function setView(v) {
 function paintMap() {
   $('distortion-bar').hidden = !lines.angles && !lines.distort;          // the colours it explains
   const { anchors, rooms, corridors } = model.field;
-  drawMap($('exterior-svg'), model.field, { ...lines, active:model.active, onPick:id => open(id), onMove:moveTip, onLeave:hideTip,
+  drawMap($('exterior-svg'), model.field, { ...lines, plan:dungeon.plan, active:model.active, onPick:id => open(id), onMove:moveTip, onLeave:hideTip,
     onHover:(nd, e) => showTip(e, `<b>${nd.name}</b><br/>${nd.sides}-gon<br/>int: ${nd.interior.toFixed(1)}°<br/>ext: ${nd.exterior.toFixed(1)}°<br/>${nd.feels}${who(nd.id)}`) });
   $('f-anchors').textContent = anchors.length;
   $('f-rays').textContent = anchors.reduce((s,a)=>s+a.n,0);
@@ -596,20 +598,34 @@ $('step').onclick = () => setView(walking ? 'orbit' : 'fp');
 
 // ── On foot ──
 stage.sign = id => { const r = dungeon.rooms[id], s = activeRoom().stair, up = s?.to===id; return `${up ? `${s.down ? '▼' : '▲'} floor ${r.floor+1}, ${s.open ? 'open' : moving ? 'shut' : 'shut until Life is on'}` : r.name}${life.fighting(id) ? ' ⚔' : you.been.has(id) ? ' ✓' : ''}`; };
+stage.sceneOf = id => life.scenes[id]; stage.roadIn = p => thoseIn(life, p);
 function walkOn(dt) {
   const on = (...k) => k.some(q => keys.has(q)) ? 1 : 0;
   you.step(dt, { ahead:on('w','arrowup')-on('s','arrowdown'), side:on('d')-on('a'), turn:on('q','arrowleft')-on('e','arrowright') }, life.scenes[you.room].units);
-  for (const e of you.events.splice(0)) { life.visit(e.room); hear(); model.active = e.room; updateActiveRoom(); $('view-hint').textContent = ''; }
+  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
+  jobs.shift()?.();
   if (you.going) $('dark').textContent = dungeon.rooms[you.going.to].name; $('dark').style.opacity = you.dark; mark.draw(you);
 }
+
+/** In another room on foot: all that updateActiveRoom does, but one part in a frame, so that no step of yours is held up. The map is drawn again only if this is another page. */
+let jobs = [];
+function arrive() {
+  tellRoom(); jobs = [paintDock, () => { const page = dungeon.pages[activeRoom().page]; if (page===model.field) { markMap($('exterior-svg'), model.active); pickRoom(); tellPeople(); return; } model.field = page; jobs.push(buildRoomSelector, () => { pickRoom(); paintMap(); }, drawFloor, tellPeople); }];
+}
+const pickRoom = () => document.querySelectorAll('.room-btn').forEach((b,j)=>b.classList.toggle('active',model.field.rooms[j].id===model.active));
 
 // Update stats overlay and room selector
 function updateActiveRoom() {
   if (!model.field) return;
   const nd = activeRoom();
   if (!nd) return;
-  if (dungeon.pages[nd.page]!==model.field) { model.field = dungeon.pages[nd.page]; buildRoomSelector(); }
-
+  jobs = []; if (dungeon.pages[nd.page]!==model.field) { model.field = dungeon.pages[nd.page]; buildRoomSelector(); }
+  tellRoom(); paintDock(); pickRoom();
+  paintMap(); // re-render to highlight active
+  if (people) { drawFloor(); tellPeople(); }
+}
+function tellRoom() {
+  const nd = activeRoom();
   $('s-room').textContent  = nd.name;
   $('s-sides').textContent = nd.sides;
   $('s-int').textContent   = nd.interior.toFixed(1)+'°';
@@ -619,10 +635,6 @@ function updateActiveRoom() {
   $('about-room').textContent = `${tellRoof(nd)} In the room: ${tellObjects(nd)}.`;
 
   if (inside) watch.follow(life.scenes[model.active]); else room.build();
-  paintDock();
-  document.querySelectorAll('.room-btn').forEach((b,j)=>b.classList.toggle('active',model.field.rooms[j].id===model.active));
-  paintMap(); // re-render to highlight active
-  if (people) { drawFloor(); tellPeople(); }
 }
 
 function buildRoomSelector() {
@@ -645,7 +657,7 @@ function generate(seed) {
   $('seed-display').textContent = seed; $('btn-plan').lastChild.textContent = plan==='ten' ? 'TEN FLOORS' : 'THREE PLAIN FLOORS';
   dungeon = plan==='ten' ? buildDungeon(seed, FLOORS) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { metrics:METRICS }); model.field = dungeon.floors[0]; late = from; from = 0;
   model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
-  you = stage.walker = createWalk(dungeon, model.active);
+  you = stage.walker = createWalk(dungeon, model.active, { dark:still });
   paintMap();
   buildRoomSelector();
   updateActiveRoom();
@@ -686,7 +698,7 @@ $('chaos').addEventListener('input', dial);
 $('chaos').addEventListener('change', () => { if (!inside) room.build(); });
 
 // ── Movement. Someone who asked for less motion starts with it off ──
-let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let moving = !still;
 const paintDrift = () => { $('btn-drift').classList.toggle('active', moving); $('btn-drift').setAttribute('aria-pressed', moving); };
 $('btn-drift').onclick = () => { moving = !moving; paintDrift(); };
 /** What has happened: the dungeon may have grown. Returns the rooms whose doors were hung afresh. */

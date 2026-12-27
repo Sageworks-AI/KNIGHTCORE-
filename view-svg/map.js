@@ -1,10 +1,13 @@
 /* Draws a dungeon map from outside, into an <svg>. It reads the field and never changes it.
  *   drawMap(svg, buildField(43), { active:0, onPick:id => {} });
  * Rooms that drift are followed by moveMap(svg), which is cheap enough for every frame.
+ * With a plan (floors.js) a corridor has the shape of its passage (passages.js), the same as on foot. Without one it is a curve from door to door.
+ * markMap(svg, id) moves the frame round the active room, and draws nothing else again.
  * angles, vectors and distort switch the helper lines. Without them it is the finished picture. Calling it again draws the whole map afresh.
  */
 import { D2R, polyVerts } from '../core/geometry.js';
 import { mkRng } from '../core/rng.js';
+import { onMapOf, passageOf } from '../core/passages.js';
 import { cornersOf, wayBetween } from '../core/room.js';
 import { roomSvg } from './room.js';
 
@@ -31,7 +34,7 @@ const FILTERS = `
     <feGaussianBlur stdDeviation="2"/>
   </filter>`;
 
-export function drawMap(svg, field, { angles = false, vectors = false, distort = false, active = -1, onPick, onHover, onMove, onLeave } = {}) {
+export function drawMap(svg, field, { angles = false, vectors = false, distort = false, plan = null, active = -1, onPick, onHover, onMove, onLeave } = {}) {
   const { anchors, rooms, corridors, W, H, ox:X = 0, oy:Y = 0 } = field;
   // a field may be one page of many (core/growth.js): then its corridors name rooms by their place in field.all
   if (!svg.querySelector('.map-root')) svg.innerHTML = `<defs>${FILTERS}</defs><g class="map-root"></g>`;
@@ -87,7 +90,7 @@ export function drawMap(svg, field, { angles = false, vectors = false, distort =
   }
 
   // ── Corridors, from door to door
-  const edgeG = el('g',{id:'edges',fill:'none'}), ways = corridors.filter(c => !c.through).map(c => ({ c, lines:[] }));
+  const edgeG = el('g',{id:'edges',fill:'none','stroke-linejoin':'round'}), ways = corridors.filter(c => !c.through).map(c => ({ c, lines:[] }));
   for (const [soft, layers] of [[true, [['#050408',4.4],['#1d1927',3.2],['#37314a',2.2,'2.6,0.7']]], [false, [['#050408',7],['#2a2536',5.4],['#6a6379',3.8,'3.4,0.8'],['#827a92',1.5,'3.4,0.8']]]])
     for (const [stroke,width,dash] of layers) for (const { c, lines } of ways) if (!!c.soft===soft) lines.push(el('path',{stroke,'stroke-width':width,'stroke-dasharray':dash||'none'},edgeG));
 
@@ -95,7 +98,6 @@ export function drawMap(svg, field, { angles = false, vectors = false, distort =
   const nodeG = el('g',{id:'nodes'}), places = [];
   for (const nd of rooms) {
     const g = el('g',{class:'node',style:'cursor:pointer'},nodeG), col = nd.tint, r = nd.outer;
-    const outline = grow => cornersOf(nd,r/nd.radius*grow).map(v => `${v.x.toFixed(1)},${v.z.toFixed(1)}`).join(' ');
     el('circle',{r:Math.max(14,r).toFixed(1),fill:'transparent'},g);   // a wide place to tap
     const inner = el('g',{},g); inner.innerHTML = picture(nd); places.push({ room:nd, g, inner, doors:nd.doors });   // drawn around (0, 0), and put in place by moveMap
 
@@ -106,11 +108,6 @@ export function drawMap(svg, field, { angles = false, vectors = false, distort =
         'text-anchor':'middle','font-family':'Share Tech Mono,monospace',
         'font-size':'8', fill:col, stroke:'#07060c', 'stroke-width':'2', 'paint-order':'stroke',
       });
-    }
-
-    // Active highlight
-    if (nd.id === active) {
-      el('polygon',{points:outline(1.2),fill:'none',stroke:'#f0c840','stroke-width':'1.4','stroke-linejoin':'round',filter:'url(#fx-glow-a)'},g);
     }
 
     if (onHover) g.addEventListener('mouseenter', e => onHover(nd, e));
@@ -160,16 +157,25 @@ export function drawMap(svg, field, { angles = false, vectors = false, distort =
         fill:anch.distColor,opacity:'0.08',filter:'url(#fx-glow-b)'},g);
     }
   }
-  shown.set(svg, { rooms:field.all || rooms, ways, places }); moveMap(svg);
+  shown.set(svg, { rooms:field.all || rooms, plan, ways, places }); markMap(svg, active); moveMap(svg);
 }
 
 const shown = new WeakMap();
+/** Show which room is the one on show, without drawing the map again. */
+export function markMap(svg, active) {
+  const m = shown.get(svg); if (!m) return; m.ring?.remove(); m.ring = null; const at = m.places.find(p => p.room.id === active); if (!at) return;
+  const nd = at.room, k = nd.outer / nd.radius * 1.2; m.ring = document.createElementNS('http://www.w3.org/2000/svg', 'polygon'); for (const [k1, v1] of Object.entries({ points:cornersOf(nd, k).map(v => `${v.x.toFixed(1)},${v.z.toFixed(1)}`).join(' '), fill:'none', stroke:'#f0c840', 'stroke-width':'1.4', 'stroke-linejoin':'round', filter:'url(#fx-glow-a)' })) m.ring.setAttribute(k1, v1); at.g.append(m.ring);
+}
 /** Put the rooms of a drawn map where they are now, and stretch the corridors to follow. Nothing is drawn afresh but a room whose doors have moved. */
 export function moveMap(svg) {
-  const { rooms, ways, places } = shown.get(svg);
+  const { rooms, plan, ways, places } = shown.get(svg);
   for (const p of places) {
     p.g.setAttribute('transform', `translate(${p.room.x.toFixed(2)} ${p.room.y.toFixed(2)})`);
     if (p.doors !== p.room.doors) { p.doors = p.room.doors; p.inner.innerHTML = picture(p.room); }
   }
-  for (const { c, lines } of ways) { const [a,b,e,f] = wayBetween(rooms[c.from], rooms[c.to]).map(p => p.map(v => v.toFixed(2)).join(' ')); for (const l of lines) l.setAttribute('d', `M${a}C${b} ${e} ${f}`); }
+  if (plan) for (const w of ways) {
+    const a = rooms[w.c.from], b = rooms[w.c.to], at = [a.x, a.y, b.x, b.y].map(v => Math.round(v * 20)).join(); if (w.at === at && w.a === a.doors && w.b === b.doors) continue;                              // nobody has moved
+    const x = b.x - a.x, y = b.y - a.y; if (w.a !== a.doors || w.b !== b.doors || Math.hypot(x - w.x, y - w.y) > 3) Object.assign(w, { p:passageOf({ plan, rooms }, w.c), a:a.doors, b:b.doors, x, y }); w.at = at;      // a new shape only when they have gone a way. Its ends are always on the doors
+    const M = onMapOf(rooms, w.p), d = (w.p.twin ? [0, 1] : [0]).map(n => 'M' + M.way(n).map(q => q[0].toFixed(2) + ' ' + q[1].toFixed(2)).join('L')).join(''); for (const l of w.lines) l.setAttribute('d', d);
+  } else for (const { c, lines } of ways) { const [a,b,e,f] = wayBetween(rooms[c.from], rooms[c.to]).map(p => p.map(v => v.toFixed(2)).join(' ')); for (const l of lines) l.setAttribute('d', `M${a}C${b} ${e} ${f}`); }
 }

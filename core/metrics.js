@@ -157,5 +157,16 @@ const objects = {
     slab:{ on:['floor'], lies:[1.1, 1.9], says:'a slab' },                                 ring:{ on:['floor'], lies:[1.6, 3], says:'a ring cut into the floor' }
   }
 };
+/** Passages between two rooms, for whoever walks (passages.js). long: metres, least and most, whatever the map says. soft: a side way is so much narrower. air: metres a body keeps off the walls, turn: to the inside of a corner.
+ *  kinds: wide and high in metres, least: how long at least. drop: metres down, at most. pass: what a fallen wall leaves free. sill: openings from here to there. says: in words. */
+const passages = {
+  long:[5, 18], soft:0.82, air:0.4, turn:0.15, clear:0.3,
+  kinds:{
+    straight:{ wide:2.4, high:2.6, least:5, says:'a straight passage' },               bent:{ wide:2.2, high:2.6, least:8, says:'a bent passage' },
+    narrow:{ wide:1.4, high:2.05, least:5, says:'a narrow passage' },                  sloping:{ wide:2.2, high:2.7, least:10, drop:1.8, says:'a passage that goes down and up again' },
+    gallery:{ wide:2.6, high:3, least:9, sill:[0.95, 2.35], says:'a gallery' },        broken:{ wide:2.8, high:2.8, least:7, pass:1.35, says:'a broken passage' },
+    ring:{ wide:1.9, high:2.6, least:10, core:0.9, says:'a passage that goes round' }
+  }
+};
 
-export const METRICS = { bodies, growth, sizes, tempos, ranks, strides, moves, beasts, rhythm, balance, ends, frenzy, cull, auras, auraStates, marks, reactions, wear, rooms, structures, roofs, objects };
+export const METRICS = { bodies, growth, sizes, tempos, ranks, strides, moves, beasts, rhythm, balance, ends, frenzy, cull, auras, auraStates, marks, reactions, wear, rooms, structures, roofs, objects, passages };

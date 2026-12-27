@@ -105,7 +105,14 @@
 | | |
 |---|---|
 | Open any room from the map and walk through its doors to the next, in first person | From your prompt |
-| Doors lead straight to the next room, with a moment of dark instead of a corridor | Guess |
+| The dungeon has different passages, and you walk through them | Yours |
+| Seven kinds: straight, bent, narrow, sloping, gallery, broken, ring. Each takes its shape from the angles of the rooms it joins | Guess |
+| A passage follows its corridor on the map, but takes 5 to 18 m on foot | Guess, at 0.16 m to a unit of the map |
+| How wide, high and deep each kind is (`METRICS.passages`), and how much narrower a side way is (0.82) | Guess |
+| No fights in a passage. Those on the way walk past you, no larger than fits, and fade as you go through each other | Guess |
+| Behind the doors nearest to you the passage is there before you reach it, two at most. In a passage you see into the room you face | Guess |
+| A moment of dark is left for stairs, for the plain dungeon, and for whoever asked for less motion | Guess |
+| The map draws a corridor in the shape of its passage, where a dungeon has a plan | Guess |
 | You are a visitor: nobody sees you, fights you or is stopped by you | Guess |
 | Stairs keep their rule for you too: only while open | Guess, from the rule for floors |
 

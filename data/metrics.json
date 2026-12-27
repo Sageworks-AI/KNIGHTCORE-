@@ -1736,5 +1736,66 @@
     "says": "a ring cut into the floor"
    }
   }
+ },
+ "passages": {
+  "long": [
+   5,
+   18
+  ],
+  "soft": 0.82,
+  "air": 0.4,
+  "turn": 0.15,
+  "clear": 0.3,
+  "kinds": {
+   "straight": {
+    "wide": 2.4,
+    "high": 2.6,
+    "least": 5,
+    "says": "a straight passage"
+   },
+   "bent": {
+    "wide": 2.2,
+    "high": 2.6,
+    "least": 8,
+    "says": "a bent passage"
+   },
+   "narrow": {
+    "wide": 1.4,
+    "high": 2.05,
+    "least": 5,
+    "says": "a narrow passage"
+   },
+   "sloping": {
+    "wide": 2.2,
+    "high": 2.7,
+    "least": 10,
+    "drop": 1.8,
+    "says": "a passage that goes down and up again"
+   },
+   "gallery": {
+    "wide": 2.6,
+    "high": 3,
+    "least": 9,
+    "sill": [
+     0.95,
+     2.35
+    ],
+    "says": "a gallery"
+   },
+   "broken": {
+    "wide": 2.8,
+    "high": 2.8,
+    "least": 7,
+    "pass": 1.35,
+    "says": "a broken passage"
+   },
+   "ring": {
+    "wide": 1.9,
+    "high": 2.6,
+    "least": 10,
+    "core": 0.9,
+    "says": "a passage that goes round"
+   }
+  }
  }
 }

@@ -6,7 +6,8 @@
  * colour    of the floor in a drawing, beside its number        sides     how many sides its rooms may have, 3 to 8
  * looks     { walls, ground, light, or:[{ light }, ...] }: what three rooms out of four wear. The fourth changes one part, as an entry of or says
  * roof      a wish for roofOf (roofs.js)                        objects   the kinds that may stand there (METRICS.objects)
- * passages  kinds of PASSAGES, or { kind, wide } for one that is so many times as wide        traps     kinds of TRAPS. Neither is built yet
+ * passages  kinds of PASSAGES (passages.js), or { kind, wide } for one that is so many times as wide. With several, each corridor gets one by its seed
+ * traps     kinds of TRAPS, not built yet
  * lives     ids of monsters. A list among them is a pack: it has one home and keeps together. One who never leaves its room (roam keep) lives on the last floor
  * stay      seconds until a knight has had enough of the floor  crowd     the most monsters on its home page. Below that there is one for every eight rooms, and every pack at least once
  *
@@ -16,7 +17,7 @@ import { GROUNDS, LIGHTS, WALLS } from './looks.js';
 import { METRICS } from './metrics.js';
 import { MONSTERS } from './roster.js';
 
-export const PASSAGES = ['straight', 'bent', 'narrow', 'sloping', 'gallery', 'broken', 'ring'], TRAPS = ['spikes', 'blade', 'falling', 'fire', 'frost', 'gas'];
+export const PASSAGES = Object.keys(METRICS.passages.kinds), TRAPS = ['spikes', 'blade', 'falling', 'fire', 'frost', 'gas'];
 export const STAY = 70, CROWD = 6;                                         // where an entry does not say
 
 export const FLOORS = [
