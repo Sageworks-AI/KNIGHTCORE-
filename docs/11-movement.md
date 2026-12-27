@@ -99,6 +99,6 @@ New events: `place`, `taunt`, `turned`, `charge`, `letgo`, `chargebroken`, `slam
 
 ## Still open
 
-- Nobody goes under the belly of a tall monster or over its back yet.
+- Nobody goes under the belly of a tall monster or over its back. In `v6` swift knights do, with [Ashmaw](13-ashmaw.md#under-it-and-over-it) only.
 - A character shown alone cuts in the time of its body, but its page has no button for the taunt or the blow that travels.
 - The map does not draw the blows that travel.

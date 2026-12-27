@@ -17,10 +17,15 @@ A living dungeon engine: angle-made rooms, elements with code effects, and fight
 - Fight rules come in versions (`core/versions.js`), each a layer over the one before. A released version never changes its fights: new rules are a new version, with a golden record of its own in `data/` and in `test/versions.test.js`.
 - How a knight answers a blow is decided in `core/codex.js` (version `v3`), and how a knight's aura looks is described in `core/aura.js`. Views only draw what these say. Whatever the codex keeps on a knight is put down by `fight.forget(u)` between fights.
 - Where fighters stand, when they commit and what walls do is decided in `core/movement.js` (version `v4`), in the times of the bodies in `core/knight-bodies.js`. `view-3d/joined.js` only corrects how a pose is drawn.
+- What a monster's aura does by distance, its three blows in a row, webs and groups are in `core/groups.js` (version `v5`). An element of a monster reaches a knight only through `b.element`, so that the codex can ward it off. Monsters look for their group only in `toKin` of `core/life.js`.
+- The big moves of Ashmaw, its legs, and who goes under or over it are in `core/ashmaw.js` (version `v6`). `poseOf` in `view-3d/ashmaw.js` passes them to the body in `view-3d/figures.js`, whose feet stand where the rules put them.
 - Pages play fights through `core/play.js`, on a fixed step of 1/60. Never step a battle by the time a frame took.
-- Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json`, `data/golden-metrics.json`, `data/golden-codex.json`, `data/golden-movement.json` and `data/golden-floors.json`. Do not regenerate them to make them pass. If behaviour must change, say why in the pull request.
-- After changing combat numbers, run the match-up simulation (`node tools/simulate.js --version v4`) and put the win rates in the pull request.
+- Content from outside comes in as a pack (`core/packs.js`, every word in `docs/14-packs.md`), and is passed in, never kept in a global table. The roster is a pack too (`core/own-pack.js`). Rules and views find the data of a fighter through its entry (`styleOf(d)`, `trioOf(d)`, `bodyFor(d)`, `carrierOf(d)`, `fight.M`), and walls and grounds through `wallsIn(look)` and `groundIn(look)`. Never look one up by id in a table, or packs cannot have it. `demos/packs.js` reads packs out of a link.
+- Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json`, `data/golden-metrics.json`, `data/golden-codex.json`, `data/golden-movement.json`, `data/golden-groups.json`, `data/golden-ashmaw.json` and `data/golden-floors.json`. Do not regenerate them to make them pass. If behaviour must change, say why in the pull request.
+- After changing combat numbers, run the match-up simulation (`node tools/simulate.js --version v6`) and put the win rates in the pull request.
 - `data/*.json` is a copy of `core`. After changing content run `node tools/export-data.js`. It never writes a golden file.
+- `index.js` is the way in for others, and `docs/stable.md` lists what may not change without a new major version. Everything else is internal.
+- Pages load nothing from another host: three.js and the fonts are in `vendor/`, each with its licence.
 - No bundler and no new runtime packages. Must work at 390 px, by keyboard, and with reduced motion.
 - The licence is Apache 2.0, chosen by the owner. The text is in `LICENSE`. Do not change it.
 - `docs/01-decisions.md` marks which rules are the owner's. Ask before changing those.

@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KnightCore code effects</title>
+<title>Night Core: the elements</title>
 <meta name="description" content="Eight elements, each running its own rule and growing its own way. Night Core engine demo.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--ink:#0a0a0f;--navy:#0d1a2e;--gold:#c9a84c;--parch:#f5f0e8;--mut:#b3aa98;--c:#a8d8f0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--ink);color:var(--parch);font:17px/1.5 'IM Fell English',Georgia,serif;overflow-x:clip}
+body{margin:0;background:var(--ink);color:var(--parch);font:17px/1.5 'IM Fell English', Alegreya, Georgia, serif;overflow-x:clip}
 h1,h2,h3,button,label,output,th,b{font-family:'Cinzel',Georgia,serif}
 h1{font-size:clamp(24px,3.4vw,36px);line-height:1.05;margin:0;color:var(--gold)}
 h2{font-size:clamp(23px,3vw,34px);line-height:1.1;margin:0 0 8px;color:var(--gold)}
@@ -42,7 +41,7 @@ td b{color:var(--c)}
 @media(max-width:600px){#pick button{flex-direction:column;gap:2px;padding:6px 2px;font-size:13px}thead{display:none}tr{display:block;padding:10px 0;border-top:1px solid #c9a84c2e}td{display:block;border:0;padding:2px 0}td[data-l]::before{content:attr(data-l) ": ";color:var(--mut)}}
 </style></head><body>
 <div class="band top"><div class="in">
-  <div class="head"><h1>KnightCore code effects</h1><p>Eight elements, each running its own rule and growing its own way.</p></div>
+  <div class="head"><h1>Night Core: the elements</h1><p>Eight elements, each running its own rule and growing its own way.</p></div>
   <svg id="stage" role="img" aria-label="Live field of roaming elements"></svg>
   <div id="pick"></div>
   <div class="ctl">
@@ -58,7 +57,7 @@ td b{color:var(--c)}
     <div class="row"><span id="sLabel"></span></div><svg id="curve" role="img" aria-label="Growth across the seven gates"></svg><div id="gates"></div></section>
 </div></div>
 <div class="band all"><div class="in"><h2>All eight</h2>
-  <p>Colours, symbols, gates, who overcomes whom and the skill formulas come from your codex and constellation. The code effects, growth curves and tuning are new.</p>
+  <p>What each one does by itself, what it grows from, and which of the five core stats decide how fast. A gate is a stage of growth: there are seven, of twelve levels each.</p>
   <table><thead><tr><th>Element</th><th>Code effect</th><th>Scaling effect</th><th>Grows from</th><th>Draws on</th></tr></thead><tbody id="all"></tbody></table></div></div>
 <script type="module">
 import { ELEMENTS, GATES, gateOf } from '../core/elements.js';

@@ -3,12 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dungeon variations</title>
+<title>Night Core: the dungeon</title>
 <meta name="description" content="A dungeon made from angles: the map from outside, any room from inside, twelve looks, and knights and monsters who live in it. Night Core engine demo.">
-<link rel="stylesheet" href="fight.css">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../view-3d/fight.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&family=Share+Tech+Mono&display=swap');
-
 :root {
   --ink:     #06050a;
   --stone:   #0e0c14;
@@ -30,7 +29,7 @@ html, body {
   width: 100%; height: 100%;
   background: var(--ink);
   color: var(--vellum);
-  font-family: 'IM Fell English', serif;
+  font-family: 'IM Fell English', Alegreya, Georgia, serif;
   overflow: hidden;
 }
 
@@ -241,7 +240,7 @@ html, body {
 #variations { display: none; flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 0 14px 14px; grid-template-columns: repeat(auto-fill,minmax(140px,1fr)); gap: 8px; align-content: start; scrollbar-width: thin; scrollbar-color: #3a3058 transparent; }
 #panel-exterior.looks #variations { display: grid; }
 #panel-exterior.looks .panel-label, #panel-exterior.looks #exterior-svg, #panel-exterior.looks #distortion-bar { display: none; }
-#variations button { background: #0a0810; border: 1px solid #3a3058; color: var(--vellum); padding: 0; cursor: pointer; font: 0.95rem 'IM Fell English', serif; text-align: left; }
+#variations button { background: #0a0810; border: 1px solid #3a3058; color: var(--vellum); padding: 0; cursor: pointer; font: 0.95rem 'IM Fell English', Alegreya, Georgia, serif; text-align: left; }
 #variations button:hover { border-color: var(--gold); } #variations canvas { width: 100%; display: block; background: #050408; } #variations span { display: block; padding: 5px 8px; }
 #variations button { position: relative; } #variations svg { position: absolute; right: 2px; bottom: 26px; width: 46%; aspect-ratio: 1; pointer-events: none; }
 #stage { position: relative; flex: 1 1 0; min-height: 0; touch-action: none; cursor: grab; outline: none; }
@@ -267,7 +266,7 @@ html, body {
 #page-tabs { flex: none; padding: 0 14px 8px; }
 /* all floors at once: the row turns into a list, and row k stands beside disc k */
 .stack #floors { flex-direction: row; } .stack #floor-tabs { flex: 0 0 158px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 0 10px; overflow: visible; }
-.stack #floor-tabs button { flex: 1 1 0; min-height: 0; justify-content: flex-start; font: 0.95rem 'IM Fell English', serif; color: var(--vellum); border-width: 1px 1px 1px 5px; border-color: #0000 #0000 #1d1729 var(--floor); background: #0a0810; text-align: left; } .stack #floor-tabs button:hover { background: #171222; }
+.stack #floor-tabs button { flex: 1 1 0; min-height: 0; justify-content: flex-start; font: 0.95rem 'IM Fell English', Alegreya, Georgia, serif; color: var(--vellum); border-width: 1px 1px 1px 5px; border-color: #0000 #0000 #1d1729 var(--floor); background: #0a0810; text-align: left; } .stack #floor-tabs button:hover { background: #171222; }
 .stack #floor-tabs b { min-width: 2ch; text-align: right; font-family: var(--mono); font-size: 1.05rem; } .stack #floor-tabs button[aria-current] { color: var(--gold2); background: #1c1508; }
 #where { flex: none; color: #a195bd; font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; padding-right: 4px; } #exterior-svg { transition: opacity .4s; } #panel-exterior.asleep #exterior-svg { opacity: .45; }
 #stack-svg { display: none; flex: 1 1 0; min-width: 0; min-height: 0; } #panel-exterior.stack:not(.looks) #stack-svg { display: block; } #panel-exterior.stack #exterior-svg, #panel-exterior.stack #distortion-bar, #panel-exterior.stack .panel-label { display: none; }
@@ -280,7 +279,7 @@ html, body {
 #ways .head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 14px; border-bottom: 1px solid #2a2038; } #ways .head b { font: 600 1rem 'Cinzel', serif; color: #c9f2e6; }
 #ways-list { overflow-y: auto; padding: 4px 8px 10px; scrollbar-width: thin; scrollbar-color: #3a3058 transparent; } #ways p { padding: 12px 6px; line-height: 1.45; } #ways h3 { font: 600 0.85rem 'Cinzel', serif; color: var(--gold); padding: 10px 6px 5px; }
 #ways button { min-height: 44px; background: #110e1a; border: 1px solid #3a3058; color: var(--vellum); font-family: var(--mono); font-size: 0.85rem; padding: 6px 12px; cursor: pointer; } #ways button:hover { border-color: #6fae9f; }
-#ways-list button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; width: 100%; margin-bottom: 4px; text-align: left; align-items: center; } #ways-list b { font: 1.05rem 'IM Fell English', serif; } #ways-list span { color: #b6abd0; } #ways-list small { flex: 0 0 100%; font-size: 0.8rem; color: #ffb59e; } #ways-list small:empty { display: none; }
+#ways-list button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; width: 100%; margin-bottom: 4px; text-align: left; align-items: center; } #ways-list b { font: 1.05rem 'IM Fell English', Alegreya, Georgia, serif; } #ways-list span { color: #b6abd0; } #ways-list small { flex: 0 0 100%; font-size: 0.8rem; color: #ffb59e; } #ways-list small:empty { display: none; }
 #stage.fp:has(#ways:not([hidden])) #view-hint:not(:empty) { display: none; }
 #stage #say { right: 160px; } #stage.fp #view-hint:not(:empty) { display: block; z-index: 9; } #stage.fp:has(#view-hint:not(:empty)) #say { display: none; }
 #pad { position: absolute; right: 12px; bottom: 60px; display: none; grid-template-columns: repeat(3,44px); gap: 4px; z-index: 11; }
@@ -320,7 +319,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
 <body>
 
 <div id="header">
-  <h1>⟁ ANGLECORE</h1>
+  <h1>⟁ NIGHT CORE</h1>
   <div class="sep"></div>
   <button class="hbtn active" id="btn-regen">⟳ GENERATE</button>
   <button class="hbtn" id="btn-drift" aria-pressed="false">≈ LIFE</button>
@@ -401,16 +400,19 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   <div class="fitem">NODES·<span id="f-nodes">—</span></div>
   <div class="fitem">CORRIDORS·<span id="f-edges">—</span></div>
   <div class="fitem">ROOMS SO FAR·<span id="f-all">—</span></div>
-  <div class="fitem">ENGINE·<b>ANGLECORE·v0.3</b></div>
+  <div class="fitem">ENGINE·<b>NIGHT·CORE</b></div>
 </div>
 
 <div id="tooltip"></div>
 
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
 <script type="module">
 import { createWalk } from '../core/walk.js';
 import { createWaypoints } from '../core/waypoints.js';
 import { FLOORS, lookOn } from '../core/floors.js';
+import { packsIn } from './packs.js';
+import { KNIGHTS } from '../core/roster.js';
+import { shelfOf } from '../core/shelf.js';
 import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
 import { thoseIn } from '../core/passages.js';
@@ -438,7 +440,8 @@ const HINTS = {
 const $ = id => document.getElementById(id), asked = new URLSearchParams(location.search);
 const model = { seed:43, field:null, active:0, chaos:0, metrics:METRICS, heightOf:r => life?.scenes[r.id]?.height ?? r.height, torch:METRICS.rooms.torch, door:METRICS.rooms.door, cleared:id => !!ways?.has(id) };      // field is the page on show (core/growth.js), active the id of a room
 let dungeon, stacked = false, steps, stack;                               // every floor, whether they are all shown at once, and the two drawings of them
-let plan = 'ten';                                                         // which dungeon: ten floors after the plan, or three plain ones
+let plan = 'ten';                                                         // which dungeon: ten floors after the plan, three plain ones, or those of a pack by its id
+const handed = await packsIn(asked), PLANS = { ten:FLOORS, three:null, ...Object.fromEntries(handed.packs.filter(p => p.floors.length).map(p => [p.id, p.floors])) };      // ?packs=first-pack&plan=first-pack
 let ways;                                                                 // the cleared rooms (core/waypoints.js)
 let life, people, inside = false, first = 0, from = 0;   // who lives here, their tokens, whether we look in on them, and the room and the second to open at
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
@@ -540,10 +543,12 @@ $('people').addEventListener('click', e => {
 });
 
 // ── Variations: ready-made looks, each drawn as a small picture ──
+let waiting = [];                                                        // pictures still to be drawn. Each is a whole room in 3D and holds the page up, so they wait until somebody looks
+const showPictures = () => room.pictures($('panel-exterior').classList.contains('looks') ? waiting : []);
 function buildVariations() {
   const box = $('variations'), N = model.field.rooms;
   box.innerHTML = PRESETS.map((p,i) => `<button data-p="${i}"><canvas width="320" height="220"></canvas><svg viewBox="-34 -34 68 68" aria-hidden="true">${roomSvg({ ...N[(i*7)%N.length], outer:27 }, p.look)}</svg><span>${p.name}</span></button>`).join('');
-  room.pictures(PRESETS.map((p,i) => ({ p, nd:N[(i*7)%N.length], canvas:box.children[i].firstChild })));
+  waiting = PRESETS.map((p,i) => ({ p, nd:N[(i*7)%N.length], canvas:box.children[i].firstChild })); showPictures();
   box.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     const i = +b.dataset.p; model.active = N[(i*7)%N.length].id; activeRoom().look = { ...PRESETS[i].look };
@@ -551,7 +556,7 @@ function buildVariations() {
   };
 }
 function setSide(which) {
-  $('panel-exterior').classList.toggle('looks', which==='looks'); $('main').classList.toggle('map', which==='map'); if (which==='map') moveDrawings();
+  $('panel-exterior').classList.toggle('looks', which==='looks'); $('main').classList.toggle('map', which==='map'); showPictures(); if (which==='map') moveDrawings();
   document.querySelectorAll('#side-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.side===which));
 }
 $('side-tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setSide(b.dataset.side); });
@@ -574,8 +579,8 @@ function paintDock() {
   if (custom) ci.value = look.light;
   ci.parentNode.style.borderColor = custom ? 'var(--gold)' : '';
   $('bright').value = look.bright;
-  set('o-walls', opts('walls',WALLS,look.walls));
-  set('o-ground', opts('ground',GROUNDS,look.ground));
+  set('o-walls', opts('walls',{ ...WALLS, ...shelfOf(look).walls },look.walls));
+  set('o-ground', opts('ground',{ ...GROUNDS, ...shelfOf(look).grounds },look.ground));
 }
 /** A room beyond the home pages is named in a link by its tile as well, as its id depends on who found it first. */
 const tileOf = r => { const p = dungeon.pages[r.page]; return p.px || p.py ? { tile:[p.floor, p.px, p.py, r.id-p.rooms[0].id].join('.') } : {}; };
@@ -593,7 +598,7 @@ $('dock').addEventListener('click', e => {
   else if (b.id==='cutaway') { room.cutaway(!room.cut); paintDock(); }
   else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); paintMap(); }
   else if (b.id==='look-mix') { lookAll = null; dress(); updateActiveRoom(); }
-  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, plan, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, ...tileOf(activeRoom()), light, bright, walls, ground }); }
+  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ ...(handed.query && { packs:handed.query }), dungeon:model.seed, plan, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, ...tileOf(activeRoom()), light, bright, walls, ground }); }
   if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus();
 });
 $('custom-light').addEventListener('input', e => changeLook({ light:e.target.value }));
@@ -622,7 +627,7 @@ function walkOn(dt) {
 }
 /** What has happened to you. After you.enter this is wanted at once, or a frame would be drawn with you in one room and the view in another. */
 function heed() {
-  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type==='trap') { if (e.room===null || moving && life.trip(e.room, e.n)) $('view-hint').textContent = `You have set off ${METRICS.traps.kinds[e.kind].says}. It does not hurt you.`; continue; } if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
+  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type==='trap') { if (e.room===null || moving && life.trip(e.room, e.n)) $('view-hint').textContent = `You have set off ${e.says ?? METRICS.traps.kinds[e.kind].says}. It does not hurt you.`; continue; } if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
 }
 
 // ── Cleared rooms: a list to travel by, on foot ──
@@ -716,8 +721,8 @@ function buildRoomSelector() {
 
 // ── Main generate ──────────────────────────────────────────────
 function generate(seed) {
-  $('seed-display').textContent = seed; $('btn-plan').lastChild.textContent = plan==='ten' ? 'TEN FLOORS' : 'THREE PLAIN FLOORS';
-  dungeon = plan==='ten' ? buildDungeon(seed, FLOORS) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { version:VERSIONS.at(-1).id }); jobs = []; stale = false; ways = createWaypoints(life); glow = null; $('light').style.opacity = 0; listWays(false); model.field = dungeon.floors[0]; late = from; from = 0;
+  $('seed-display').textContent = seed; $('btn-plan').lastChild.textContent = plan==='ten' ? 'TEN FLOORS' : plan==='three' ? 'THREE PLAIN FLOORS' : handed.packs.find(p => p.id===plan).name.toUpperCase();
+  model.guests = (handed.packs.find(p => p.id===plan)?.knights || []).map(d => d.id); dungeon = PLANS[plan] ? buildDungeon(seed, PLANS[plan]) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { version:VERSIONS.at(-1).id, packs:handed.packs, ...(model.guests.length && { knights:[...KNIGHTS.map(d => d.id), ...model.guests] }) }); jobs = []; stale = false; ways = createWaypoints(life); glow = null; $('light').style.opacity = 0; listWays(false); model.field = dungeon.floors[0]; late = from; from = 0;
   model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
   you = stage.walker = createWalk(dungeon, model.active, { dark:still });
   paintMap();
@@ -734,7 +739,7 @@ $('btn-regen').onclick = () => {
 };
 /** The link in the address bar names the dungeon on show: its plan and its seed. A place or a time in it is only for the dungeon it was made for. */
 function address(fresh = true) { if (fresh) for (const k of ['room', 'time', 'tile', 'view']) asked.delete(k); asked.set('plan', plan); asked.set('seed', model.seed); history.replaceState(null, '', '?' + asked); }
-$('btn-plan').onclick = () => { plan = plan==='ten' ? 'three' : 'ten'; generate(model.seed); address(); };
+$('btn-plan').onclick = () => { { const all = Object.keys(PLANS); plan = all[(all.indexOf(plan)+1) % all.length]; } generate(model.seed); address(); };
 
 $('btn-debug').onclick = function() {
   lines.angles = !lines.angles;
@@ -803,12 +808,12 @@ function hideTip()  { tipEl.style.opacity='0'; }
 // ── Start ──
 if (!room.start()) $('no-gl').style.display = 'grid';
 const num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
-if (asked.get('plan')==='three') plan = 'three';                                           // ?plan=three is the plain dungeon
+if (Object.hasOwn(PLANS, asked.get('plan') ?? '')) plan = asked.get('plan');               // ?plan=three is the plain dungeon
 first = num('room'); from = Math.min(3600, num('time'));                                  // ?seed=43&room=5 opens on that room, &time=60 after a minute of drifting
 model.seed = num('seed') || model.seed; $('chaos').value = Math.min(100, num('chaos')); dial();
-{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < (plan==='ten' ? FLOORS.length : 3) && Math.abs(t[1])+Math.abs(t[2]) <= FAR && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
+{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < (PLANS[plan]?.length ?? 3) && Math.abs(t[1])+Math.abs(t[2]) <= FAR && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
 generate(model.seed); address(false); paintDrift(); setSide('map');
-setView(asked.get('view')==='fp' ? 'fp' : asked.has('room') ? 'orbit' : 'all'); room.settle();
+setView(asked.get('view')==='fp' ? 'fp' : asked.has('room') ? 'orbit' : 'all'); room.settle(); if (handed.said) $('view-hint').textContent = handed.said;
 </script>
 </body>
 </html>

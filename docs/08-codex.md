@@ -1,4 +1,4 @@
-# The Nightcore codex
+# The codex
 
 The codex works out what happens when one blow meets one knight. It takes the weapon, the feet, the speed, the angles and the aura of both fighters, and gives the result: who is hurt, whose guard holds, and where each foot lands.
 
@@ -126,8 +126,7 @@ Either way it gives up to 35% more force and 20% more speed, half the strain on 
 ## Use it
 
 ```js
-import { battle } from './core/battle.js';
-import { createLife } from './core/life.js';
+import { battle, createLife } from './index.js';
 import { knight, resolve } from './core/codex.js';
 
 const fight = battle({ knights:['sigrid'], monsters:['leech'], seed:7, version:'v3' });     // knights in this fight answer by the codex

@@ -10,7 +10,7 @@ A room that no corridor reaches is joined to the nearest room that can be reache
 
 **The passage is a long room** (`makePassage()`): a rectangle with a doorway at each end. A battle takes any room: `battle({ knights, monsters, seed, room })`, and without one it is fought in the passage. `demos/passage.html?dungeon=43&room=5` shows a fight in a room of a dungeon.
 
-**How a room feels.** The inside angle sets the scale: a triangle feels vast, an octagon tight. See `sides` in `data/dungeon-looks.json`. Rooms are three times as wide as in the prototype, triangles twice, so that three against three have room to fight (`ROOMY` in `core/room.js`). Heights are the prototype's.
+**How a room feels.** The inside angle sets the scale: a triangle feels vast, an octagon tight. See `sides` in `data/dungeon-looks.json`. Every room is wide enough for three against three to fight in (`ROOMY` in `core/room.js`).
 
 **A look is plain data:** `{ light, bright, walls, ground }`. There are eight light settings (one of them mixed, with a colour per torch), six walls and seven grounds, counting the flat ones. Twelve presets combine them. Walls and ground are real blocks, so torchlight catches the edges. A new material is one entry in `WALLS` or `GROUNDS`.
 
@@ -139,7 +139,7 @@ In one hour the plain dungeon 43 grows from 50 rooms to 886. A minute costs no m
 
 ![Each kind while it warns, in a dark room and in a bright one](pictures/traps.jpg)
 
-- *Few.* At most one room in five on a page, and one passage in ten. One trap in a room, two at most on the last three floors. Never in the first room, in a room with a stair or in the lair, and none on floor 1.
+- *Few.* At most one room in five on a page, and one passage in ten. One trap in a room, two where the plan has `trapsInRoom:2`. Never in the first room, in a room with a stair or in the lair. In the plan of ten floors, floor 1 has none and the last three may have two in a room. That is the plan, not a rule: a floor of yours may have traps at the top.
 - *Fair.* Every trap warns for 0.9 to 1.2 seconds. The outline of what it will hit is drawn on the floor, pale on dark, and fills until it strikes. Then it rests for 7 to 10 seconds. There is a way round from every door to every other, which is checked again when doors are hung afresh. If no place fits, there is no trap.
 - *For everybody.* Whoever stands in it sets it off, and whoever is in it when it strikes is hurt, wherever a push came from. It never takes the last tenth of a life. Monsters know the traps of their floor and walk round them. A knight does once it has been in the room when one went off. In a fight nobody looks out for them.
 - *On foot* you set a trap off and are not hurt. `walk.js` says `{ type:'trap', room, kind, n }`, and `life.trip(room, n)` sets it off for everybody in the room.

@@ -1,4 +1,4 @@
-/* The Nightcore codex: pages that take the numbers of a blow and work out what happens.
+/* The codex: pages that take the numbers of a blow and work out what happens.
  *
  *   const r = resolve(attacker, defender, { gap: 1.8 });   // r.outcome, r.harm, r.push, and r.lines: every page that spoke
  *   const c = choose(attacker, defender, { gap: 1.8 });    // the best answer the defender's body and aura allow
@@ -55,15 +55,18 @@ const FACES = { high:90, side:45, middle:20, low:-50, tail:-30, hanging:70, clos
 const QUICK = { lightning:1.3, wind:1.25, fire:1.1, water:1.05, void:1, nature:0.95, ice:0.9, earth:0.75 };
 const DEBUFF = { fire:['Burn', 3], ice:['Chill', 3], lightning:['Static', 2], earth:['Weight', 2], water:['Drench', 4], void:['Drain', 2.5], nature:['Root', 1], wind:['Knocked aside', 0.3] };
 // monsters, who can meet whom: force, beat, and the weight they are pushed by
+/** Somebody by name or by entry. An entry out of a pack (packs.js) has its data with it. */
+const whoIs = who => typeof who === 'string' ? R.byId[who] : who, clashOf = d => d.kit ? d.kit.clash : BEASTS[d.id];
 const BEASTS = { ashmaw:[128, 0.61, 6, 'arc'], cairn:[58, 0.78, 3, 'arc'], silt:[41, 0.56, 3, 'arc'], coil:[27, 0.55, 2, 'arc'], loom:[24, 0.58, 2, 'arc'], watcher:[23, 0.67, 2, 'line'], leech:[18, 0.47, 2, 'arc'], squall:[8.5, 0.43, 1, 'line'] };
 
-function knight(id, o = {}) {
-  const d = R.byId[id], s = R.statsOf(d), a = A.fighter(id, { aura:o.aura ?? 60, ...(o.mastery === undefined ? {} : { mastery:o.mastery }) });
-  const f = { id, name:d.name, cls:d.cls, stats:s, a, radiance:'none', cut:R.STYLE[id].basics[0], level:'plain', answer:'block', guard:R.STYLE[id].home, fold:0, life:s.life, turned:0, still:true, ...o };
+/** who: an id of the roster, or an entry of the roster or a pack. */
+function knight(who, o = {}) {
+  const d = whoIs(who), { id } = d, style = R.styleOf(d), s = R.statsOf(d), a = A.fighter(d.kit ? d.kit.aura : id, { aura:o.aura ?? 60, ...(o.mastery === undefined ? {} : { mastery:o.mastery }) });
+  const f = { id, def:d, name:d.name, cls:d.cls, stats:s, a, radiance:'none', cut:style.basics[0], level:'plain', answer:'block', guard:style.home, fold:0, life:s.life, turned:0, still:true, ...o };
   f.aura = a.aura; f.mastery = a.mastery; f.feet = o.feet || idealFeet(cutOf(f)); f.run = o.run || 0; return f;
 }
-function monster(id, o = {}) {
-  const d = R.byId[id], [force, beat, weight, shape] = BEASTS[id], arc = d.attacks.find(k => k.shape === 'arc') || d.attacks[0];
+function monster(who, o = {}) {
+  const d = whoIs(who), { id } = d, [force, beat, weight, shape] = clashOf(d), arc = d.attacks.find(k => k.shape === 'arc') || d.attacks[0];
   return { id, name:d.name, beast:true, stats:{ ...d, weight }, force, beat, reach:arc.range[1], power:arc.power * PACE, essence:d.els[0], level:'plain', radiance:'none', roll:d.boss ? 60 : 24, line:shape === 'line', life:d.life, turned:0, ...o };
 }
 
@@ -125,7 +128,7 @@ function sideOf(f) { if (f.beast) return f.line ? null : 180 - f.roll; const c =
 const between = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 const essenceOf = f => f.beast ? f.essence : f.a.essence, natureOf = f => f.beast ? null : f.a.nature;
 function affinity(a, d) { let x = elementAffinity(essenceOf(a), essenceOf(d)); const n = natureOf(a); if (n === 'divine' && (essenceOf(d) === 'void' || natureOf(d) === 'chaos')) x *= 1.2; return x; }
-const kindOfGuard = f => f.stats.shield || R.byId[f.id].shield ? 'shield' : f.cls === 'heavy' ? 'great' : f.cls === 'middle' ? 'twin' : 'swift';
+const kindOfGuard = f => f.stats.shield || f.def.shield ? 'shield' : f.cls === 'heavy' ? 'great' : f.cls === 'middle' ? 'twin' : 'swift';
 
 // ── what can come of it ──
 const OUTCOMES = {
@@ -208,12 +211,12 @@ function resolve(att, def, s = {}) {
 function bout(x, y, { seed = 1, blows = 6, gap = 1.6 } = {}) {
   let q = seed * 7919 + 17; const rand = () => (q = q * 16807 % 2147483647) / 2147483647, S = [x, y].map(f => ({ ...f, feet:{ ...f.feet } })), out = []; let i = rand() < 0.5 ? 0 : 1, run = 0; for (let n = 0; n < 9; n++) rand();
   for (let n = 0; n < blows && S[0].life > 0 && S[1].life > 0; n++) {
-    const a = S[i], d = S[1 - i], can = R.STYLE[a.id].basics.filter(c => R.BASICS[c].from === a.guard), all = can.length ? can : R.STYLE[a.id].basics, cut = all[Math.floor(rand() * all.length)]; run = run + 1;
+    const a = S[i], d = S[1 - i], can = R.styleOf(a.def).basics.filter(c => R.BASICS[c].from === a.guard), all = can.length ? can : R.styleOf(a.def).basics, cut = all[Math.floor(rand() * all.length)]; run = run + 1;
     const level = run >= 3 ? 'heavy' : 'plain', c = R.BASICS[cut].cut, calm = n && out[n - 1].next === i ? 0.18 : 0.6;
     const A1 = { ...a, cut, level, feet:settle(a, c, calm), run:gap > a.stats.reach ? Math.min(4, a.stats.speed) : 0, radiance:level === 'heavy' && a.aura >= TUNE.heldNeeds ? 'burst' : 'none' }; if (gap > A1.stats.reach * 0.85) gap = A1.stats.reach * 0.7;
     const D1 = { ...d, feet:settle(d, c, 0.3) }, seen = blowOf(A1).gear + blowOf(A1).beat / 2, pick = choose(A1, D1, { gap, seen, lately:d.lately }, rand), r = settleOn(A1, D1, pick, { gap, seen:seen * misread(rand), chance:rand() }); d.lately = [...(d.lately || []), pick.answer].slice(-3);
     a.aura = clamp(a.aura - r.costA + (r.harm > 0 ? 7 : 2), 0, 100); d.aura = clamp(d.aura - r.costD + (r.gainD || 2), 0, 100); d.life = Math.max(0, d.life - r.harm); a.life = Math.max(0, a.life - r.back); d.fold = Math.max(0, r.fold - 12); a.fold = Math.max(0, a.fold - 12);
-    for (const f of [a, d]) f.a = A.fighter(f.id, { aura:f.aura, mastery:f.mastery });
+    for (const f of [a, d]) f.a = A.fighter(f.def.kit ? f.def.kit.aura : f.id, { aura:f.aura, mastery:f.mastery });
     a.feet = (r.stepA && r.stepA.feet) || (r.outcome === 'away' || r.outcome === 'clean' ? { lead:A1.feet.lead === 'left' && startOf(c) > 0 ? 'right' : startOf(c) < 0 ? 'left' : A1.feet.lead, deg:35 } : A1.feet); d.feet = (r.stepD && r.stepD.feet) || D1.feet;
     a.guard = R.BASICS[cut].to; if (pick.answer === 'meet') d.guard = R.BASICS[pick.cut].to;
     gap = clamp(gap + (r.stepA ? r.stepA.moved : 0) + (r.stepD ? r.stepD.moved : 0) + (r.outcome === 'away' ? 0.8 : 0), 0.6, 5);
@@ -228,7 +231,7 @@ function options(att, def, s = {}) {
   const list = [], modes = def.radiating ? ['held'] : ['none', ...(def.aura >= TUNE.burstNeeds && !s.noBurst ? ['burst'] : [])];
   for (const answer of ['block', 'parry', 'dodge', 'meet']) for (const radiance of modes) {
     if (answer === 'block' && kindOfGuard(def) === 'swift' || answer === 'dodge' && def.planted) continue;
-    const cuts = answer === 'meet' ? (s.cuts || R.STYLE[def.id].basics.filter(c => R.BASICS[c].from === def.guard)) : [def.cut];
+    const cuts = answer === 'meet' ? (s.cuts || R.styleOf(def.def).basics.filter(c => R.BASICS[c].from === def.guard)) : [def.cut];
     for (const cut of cuts) { const r = resolve(att, { ...def, answer, radiance, cut }, s), hurt = r.harm / Math.max(1, def.life) * 100 * (1 + (def.life < def.stats.life * 0.35 ? 0.6 : 0));
       list.push({ answer, radiance, cut, r, score:hurt * 3 + r.costD * 0.16 - r.openAttacker * 5 + r.open * 9 - r.back / Math.max(1, att.life) * 60 + (r.debuff ? r.debuff.sec * 1.2 : 0) + r.push * 0.8 + (answer === 'dodge' ? 2.5 : 0) + TUNE.again * (s.lately || []).filter(x => x === answer).length }); }
   }
@@ -250,10 +253,10 @@ function attach(b, { log } = {}) {
   if (b.codex) return b; b.codex = true;
   const paceOf = v => b.M && isBeast(b, v) ? strikePace(v) : 1;
   const was = {}; for (const k of ['watch', 'blow', 'element', 'push', 'step', 'enter']) was[k] = b[k].bind(b);
-  const plan = new WeakMap(), knightOf = (u, o = {}) => knight(u.def.id, { aura:u.aura, life:u.life, guard:u.guardAt, fold:u.fold || 0, radiating:!!u.radiating, still:u.moving < 0.1, planted:!!u.planted, ...(u.mastery === undefined ? {} : { mastery:u.mastery }), ...o });
+  const plan = new WeakMap(), knightOf = (u, o = {}) => knight(u.def, { aura:u.aura, life:u.life, guard:u.guardAt, fold:u.fold || 0, radiating:!!u.radiating, still:u.moving < 0.1, planted:!!u.planted, ...(u.mastery === undefined ? {} : { mastery:u.mastery }), ...o });
   const levelFor = (u, sk) => u.act && u.act.last ? 'final' : sk.last ? 'heavy' : sk.cost ? 'skill' : 'plain';
   const attackOf = (v, sk) => v.def.cls ? knightOf(v, { level:levelFor(v, sk), cutData:v.act && v.act.cuts[0], x:sk.power / 16, rise:0, gear:sk.wind, time:sk.time, reach:sk.range[1], radiance:v.radiating ? 'held' : 'none' })
-    : monster(v.def.id, { force:BEASTS[v.def.id][0] * sk.power / (v.def.attacks.find(k => k.shape === 'arc') || v.def.attacks[0]).power, power:sk.power * PACE, reach:sk.range[1], line:sk.shape === 'line', essence:(sk.el === 2 ? v.def.els[0] : v.def.els[sk.el]), life:v.life });
+    : monster(v.def, { force:clashOf(v.def)[0] * sk.power / (v.def.attacks.find(k => k.shape === 'arc') || v.def.attacks[0]).power, power:sk.power * PACE, reach:sk.range[1], line:sk.shape === 'line', essence:(sk.el === 2 ? v.def.els[0] : v.def.els[sk.el]), life:v.life });
   const pay = (u, n, why) => { u.aura = Math.max(0, u.aura - n); b.say('radiance', u, { why, cost:n }); };
   const footwork = (u, sk) => { if (!u.def.cls || !u.act || !u.act.cuts[0]) return 1; const c = u.act.cuts[0], me = knightOf(u, { feet:u.feet || idealFeet(c) }); u.feet = settle(me, c, sk.wind + Math.min(0.5, b.time - (u.feetAt || 0))); u.feetAt = b.time; const x = strengthOf(u.feet, c).x / 1.05; if (startOf(c)) u.feet = { lead:startOf(c) > 0 ? 'right' : 'left', deg:35 }; return x; };
   b.forget = u => Object.assign(u, { feet:null, feetAt:0, fold:0, lately:[], radiating:false, radCool:0 });      // feetAt and radCool are times on the clock of one room, and mean nothing in the next

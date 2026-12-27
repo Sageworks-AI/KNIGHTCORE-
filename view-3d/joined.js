@@ -1,5 +1,5 @@
 /* The connected body of a knight, laid over the pose that figures.js has made (three.js). It corrects how a move looks. It never says when a blow lands or where a body stands.
- *   const link = joined({ root, body, hips, torso, head, arms, legs, th, sh, W, H, shield }, 'sigrid');      // null for somebody without a body in core/knight-bodies.js
+ *   const link = joined({ root, body, hips, torso, head, arms, legs, th, sh, W, H, shield }, def);      // null for somebody without a body in core/knight-bodies.js
  *   link(state, dt, { go, air, low, whirl, front, fore });      // after the pose. link.now is what it worked out, for ?body
  * FEET    each stands on a spot of the floor and stays there until it takes a step, as long as the clock of that leg says. Ball of the foot down, heel up when the leg runs out.
  * WEIGHT  the centre of gravity is thrown away from the point the feet push at: c'' = w^2 (c - p). A live fight does not know what comes, so p is worked out from the move that runs, and stays when none does.
@@ -11,7 +11,7 @@
  */
 import * as T from 'three';
 import { G, RANGE, along, answer, clamp, fold, hull, spring, sway } from '../core/body.js';
-import { BODIES, BONES, HIP, clocksOf, leapOf } from '../core/knight-bodies.js';
+import { BONES, HIP, bodyFor, clocksOf, leapOf } from '../core/knight-bodies.js';
 
 const RAD = Math.PI / 180, mix = (a, b, k) => a + (b - a) * k, ANKLE = 0.05, UP = new T.Vector3(0, 1, 0), AXIS = new T.Vector3(0, 0, 1);
 // How it moves. Every number here is a guess. Lengths are those of the figure, speeds are such lengths a second, angles are radians.
@@ -27,8 +27,8 @@ function within(shape, x, z) {
   return inside ? [x, z] : [bx, bz];
 }
 
-export function joined({ root, body, hips, torso, head, arms, legs, th, sh, W, H, shield }, id) {
-  const P = BODIES[id]; if (!P) return null; const C = clocksOf(id), w = sway(P), S = P.share, leg = th + sh, ball = 0.085 * W, sole = [-0.085 * W, 0.17 * W, 0.0675 * W];      // sole: heel, toe, half its width
+export function joined({ root, body, hips, torso, head, arms, legs, th, sh, W, H, shield }, who) {
+  const P = bodyFor(who); if (!P) return null; const C = clocksOf(who), w = sway(P), S = P.share, leg = th + sh, ball = 0.085 * W, sole = [-0.085 * W, 0.17 * W, 0.0675 * W];      // sole: heel, toe, half its width
   const M = () => new T.Matrix4(), v = new T.Vector3(), q0 = new T.Quaternion(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), inv = new T.Quaternion(), ua = BONES.upper * H, fa = BONES.fore * H, neck = BONES.trunk * H, trunk = neck + HIP;
   // every part: the joint it hangs from, and where on it its weight is. Those above the hips come first
   const mats = { hips:M(), torso:M(), head:M(), arms:arms.map(() => [M(), M(), M()]), legs:legs.map(() => [M(), M(), M()]) }, parts = [[P.m.trunk, mats.torso, 0, neck - S.trunk[1] * trunk, 0], [P.m.head, mats.head, 0, 0.14, 0]], hand = [];
@@ -52,7 +52,7 @@ export function joined({ root, body, hips, torso, head, arms, legs, th, sh, W, H
     const s = root.scale.x, slide = st.slide, walks = !st.act && !slide ? clamp((go - 0.55) / 0.4) : 0, up = (st.y || 0) > 0.08 || st.fallen > 0 || root.rotation.z !== 0, wants = up ? 0 : 1 - walks; on += clamp(wants - on, -dt * (up ? 14 : 7), dt * (soon > 0 ? 14 : 9)); soon = up ? 0.15 : soon - dt; now.on = on;
     if (up) { falls += dt; high = Math.max(high, st.y || 0); }
     // in the air: as far as the legs can fold before the floor comes
-    if (air > 0.01 && !st.fallen) { const far = clamp((st.flight ? fold(P, st.flight) : leapOf(id).fold) / 1.45, 0.25, 1); for (const L of legs) for (const J of [L.a, L.k]) J.rotation.z *= mix(1, far, air); }
+    if (air > 0.01 && !st.fallen) { const far = clamp((st.flight ? fold(P, st.flight) : leapOf(who).fold) / 1.45, 0.25, 1); for (const L of legs) for (const J of [L.a, L.k]) J.rotation.z *= mix(1, far, air); }
     for (const L of legs) L.f.rotation.set(0, 0, L.f.rotation.z);
     above3(); below3();
     // ── the trunk answers the arms ──

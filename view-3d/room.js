@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { MAP_K } from '../core/dungeon.js';
 import { D2R, TAU, isAcute } from '../core/geometry.js';
-import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
+import { MIX, groundIn, lightHex, wallsIn } from '../core/looks.js';
 import { ceilingAt } from '../core/measure.js';
 import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, onWay, openFor, wallsOf, wayBetween } from '../core/room.js';
@@ -168,7 +168,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     }
 
     rooms.forEach((nd,i) => {
-      const look = nd.look, wall = WALLS[look.walls], ground = GROUNDS[look.ground], k = grow(nd), R = nd.radius*k;
+      const look = nd.look, wall = wallsIn(look), ground = groundIn(look), k = grow(nd), R = nd.radius*k;
       const lampHex = lightHex(look.light), g = new THREE.Group(); roomRoot.add(g); const place = { nd, g, clip:[], sides:wallsOf(nd,k) }; far.places.push(place);
       const lampAt = k => new THREE.Color(lampHex || MIX[k%4]);
       const lit = (hex,k) => new THREE.Color(hex).lerp(new THREE.Color('#ffffff'),0.3).multiply(lampAt(k)).multiplyScalar(0.3+look.bright*0.65);
@@ -270,7 +270,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
     const n = roomData.sides, scale = roomData.scale, floorR = roomData.radius, wallH = model.heightOf ? model.heightOf(roomData) : roomData.height, verts = cornersOf(roomData), sides = wallsOf(roomData);
     const col = new THREE.Color(roomData.tint);
     const rng = mkRng(roomData.seed);
-    const wallSpec = WALLS[look.walls], groundSpec = GROUNDS[look.ground];
+    const wallSpec = wallsIn(look), groundSpec = groundIn(look);
     const lamp = new THREE.Color(lightHex(look.light) || '#ffffff');
 
     roomSize = { R:floorR, H:wallH };

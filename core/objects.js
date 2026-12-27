@@ -13,12 +13,13 @@
  * LOOK    blocksOf(room, object) gives blocks as walls have them, in the room's own material. Both views draw those.
  */
 import { extAngle, intAngle } from './geometry.js';
-import { GROUNDS, WALLS } from './looks.js';
+import { groundIn, wallsIn } from './looks.js';
 import { ceilingAt, headOf } from './measure.js';
 import { METRICS } from './metrics.js';
 import { between, mkRng } from './rng.js';
 import { clearSpot, cornersOf, fromWall, innerRadius, wallsOf } from './room.js';
 import { openAt, openingOf, ribAt, roofOf, topOfRoof } from './roofs.js';
+import { shelfOf } from './shelf.js';
 import { refit } from './traps.js';
 
 const HALF = Math.PI / 180 / 2, WELL = 1.5, DEEP = 1.3, POST = 0.28;       // metres kept from the middle of a stair, kept free before a door, half a corner post
@@ -38,7 +39,7 @@ export function reachOf(room, o, height = 0, M = METRICS) {
 
 /** some: the kinds it may have, or all. */
 export function objectsOf(room, M = METRICS, some = room.wish?.objects) {
-  const O = M.objects, rng = mkRng(Math.imul(room.seed, 69621) + 3301), C = cornersOf(room), W = wallsOf(room), n = C.length, kinds = some || Object.keys(O.kinds), rest = headOf(M, room).rest, nook = nookOf(room, M), s = room.stair, out = [];
+  const O = M.objects, rng = mkRng(Math.imul(room.seed, 69621) + 3301), C = cornersOf(room), W = wallsOf(room), n = C.length, kinds = some || Object.keys(O.kinds), own = shelfOf(room).objects, rest = headOf(M, room).rest, nook = nookOf(room, M), s = room.stair, out = [];
   let q = rng(), many = 1; while (many < 4 && (q -= O.many[many - 1]) >= 0) many++;
   const clear = (x, z, r) => !s || Math.hypot(x - s.x, z - s.z) > WELL + r, apart = (o, r) => out.every(p => Math.hypot(p.x - o.x, p.z - o.z) > reachOf(room, p, 0, M).r + r + 0.25);
   const byDoor = (x, z, r) => room.doors.some(d => { const w = W[d.wall]; return fromWall(w, x, z) - r < DEEP && Math.abs(wallAt(w, x, z) - d.at) < d.width / 2 + r; });
@@ -55,8 +56,8 @@ export function objectsOf(room, M = METRICS, some = room.wish?.objects) {
     floor(kind, K, i, a, b) { const c = C[i], t = kind === 'ring' && b < 0.4 ? 0 : kind === 'rubble' ? 0.6 : 0.45, wide = Math.min(size(K.lies, a), innerRadius(room) * 0.5); return { kind, x:c.x * t, y:0, z:c.z * t, turn:Math.atan2(-c.x, -c.z), size:wide, on:'floor' }; }
   };
   const fits = o => { const { r } = reachOf(room, o, 0, M); if (!apart(o, r)) return false; return o.on === 'wall' || clear(o.x, o.z, r) && (o.on === 'roof' || !byDoor(o.x, o.z, r)); };
-  const place = (kind, i, a, b) => { for (const on of O.kinds[kind].on) { const o = put[on](kind, O.kinds[kind], i, a, b); if (o && fits(o)) { o.x = Math.round(o.x * 1000) / 1000; o.z = Math.round(o.z * 1000) / 1000; out.push(o); return true; } } return false; };
-  for (let k = 0; k < 24 && out.length < many; k++) { const [f, c, a, b] = [rng(), rng(), rng(), rng()], kind = kinds[Math.floor(f * kinds.length)]; if (out.some(o => o.kind === kind) && kind !== 'banner') continue; place(kind, Math.floor(c * n), a, b); }
+  const place = (name, i, a, b) => { const mine = own[name], kind = mine ? mine.like : name, K = mine || O.kinds[kind]; for (const on of K.on) { const o = put[on](kind, K, i, a, b); if (o && fits(o)) { if (mine) Object.assign(o, { of:name, says:mine.says }); o.x = Math.round(o.x * 1000) / 1000; o.z = Math.round(o.z * 1000) / 1000; out.push(o); return true; } } return false; };
+  for (let k = 0; k < 24 && out.length < many; k++) { const [f, c, a, b] = [rng(), rng(), rng(), rng()], kind = kinds[Math.floor(f * kinds.length)]; if (out.some(o => (o.of ?? o.kind) === kind) && (own[kind]?.like ?? kind) !== 'banner') continue; place(kind, Math.floor(c * n), a, b); }
   for (let i = 0; !out.length && i < n; i++) (some || ['slab', 'chain']).some(kind => place(kind, i, 0, 0.6));
   return out;
 }
@@ -87,15 +88,15 @@ const BUILD = {
     const R = o.size / 2; poly(R * 0.86, 0, 0.07); poly(R * 0.86 * Math.cos(Math.PI / n), Math.PI / n, 0.05); for (let i = 0; i < n; i++) { const a = i * 2 * Math.PI / n; L.push({ x:Math.sin(a) * R * 0.93, y:0.045, z:Math.cos(a) * R * 0.93, w:0.06, h:0.02, d:R * 0.12, ry:a, tint:0.05, shape:'box', paint:'mark' }); } return L; }
 };
 /** An object as blocks. The same every time for the same object. */
-export const blocksOf = (room, o) => BUILD[o.kind](mkRng(Math.imul(room.seed, 31) + Math.round(o.x * 100) * 7 + Math.round(o.z * 100)), o, room.sides);
+export const blocksOf = (room, o) => (shelfOf(room).objects[o.of]?.build || BUILD[o.kind])(mkRng(Math.imul(room.seed, 31) + Math.round(o.x * 100) * 7 + Math.round(o.z * 100)), o, room.sides);
 /** Where the fire of a bowl is, up from its foot or down from the ceiling. Null for anything else. */
 export const fireOf = o => o.kind !== 'bowl' ? null : o.on === 'roof' ? 0.28 - o.size : o.size * 1.5 + 0.2;
 
 const mixed = (a, b, k) => [16, 8, 0].reduce((n, s) => n | Math.round((a >> s & 255) + ((b >> s & 255) - (a >> s & 255)) * k) << s, 0);
 /** The colour of a block of an object: the walls' own stone, or what goes with it. */
 export function paintOf(room, look, paint) {
-  const wall = WALLS[look.walls].color, floor = GROUNDS[look.ground].color, tint = parseInt(room.tint.slice(1), 16);
+  const wall = wallsIn(look).color, floor = groundIn(look).color, tint = parseInt(room.tint.slice(1), 16);
   return { pale:mixed(wall, 0xffffff, 0.28), dark:mixed(wall, 0x0a0810, 0.45), metal:mixed(wall, 0x2e2a30, 0.8), cloth:mixed(tint, 0x20141c, 0.35), mark:mixed(floor, tint, 0.5), ember:0xff8a3c }[paint] ?? wall;
 }
 /** What is in a room, in words. */
-export function tellObjects(room) { const L = (room.objects || []).map(o => METRICS.objects.kinds[o.kind].says + ({ wall:' on a wall', roof:' under the roof', corner:' in a corner' }[o.on] || '')); return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || 'nothing'; }
+export function tellObjects(room) { const L = (room.objects || []).map(o => (o.says ?? METRICS.objects.kinds[o.kind].says) + ({ wall:' on a wall', roof:' under the roof', corner:' in a corner' }[o.on] || '')); return L.length > 1 ? L.slice(0, -1).join(', ') + ' and ' + L[L.length - 1] : L[0] || 'nothing'; }

@@ -1,7 +1,9 @@
 /* How a room looks, as plain data: { light, bright, walls, ground }. Nothing else decides it.
- * Walls and ground are lists of blocks. A new material is one entry in WALLS or GROUNDS.
+ * Walls and ground are lists of blocks. A new material is one entry in WALLS or GROUNDS, or a look in a pack (packs.js).
+ * Read a material through wallsIn(look) and groundIn(look), never out of the tables, so that those of packs are found as well.
  */
 import { between, mkRng } from './rng.js';
+import { shelfOf } from './shelf.js';
 
 export const LIGHTS = {
   torch:  { label:'Torch',  color:'#ff8a3c' },
@@ -100,6 +102,9 @@ export const GROUNDS = {
 
 /** A light is one of LIGHTS, or any #rrggbb. */
 export const lightHex = l => LIGHTS[l] ? LIGHTS[l].color : l;
+
+/** What the walls and the ground of a look are made of: ours, or out of the pack that came with it. A name nobody knows is plain. */
+export const wallsIn = look => WALLS[look.walls] || shelfOf(look).walls[look.walls] || WALLS.plain, groundIn = look => GROUNDS[look.ground] || shelfOf(look).grounds[look.ground] || GROUNDS.plain;
 
 /** The look a room has until somebody picks another. The first room is always the torchlit one. */
 export function lookFor(seed, id) {

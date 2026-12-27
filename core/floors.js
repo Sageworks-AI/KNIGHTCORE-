@@ -17,6 +17,7 @@
 import { GROUNDS, LIGHTS, WALLS } from './looks.js';
 import { METRICS } from './metrics.js';
 import { MONSTERS } from './roster.js';
+import { SHELF, shelfOf, stock } from './shelf.js';
 
 export const PASSAGES = Object.keys(METRICS.passages.kinds), TRAPS = Object.keys(METRICS.traps.kinds);
 export const STAY = 70, CROWD = 6;                                         // where an entry does not say
@@ -57,21 +58,24 @@ export const FLOORS = [
 /** Those who live on a floor, as packs. Most are a pack of one. */
 export const packsOf = floor => floor.lives.map(p => [].concat(p));
 
-export function checkPlan(plan) {
-  const wrong = [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), list = v => Array.isArray(v) ? v : [], beasts = Object.fromEntries(MONSTERS.map(d => [d.id, d])), { vaults } = METRICS.roofs;
+/** cast: who and what else there is, when the plan is for packs (packs.js): { ids, shelf, looks, roofs }. */
+export function checkPlan(plan, cast = null) {
+  const wrong = [], has = (o, k) => typeof k === 'string' && Object.hasOwn(o, k), list = v => Array.isArray(v) ? v : [], beasts = Object.fromEntries((cast ? Object.values(cast.ids).filter(d => !d.cls) : MONSTERS).map(d => [d.id, d])), { vaults } = METRICS.roofs, S = shelfOf({ [SHELF]:cast?.shelf }), all = (o, k) => ({ ...o, ...S[k] }), wall = all(WALLS, 'walls'), floor = all(GROUNDS, 'grounds'), things = all(METRICS.objects.kinds, 'objects'), traps = [...TRAPS, ...Object.keys(S.traps)];
   if (!Array.isArray(plan) || plan.length < 1 || plan.length > 20) throw new Error('A plan of floors is a list of 1 to 20 entries.');
   plan.forEach((F, k) => {
     const no = (ok, what) => { if (!ok) wrong.push(`Floor ${k + 1}${F?.name ? `, ${F.name}` : ''}: ${what}.`); }, every = (v, ok, what, some = false) => no((v === undefined && !some) || Array.isArray(v) && (!some || v.length > 0) && v.every(ok), what);
+    const odd = (v, ok) => { const L = list(v).filter(x => !ok(x)); return L.length ? `, and ${L.map(x => JSON.stringify(x)).join(' and ')} ${L.length > 1 ? 'are' : 'is'} not` : ''; }, names = o => Object.keys(o || {}).join(', '), ours = o => names(o) ? ` or one by name: ${names(o)}` : '', out = { walls:names(wall), ground:names(floor), light:`${names(LIGHTS)}, or a colour like "#ffcc88"` };
     if (!F || typeof F !== 'object') return no(false, 'is not an entry');
     no(typeof F.id === 'string' && F.id && plan.findIndex(o => o?.id === F.id) === k, 'needs an id of its own'); no(typeof F.name === 'string' && F.name, 'needs a name');
     every(F.sides, n => Number.isInteger(n) && n >= 3 && n <= 8, 'sides is a list of numbers from 3 to 8', true);
-    const part = (o, key) => key === 'walls' ? has(WALLS, o.walls) : key === 'ground' ? has(GROUNDS, o.ground) : key === 'light' && (has(LIGHTS, o.light) || /^#[0-9a-f]{6}$/i.test(o.light)), L = F.looks;
-    no(L && ['walls', 'ground', 'light'].every(q => part(L, q)), 'looks needs walls, ground and light out of looks.js'); every(L?.or, o => o && Object.keys(o).length === 1 && part(o, Object.keys(o)[0]), 'each entry of looks.or changes one of walls, ground and light');
-    no(F.roof === undefined || F.roof && typeof F.roof === 'object', 'roof is a wish'); every(F.roof?.vault, v => has(vaults, v), `roof.vault is a list out of ${Object.keys(vaults).join(', ')}`);
+    const part = (o, key) => key === 'walls' ? has(wall, o.walls) : key === 'ground' ? has(floor, o.ground) : key === 'light' && (has(LIGHTS, o.light) || /^#[0-9a-f]{6}$/i.test(o.light)), L = F.looks;
+    if (!L || typeof L !== 'object') no(false, `looks is ${JSON.stringify(L)}. It is { walls, ground, light }${ours(cast?.looks)}`); else for (const q of ['walls', 'ground', 'light']) no(part(L, q), `looks.${q} is ${JSON.stringify(L[q])}. Choose from ${out[q]}`);
+    const one = o => !!o && typeof o === 'object' && Object.keys(o).length === 1 && part(o, Object.keys(o)[0]); every(L?.or, one, `each entry of looks.or changes one of walls, ground and light, to something that is there${odd(L?.or, one)}`);
+    no(F.roof === undefined || F.roof && typeof F.roof === 'object', `roof is ${JSON.stringify(F.roof)}. It is one of ${names(vaults)}${ours(cast?.roofs)}, or a wish: { vault, pitch, lean, twist, tiers, open, hole, tall }`); every(F.roof?.vault, v => has(vaults, v), `roof.vault is a list out of ${names(vaults)}${odd(F.roof?.vault, v => has(vaults, v))}`);
     if (list(F.roof?.vault).length) for (const n of list(F.sides)) no(F.roof.vault.some(v => vaults[v]?.fits.includes(n)), `no roof in roof.vault goes with ${n} sides`);
     no(F.roof?.hole === undefined || ['top', 'side'].includes(F.roof.hole), 'roof.hole is top or side'); no(F.roof?.tall === undefined || F.roof.tall >= 0.7 && F.roof.tall <= 2.5, 'roof.tall is between 0.7 and 2.5');
-    every(F.objects, o => has(METRICS.objects.kinds, o), `objects are out of ${Object.keys(METRICS.objects.kinds).join(', ')}`, F.objects !== undefined); every(F.passages, p => PASSAGES.includes(p) || PASSAGES.includes(p?.kind) && (p.wide === undefined || p.wide > 0), `passages are out of ${PASSAGES.join(', ')}`); every(F.traps, t => TRAPS.includes(t), `traps are out of ${TRAPS.join(', ')}`); no(F.trapsInRoom === undefined || [1, 2].includes(F.trapsInRoom), 'trapsInRoom is 1 or 2');
-    every(F.lives, p => [].concat(p).length > 0 && [].concat(p).length < 5 && [].concat(p).every(id => has(beasts, id)), `lives is a list of monsters, or of packs of up to four: ${Object.keys(beasts).join(', ')}`, true);
+    every(F.objects, o => has(things, o), `objects are out of ${Object.keys(things).join(', ')}${odd(F.objects, o => has(things, o))}`, F.objects !== undefined); every(F.passages, p => PASSAGES.includes(p) || PASSAGES.includes(p?.kind) && (p.wide === undefined || p.wide > 0), `passages are out of ${PASSAGES.join(', ')}${odd(F.passages, p => PASSAGES.includes(p) || PASSAGES.includes(p?.kind) && (p.wide === undefined || p.wide > 0))}`); every(F.traps, t => traps.includes(t), `traps are out of ${traps.join(', ')}${odd(F.traps, t => traps.includes(t))}`); no(F.trapsInRoom === undefined || [1, 2].includes(F.trapsInRoom), 'trapsInRoom is 1 or 2');
+    every(F.lives, p => [].concat(p).length > 0 && [].concat(p).length < 5 && [].concat(p).every(id => has(beasts, id)), `lives is a list of monsters, or of packs of up to four: ${Object.keys(beasts).join(', ')}${odd(F.lives, p => [].concat(p).length > 0 && [].concat(p).length < 5 && [].concat(p).every(id => has(beasts, id)))}`, true);
     const keeps = list(F.lives).flat().filter(id => beasts[id]?.roam === 'keep').length; no(!keeps || k === plan.length - 1 && keeps === 1 && list(F.lives).some(p => !Array.isArray(p) && beasts[p]?.roam === 'keep'), 'one who keeps a room lives on the last floor, once, and alone');
     no(F.stay === undefined || F.stay > 0, 'stay is in seconds'); no(F.crowd === undefined || Number.isInteger(F.crowd) && F.crowd > 0, 'crowd is a whole number'); no(F.colour === undefined || /^#[0-9a-f]{6}$/i.test(F.colour), 'colour is #rrggbb');
   });
@@ -84,5 +88,5 @@ export function lookOn(floor, seed, i) {
 }
 /** Give a freshly built field the look of its floor, and its rooms the wish for a roof and objects that furnish() reads. */
 export function dress(field, floor) {
-  const wish = { ...floor.roof, objects:floor.objects }; field.rooms.forEach((r, i) => { r.look = lookOn(floor, field.seed, i); r.wish = wish; }); return field;
+  const wish = { ...floor.roof, objects:floor.objects }; field.rooms.forEach((r, i) => { r.look = lookOn(floor, field.seed, i); r.wish = wish; stock(r, floor[SHELF]); }); return field;
 }

@@ -21,4 +21,4 @@ Rules worth keeping:
 - Void silences other elements, so every effect must be able to stop halfway.
 - `affinity(a, b)` is the only place that says who beats whom: 1.25, 1 or 0.8. Void against anything else is 1.1.
 
-These run in the SVG world. The fighters use `affinity` and the colours, but their skills do not yet call the code effects. Joining them is the "attacks mirror the element" step in `06-later.md`.
+These run in the SVG world. The fighters use `affinity` and the colours, but their skills do not yet call the code effects. Joining them is the first thing under "What may come" in the [roadmap](roadmap.md).

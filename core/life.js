@@ -19,6 +19,7 @@
  * PLAN      in a dungeon after a plan (floors.js) each floor has the monsters its entry names, and they never leave it, whatever the dial says. Those of a pack go where
  *           its first one goes, and so do the knights of a set. A knight stays as long as the entry says, then goes down if a stair does. It goes back up only to a floor it left
  *           half an hour ago. One who falls comes back on the page where another of its set stands.
+ * GROUPS    with a plan, and rules of the fight that have groups (groups.js), monsters of one group on one floor look for each other: the later ones go to the first.
  * TRAPS     (traps.js) go off where nobody fights too, and wound whoever is in them. Monsters know those of their floor and walk round them. A knight does once it has been in the room when one went off, and tells the others there.
  *           In a fight nobody looks out for them.
  * GROWTH    a dungeon of pages (growth.js) has no end. When a knight reaches the room at the side of a page, the next page is there, and life with it.
@@ -34,11 +35,13 @@ import { battle, Battle } from './battle.js';
 import { TICK } from './drift.js';
 import { ELEMENTS, affinity } from './elements.js';
 import { CROWD, STAY as LONG, packsOf } from './floors.js';
+import { kin } from './groups.js';
 import { grow, reachPage } from './growth.js';
 import { createLayers } from './layers.js';
 import { furnish } from './objects.js';
 import { between, mkRng } from './rng.js';
 import { doorAt, doorTo, innerRadius, lairOf, onMap, onWay, wayBetween } from './room.js';
+import { castOf } from './packs.js';
 import { KNIGHTS, MONSTERS, SETS } from './roster.js';
 import { badSpot, bear, pastTraps, setOff, springs, trapsOn } from './traps.js';
 import { World } from './world.js';
@@ -53,6 +56,7 @@ const FULL = 5,               // this many in a room is a crowd
   REACH = 90,                 // map units at which an element notices a foe
   AFTER = 2.5,                // seconds a won fight goes on ringing
   LIES = 7,                   // how long the fallen lie where they fell
+  ALONE = 0.35,               // how often a monster goes its own way instead of looking for the others of its group (groups.js)
   LINGER = 0.4,               // how fast marks fade once a fight is over
   SPARSE = 8;                 // rooms to one monster on a new page, and on every floor of a plan. Knights are often alone out there
 const pace = d => 1 + (d.speed || 2) * 0.45;    // metres a second at a walk
@@ -68,9 +72,9 @@ class Air extends World {
 
 /** Every monster once, and more of each but the boss where there is more dungeon: about one for every five rooms, up to 24.
  *  With a plan each floor has its own: every pack once, and more where there are rooms for them, one monster for every eight, up to its limit. Then it is a list of { floor, pack }. */
-export function crowdFor(field) {
+export function crowdFor(field, { ids } = castOf(field.packs)) {
   if (field.plan) return field.plan.flatMap((F, floor) => {
-    const own = packsOf(F), out = [...own], more = own.filter(p => !p.some(id => MONSTERS.find(d => d.id === id).roam === 'keep')), most = Math.min(F.crowd ?? CROWD, field.floors[floor].rooms.length / SPARSE); let n = own.flat().length;
+    const own = packsOf(F), out = [...own], more = own.filter(p => !p.some(id => ids[id].roam === 'keep')), most = Math.min(F.crowd ?? CROWD, field.floors[floor].rooms.length / SPARSE); let n = own.flat().length;
     for (let i = 0; more.length; i++) { const p = more[i % more.length]; if (n + p.length / 2 > most) break; out.push(p); n += p.length; } return out.map(pack => ({ floor, pack }));
   });
   const all = MONSTERS.map(d => d.id), more = field.floors ? MONSTERS.filter(d => !d.boss).map(d => d.id) : [];
@@ -78,13 +82,14 @@ export function crowdFor(field) {
 }
 
 /** Who may live on a new page of a floor, as packs. */
-const newcomers = (field, floor) => { if (field.plan) { const own = packsOf(field.plan[floor]); return own.filter(p => p.every(id => MONSTERS.find(d => d.id === id).roam !== 'keep')); } const last = field.floors.length - 1, all = MONSTERS.filter(d => !d.boss), own = all.filter(d => Math.round((SETS[d.set].depth ?? 0) * last) === floor); return (own.length ? own : all).map(d => [d.id]); };
+const newcomers = (field, floor, { ids }) => { if (field.plan) { const own = packsOf(field.plan[floor]); return own.filter(p => p.every(id => ids[id].roam !== 'keep')); } const last = field.floors.length - 1, all = MONSTERS.filter(d => !d.boss), own = all.filter(d => Math.round((SETS[d.set].depth ?? 0) * last) === floor); return (own.length ? own : all).map(d => [d.id]); };
 
-export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field), metrics = null, version } = {}) {
-  if (version && metrics) throw new Error('Give a dungeon a version or metrics, not both: the version decides which rules it has.'); const rules = version ? { version } : { metrics };
+export function createLife(field, { packs = field.packs || [], knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field, castOf(packs)), metrics = null, version } = {}) {
+  if (version && metrics) throw new Error('Give a dungeon a version or metrics, not both: the version decides which rules it has.'); const rules = { ...(version ? { version } : { metrics }), packs }, cast = castOf(packs), defs = cast.ids;
+  for (const id of [...knights, ...monsters.flatMap(m => m.pack || [m])]) if (!Object.hasOwn(defs, id)) throw new Error(`Nobody called "${id}" can live here. ${String(id).includes(':') ? 'Hand in the pack it is from, as packs:[...]. ' : ''}${packs.some(p => Object.hasOwn(defs, `${p.id}:${id}`)) ? `Do you mean ${packs.map(p => `${p.id}:${id}`).filter(k => Object.hasOwn(defs, k)).join(' or ')}? ` : ''}Known are ${Object.keys(defs).join(', ')}.`);
   const { rooms } = field, layers = createLayers(field), rng = mkRng(field.seed * 71 + 5), events = [], ears = [];
   const scenes = rooms.map(room => battle({ room, seed:room.seed, ...rules })), nursery = battle({ seed:field.seed + 1, ...rules }), air = new Air({ w:field.W, h:field.H, chaos:0, seed:field.seed + 2 });
-  const defs = Object.fromEntries([...KNIGHTS, ...MONSTERS].map(d => [d.id, d])), pick = a => a[Math.floor(rng() * a.length)];
+  const pick = a => a[Math.floor(rng() * a.length)];
   const say = (type, o) => { const e = { type, at:time, ...o }; for (const f of ears) f(e); if (events.length < 200) events.push(e); };
   let time = 0, owed = 0; field.chaos ??= 0;
 
@@ -114,7 +119,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   /** The page on that side, with somebody in it. */
   function open(p, side) {
     if (p.next[side]) return p.next[side]; const { page, hung } = grow(field, p, side);
-    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed, ...rules })); const kinds = newcomers(field, page.floor), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
+    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed, ...rules })); const kinds = newcomers(field, page.floor, cast), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
     for (let n = Math.max(1, Math.round(page.rooms.length / SPARSE)); kinds.length && n > 0;) { let lead = null; for (const id of pick(kinds)) { const a = enlist(id, quiet.length ? quiet : page.rooms, lead); lead ??= a; wake(a, a.home); place(a); n--; } }
     say('grew', { page:page.index }); for (const room of hung) say('doors', { room }); return page;
   }
@@ -219,6 +224,11 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
       const to = calm.sort((p, q) => (a.seen.get(p) ?? -1) - (a.seen.get(q) ?? -1) || p - q)[0]; if (to === undefined) amble(a); else leave(a, to);
     }
   };
+  /** Monsters that could be a group look for each other: to the first of their kind on this floor, until there are as many as the group has. Only where the rules of the fight have groups (groups.js). */
+  function toKin(a, may) {
+    const L = up.filter(o => o !== a && o.side === 'monsters' && o.fellAt === null && o.room !== null && o.floor === a.floor && o.id < a.id && kin(a.def.id, o.def.id)); if (!L.length || rng() < ALONE) return null;
+    const near = o => of(o.room, 'monsters').filter(u => u !== a.unit && kin(a.def.id, u.def.id)).length, o = L.find(o => near(o) < kin(a.def.id, o.def.id)); return o && o.room !== a.room ? toward(a.room, 12, r => r === o.room, may) : null;
+  }
   function think(a) {
     const may = r => (r !== lair || a.side === 'knights' || a.def.roam === 'keep') && here(r).length < FULL && (a.side === 'knights' || !pageOf(r).asleep && (!plan || rooms[r].floor === a.floor));
     const out = waysOut(a.room).filter(may); const stair = rooms[a.room].stair;
@@ -226,6 +236,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
     if (a.lead && a.lead.fellAt === null && a.lead.floor >= a.floor && (a.side === 'monsters' || a.unit.life > a.unit.max * RESTED)) {   // a pack keeps together, and so do the knights of a set
       const at = a.lead.room ?? a.lead.to; if (at === a.room && a.side === 'knights') return amble(a); const to = at === a.room ? null : toward(a.room, 12, r => r === at, may); if (to !== null) return leave(a, to);
     }
+    if (plan && scenes[a.room].groups && a.side === 'monsters' && !a.lead && a.def.roam !== 'keep') { const to = toKin(a, may); if (to !== null) return leave(a, to); }
     MINDS[a.side === 'knights' ? 'seek' : a.def.roam || 'drift'](a, out, may);
   }
 

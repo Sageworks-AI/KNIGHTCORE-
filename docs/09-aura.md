@@ -104,15 +104,15 @@ Low mastery breaks the mark into pieces. Absolute mastery leaves one thin line.
 - **Layers** on the blade show the stage. The two winding strands stay, thin and faint.
 - **Fire, ice and the rest on a knight’s attack** are now aura that behaves that way. Burning, freezing and the marks on the floor still work as before.
 
-## Yours, and guessed
+## The owner's, and guessed
 
-**Yours:** waste as lack of mastery, and mastery as aura that keeps its shape. Water and soil. Effects drawn from meaning. Skin first, then a wider circle as the fighter rises, sword and body in one sequence. Hidden angles for aura that move with the attack angles. Everything is aura, whatever the element.
+**The owner's:** waste as lack of mastery, and mastery as aura that keeps its shape. Water and ground. Effects drawn from meaning. Skin first, then a wider circle as the fighter rises, sword and body in one sequence. Hidden angles for aura that move with the attack angles. Everything is aura, whatever the element.
 
 **Guessed:** the numbers, the five names for mastery, one blade layer for each stage, what earth, lightning, ice, nature, void and the five kinds mean, the four patterns, aura that trails behind, and each knight’s mastery.
 
-## To settle
+## Still open
 
-- [ ] Should waste cost strength in a fight? The codex uses it: risen aura and radiance lose what is wasted. Fights without the codex do not.
-- [ ] Does mastery come from the seven gates? `masteryAt(level)` is ready: level 1 is all spill, level 84 is absolute.
-- [ ] Do monsters follow this too? For now only knights do, and the dragon breathes real fire.
-- [ ] “Chaos and defying order” was read as Chaos breaking order and Divine keeping it. Right?
+- Waste costs strength only in fights that use the codex, where risen aura and radiance lose what is wasted.
+- Mastery does not come from the seven gates yet. `masteryAt(level)` is ready: level 1 is all spill, level 84 is absolute.
+- Only knights follow this. Monsters have auras of another kind, and the dragon breathes real fire.
+- That Chaos breaks order and Divine keeps it is a guess.

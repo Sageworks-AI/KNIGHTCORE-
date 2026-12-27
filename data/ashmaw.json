@@ -1,0 +1,230 @@
+{
+ "balance": {
+  "shallow": 1.55,
+  "deep": 1.34,
+  "grave": 1.97,
+  "boss": 1.79
+ },
+ "crowd": 0.38,
+ "order": {
+  "between": [
+   1,
+   2
+  ],
+  "wait": 2.5,
+  "first": 5,
+  "near": 6,
+  "front": 38,
+  "bursts": 0.4,
+  "pain": 0.09,
+  "forget": 0.12,
+  "hale": 0.85
+ },
+ "breath": {
+  "down": 0.9,
+  "aim": 0.7,
+  "still": 0.25,
+  "fire": 1.6,
+  "open": 3,
+  "turn": 35,
+  "most": 42,
+  "half": 7.5,
+  "mouth": 0.35,
+  "reach": 12,
+  "harm": 12,
+  "every": 0.2,
+  "floor": 1.7,
+  "spill": 0.5,
+  "spillMost": 3,
+  "climb": 0.8,
+  "roof": 1.5,
+  "drop": 1.1,
+  "guard": 0.12,
+  "slide": 0.35
+ },
+ "bursts": {
+  "n": 3,
+  "sign": 0.45,
+  "fire": 0.35,
+  "turn": 16,
+  "most": 70,
+  "half": 9,
+  "mouth": 0.35,
+  "reach": 5,
+  "harm": 24,
+  "open": 1,
+  "low": 0.28
+ },
+ "crown": {
+  "look": 1.4,
+  "gap": 1.2,
+  "rings": [
+   [
+    1.5,
+    3.7,
+    5.9
+   ],
+   [
+    2.6,
+    4.8
+   ]
+  ],
+  "thick": 1,
+  "harm": 0.27,
+  "open": 2
+ },
+ "dome": {
+  "close": 1.2,
+  "lasts": 8,
+  "again": 30,
+  "reach": 6.5,
+  "room": 1.35,
+  "air": 0.12,
+  "ways": 8,
+  "high": 3,
+  "plate": 0.014,
+  "holes": 3,
+  "heavy": 1.5,
+  "shove": [
+   0,
+   2.6,
+   2,
+   0.4
+  ],
+  "open": 2,
+  "late": 1.2
+ },
+ "legs": {
+  "paws": [
+   [
+    1.42,
+    1.16
+   ],
+   [
+    1.42,
+    -1.16
+   ],
+   [
+    -1.55,
+    1.16
+   ],
+   [
+    -1.55,
+    -1.16
+   ]
+  ],
+  "pairs": [
+   [
+    0,
+    3
+   ],
+   [
+    1,
+    2
+   ]
+  ],
+  "step": 0.42,
+  "quick": 0.24,
+  "turn": 30,
+  "slack": 0.3,
+  "r": 0.75,
+  "harm": 6,
+  "again": 1,
+  "hurt": 0.07,
+  "heals": 0.004,
+  "kneel": 2,
+  "rest": 18
+ },
+ "furnace": {
+  "beat": 2.5,
+  "stun": [
+   0,
+   1.4,
+   1,
+   0.5
+  ],
+  "after": 0.35,
+  "heat": [
+   12,
+   7,
+   3.4,
+   1,
+   0
+  ],
+  "every": 0.5,
+  "shy": 0.3,
+  "away": 3.2
+ },
+ "under": {
+  "belly": 1.21,
+  "spare": 0.1,
+  "crouch": [
+   0,
+   0.6,
+   0.72,
+   0.8
+  ],
+  "speed": 6.5,
+  "out": 1.7,
+  "shut": 0.6,
+  "harm": 0.12,
+  "wait": 9,
+  "chance": 0.35,
+  "lane": 24,
+  "power": 1.3
+ },
+ "over": {
+  "steps": [
+   {
+    "id": "tail",
+    "at": -3.1,
+    "y": 3,
+    "fall": -0.2,
+    "hind": 1.9
+   },
+   {
+    "id": "back",
+    "at": -0.9,
+    "y": 3.55,
+    "fall": 0.35,
+    "hind": 0.55
+   },
+   {
+    "id": "shoulder",
+    "at": 0.9,
+    "y": 3.8,
+    "fall": 0.9,
+    "hind": 0.5
+   }
+  ],
+  "side": 0.35,
+  "hop": 0.34,
+  "cut": 0.36,
+  "off": 0.42,
+  "wait": 10,
+  "chance": 0.6,
+  "power": 1.15,
+  "from": 3.4
+ },
+ "sees": {
+  "breath": [
+   0,
+   0.92,
+   0.88,
+   0.85
+  ],
+  "bursts": [
+   0,
+   0.75,
+   0.65,
+   0.55
+  ],
+  "crown": [
+   0,
+   0.9,
+   0.86,
+   0.84
+  ],
+  "busy": 0.6
+ }
+}

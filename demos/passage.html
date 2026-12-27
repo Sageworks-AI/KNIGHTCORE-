@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Knights and monsters</title>
+<title>Night Core: knights and monsters</title>
 <meta name="description" content="Knights and monsters fight by readable sword rules in a dungeon passage. Night Core engine demo.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="fight.css">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../view-3d/fight.css">
 <style>
 :root { color-scheme:dark; --ink:#06050a; --panel:#0c0a13; --line:#2c2440; --text:#ded5b4; --soft:#aba0c2; --gold:#d6a02a; --gold2:#f2c94c; --life:#58c46a; --aura:#a98bff; --ether:#6cc4ff; }
 * { box-sizing:border-box; min-width:0; }
-html, body { margin:0; height:100%; background:var(--ink); color:var(--text); font:17px/1.45 'IM Fell English', Georgia, serif; }
+html, body { margin:0; height:100%; background:var(--ink); color:var(--text); font:17px/1.45 'IM Fell English', Alegreya, Georgia, serif; }
 h1, h2, h3, b, button { font-family:'Cinzel', Georgia, serif; }
 h1, h2, h3, p { margin:0; }
 button { color:inherit; background:#120f1b; border:1px solid var(--line); font-size:14px; min-height:36px; padding:0 12px; cursor:pointer; }
@@ -35,12 +35,12 @@ h1 { font-size:21px; font-weight:600; color:var(--gold2); margin-right:auto; }
 .trio { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
 .trio button { padding:0 0 7px; text-align:left; display:block; overflow:hidden; background:linear-gradient(#1a1526,#0b0911); }
 .trio canvas { width:100%; display:block; aspect-ratio:1; }
-.trio b, .trio span { display:block; padding:0 8px; } .trio b { font-size:14px; line-height:1.25; } .trio span { font:15px/1.25 'IM Fell English', Georgia, serif; color:var(--soft); }
+.trio b, .trio span { display:block; padding:0 8px; } .trio b { font-size:14px; line-height:1.25; } .trio span { font:15px/1.25 'IM Fell English', Alegreya, Georgia, serif; color:var(--soft); }
 
 #sheet h2 { font-size:30px; line-height:1.1; color:var(--c); margin-top:12px; } #sheet .what { font-size:18px; margin:3px 0 10px; }
 .core { margin-top:20px; } .core h3 { font-size:18px; font-weight:600; display:flex; align-items:center; gap:9px; color:var(--k); }
 .core h3 i { width:12px; height:12px; transform:rotate(45deg); background:var(--k); box-shadow:0 0 9px var(--k); flex:none; } .core > p { color:var(--soft); margin:3px 0 9px; }
-.sk { display:block; width:100%; text-align:left; padding:9px 12px; margin-bottom:7px; border:1px solid var(--line); background:#110e1a; min-height:0; font:16px/1.35 'IM Fell English', Georgia, serif; }
+.sk { display:block; width:100%; text-align:left; padding:9px 12px; margin-bottom:7px; border:1px solid var(--line); background:#110e1a; min-height:0; font:16px/1.35 'IM Fell English', Alegreya, Georgia, serif; }
 .sk b { font-size:15px; font-weight:600; color:var(--text); } .sk em { font-style:normal; color:var(--k); float:right; margin-left:10px; } .sk small { display:block; font-size:16px; color:#c6bda6; }
 div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { background:#1a1420; border-color:var(--k); }
 .reach { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; margin-top:5px; color:var(--soft); font-size:15px; }
@@ -64,7 +64,7 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
 </head>
 <body>
 <div id="app">
-  <header style="order:0"><h1>Knights and monsters</h1>
+  <header style="order:0"><h1>Night Core: knights and monsters</h1>
     <button id="to-duel" aria-pressed="true">The passage</button><button id="to-solo" aria-pressed="false">One character</button><a id="to-map" hidden>Back to the dungeon</a></header>
   <section id="view" style="order:2">
     <div id="stage" aria-label="3D dungeon passage"><canvas id="gl"></canvas><div id="lines" aria-hidden="true"></div><div id="tags"></div><div id="cap"></div><div id="say" role="log"></div>
@@ -81,19 +81,24 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
   </section>
   <section id="side" style="order:1"><div id="sets"></div><div id="sheet" hidden></div></section>
 </div>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
 <script type="module">
 import { battle } from '../core/battle.js';
 import { ELEMENTS as ELS, affinity } from '../core/elements.js';
+import { GROUPS, trioOf } from '../core/groups.js';
+import { castOf } from '../core/packs.js';
+import { shelfOf } from '../core/shelf.js';
+import { packsIn } from './packs.js';
+import { ASHMAW } from '../core/ashmaw.js';
 import { reachPage } from '../core/growth.js';
 import { FLOORS } from '../core/floors.js';
 import { buildDungeon, createLayers } from '../core/layers.js';
 import { GROUNDS, LIGHTS, PASSAGE_LOOKS, WALLS } from '../core/looks.js';
-import { BASICS, CHAINS, CORES, FEEL, GUARDS, KNIGHTS, MONSTERS, ON_HIT, SETS, STYLE, ZONES, activesOf, basicOf, byId, cutsOf, statsOf, strikeOf, zoneOf } from '../core/roster.js';
+import { BASICS, CORES, GUARDS, ON_HIT, SETS as OURS, ZONES, activesOf, basicOf, beatsOf, cutsOf, feelOf, statsOf, strikeOf, styleOf, zoneOf } from '../core/roster.js';
 import { GLOW } from '../view-3d/figures.js';
 import { moveFor, ownSlice, topOf } from '../core/measure.js';
 import { decide, hurt } from '../core/beasts.js';
-import { METRICS } from '../core/metrics.js';
+import { METRICS as MEASURES } from '../core/metrics.js';
 import { timed } from '../core/movement.js';
 import { furnish } from '../core/objects.js';
 import { play } from '../core/play.js';
@@ -101,35 +106,40 @@ import { VERSIONS } from '../core/versions.js';
 import { PALE, createPassage } from '../view-3d/passage.js';
 
 const $ = id => document.getElementById(id);
-const inSet = k => [...KNIGHTS, ...MONSTERS].filter(d => d.set === k).map(d => d.id);
+const asked = new URLSearchParams(location.search), num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
+// everybody who can fight here: ours, and those of the packs in the link (?packs=first-pack, see packs.js)
+const { packs, said, query } = await packsIn(asked), cast = castOf(packs), byId = cast.ids, METRICS = cast.measure(MEASURES), SETS = { ...OURS }; let about = said;                 // about: what is wrong with the link, in words
+for (const p of packs) for (const [side, list, says] of [['knights', p.knights, 'Knights'], ['monsters', p.monsters, 'Monsters']]) if (list.length) SETS[`${p.id}:${side}`] = { side, name:p.name, says:`${says} of the pack ${p.name}, ${p.version}.`, pick:list.map(d => d.id) };
+const inSet = k => k.includes(':') ? SETS[k].pick : Object.values(byId).filter(d => d.set === k && !d.id.includes(':')).map(d => d.id);
 const VIEWS = { side:'From the side', duel:'One duel', top:'From above', back:'Behind a knight' };
 const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', look:'keep', view:'side', speed:1, paused:false, seed:12, open:{}, circles:true, rules:VERSIONS.at(-1).id, size:'born' };
+for (const k of ['knights', 'monsters']) { const mine = packs.find(p => p[k].length); if (mine) { state[k] = `${mine.id}:${k}`; if (k === 'knights') state.who = mine.knights[0].id; } }                            // a link with packs opens with those who came in them
 const RULES = Object.fromEntries(VERSIONS.map(v => [v.id, v])), SIZES = { born:0, small:0.7, common:1, great:1.4, giant:1.9 };                 // to look at any monster in any size. The seed only makes the sizes in METRICS.bodies
 const M_OF = Object.fromEntries(VERSIONS.map(v => [v.id, battle({ version:v.id }).M])), metrics = () => M_OF[state.rules];                      // the metrics of these rules, or null
-const ALONE = { v3:'v2', v4:'v2' };                                   // the codex and the places are about two who fight, so somebody on their own is shown by the rules below them
+const ALONE = { v3:'v2', v4:'v2', v5:'v2', v6:'v2' };                                   // the codex and the places are about two who fight, so somebody on their own is shown by the rules below them
 const sizeFor = id => { const v = METRICS.bodies[id].vary, k = SIZES[state.size]; return !v || !k ? undefined : byId[id].boss ? v[1] : k; };          // the boss has one size
-const alone = d => battle({ demo:true, seed:5, metrics:METRICS }).add(d, 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1));             // one of them, to read its numbers from
+const alone = d => battle({ demo:true, seed:5, metrics:MEASURES, packs }).add(d, 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1));             // one of them, to read its numbers from
 
 // ── where they fight: the passage, or ?dungeon=43&room=5, a room of that dungeon, with its look if one is given ──
-const asked = new URLSearchParams(location.search), num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
-const plan = asked.get('plan') === 'ten' ? 'ten' : 'three', field = asked.has('room') && (plan === 'ten' ? buildDungeon(num('dungeon') || 43, FLOORS) : buildDungeon(num('dungeon') || 43)), time = Math.min(3600, num('time'));
+const floors = packs.find(p => p.id === asked.get('plan') && p.floors.length)?.floors || (asked.get('plan') === 'ten' ? FLOORS : null), plan = !floors ? 'three' : asked.get('plan'), field = asked.has('room') && (floors ? buildDungeon(num('dungeon') || 43, floors) : buildDungeon(num('dungeon') || 43)), time = Math.min(3600, num('time'));
 if (field) { field.chaos = Math.min(100, num('chaos')) / 100; createLayers(field).step(time); }                              // its doors as they were when the fight began
 const tile = (asked.get('tile') || '').split('.').map(Number), out = tile.length === 4 && tile.every(Number.isInteger) && tile[0] >= 0 && field && tile[0] < field.floors.length && Math.abs(tile[1]) + Math.abs(tile[2]) <= 40;   // a room beyond the home pages
 const place = !field ? undefined : out ? reachPage(field, ...tile.slice(0, 3)).rooms[tile[3]] : field.rooms[num('room')];
 if (place) {
-  const { light, bright, walls, ground } = Object.fromEntries(asked), L = place.look, has = (o, k) => Object.hasOwn(o, k);
-  place.look = { light:has(LIGHTS, light) || /^#[0-9a-f]{6}$/i.test(light) ? light : L.light, bright:+bright >= 0.3 && +bright <= 2 ? +bright : L.bright, walls:has(WALLS, walls) ? walls : L.walls, ground:has(GROUNDS, ground) ? ground : L.ground };
+  const { light, bright, walls, ground } = Object.fromEntries(asked), L = place.look, own = shelfOf(place), has = (o, k) => Object.hasOwn(o, k);
+  place.look = { ...L, light:has(LIGHTS, light) || /^#[0-9a-f]{6}$/i.test(light) ? light : L.light, bright:+bright >= 0.3 && +bright <= 2 ? +bright : L.bright, walls:has({ ...WALLS, ...own.walls }, walls) ? walls : L.walls, ground:has({ ...GROUNDS, ...own.grounds }, ground) ? ground : L.ground };
   furnish(place);                                                                                                           // the roof and the objects it has on the map
-  state.look = 'own'; $('to-duel').textContent = place.name; $('stage').setAttribute('aria-label', '3D dungeon room'); $('to-map').hidden = false; $('to-map').href = `dungeon.html?plan=${plan}&seed=${num('dungeon') || 43}&room=${num('room')}${out ? '&tile=' + tile.join('.') : ''}&time=${time}&chaos=${num('chaos')}`;
+  state.look = 'own'; $('to-duel').textContent = place.name; $('stage').setAttribute('aria-label', '3D dungeon room'); $('to-map').hidden = false; $('to-map').href = `dungeon.html?${query ? `packs=${query}&` : ''}plan=${plan}&seed=${num('dungeon') || 43}&room=${num('room')}${out ? '&tile=' + tile.join('.') : ''}&time=${time}&chaos=${num('chaos')}`;
 }
 
 // ── a copied fight: ?knights=ember&monsters=deep&seed=13&rules=v2&size=born, beside the room if there is one ──
 const SIDES = Object.fromEntries(['knights', 'monsters'].map(side => [side, { ...Object.fromEntries(Object.entries(SETS).filter(([, s]) => s.side === side)), both:{ name:'Both sets' } }]));
-for (const [k, o] of Object.entries({ ...SIDES, rules:RULES, size:SIZES })) if (Object.hasOwn(o, asked.get(k) ?? '')) state[k] = asked.get(k);
+for (const g of GROUPS.list) SIDES.monsters[g.id] = g;                    // the groups come after the sets, in the sizes they are written down with
+for (const [k, o] of Object.entries({ ...SIDES, rules:RULES, size:SIZES })) if (Object.hasOwn(o, asked.get(k) ?? '')) state[k] = asked.get(k); else if (asked.has(k)) about += ` "${asked.get(k)}" is not one of the ${k} here. Choose from ${Object.keys(o).join(', ')}.`;
 if (/^\d{1,9}$/.test(asked.get('seed'))) state.seed = +asked.get('seed');
 if (!place && Object.hasOwn(PASSAGE_LOOKS, asked.get('look') ?? '')) state.look = asked.get('look');
 function fightLink() {
-  const q = new URLSearchParams(place ? location.search : ''); for (const k of ['knights', 'monsters', 'seed', 'rules', 'size']) q.set(k, state[k]); if (!place) q.set('look', state.look);
+  const q = new URLSearchParams(place ? location.search : ''); for (const k of ['knights', 'monsters', 'seed', 'rules', 'size']) q.set(k, state[k]); if (!place) q.set('look', state.look); if (query) q.set('packs', query);
   return location.href.split(/[?#]/)[0] + '?' + q;
 }
 /** Where the browser does not let a page copy, the link goes to the address bar. */
@@ -145,13 +155,13 @@ const passage = createPassage({ stage:$('stage'), canvas:$('gl'), lines:$('lines
 
 // ── who fights ──
 function startFight() {
-  if (!passage.ready) return; const pick = (k, a, b) => k === 'both' ? [...inSet(a), ...inSet(b)] : SETS[k].pick || inSet(k);
-  const M = pick(state.monsters,'shallow','deep'); passage.show(play({ knights:pick(state.knights,'ember','night'), monsters:M, sizes:M.map(sizeFor), seed:state.seed * 7919, room:place, version:state.rules }));
+  if (!passage.ready) return; const pick = (k, a, b) => k === 'both' ? [...inSet(a), ...inSet(b)] : SIDES.monsters[k]?.pick || SETS[k].pick || inSet(k), G = GROUPS.list.find(g => g.id === state.monsters);
+  const M = pick(state.monsters,'shallow','deep'); passage.show(play({ knights:pick(state.knights,'ember','night'), monsters:M, sizes:M.map((id, i) => sizeFor(id) ?? G?.sizes[i]), seed:state.seed * 7919, room:place, version:state.rules, ...(packs.length ? { packs } : {}) }));
 }
 function startSolo() {
   if (!passage.ready) return; const d = byId[state.who]; gone = 0; state.joined = !!battle({ version:state.rules }).codex;                       // drawn as the chosen rules would draw it
-  const fight = battle({ demo:true, seed:5, room:place, version:ALONE[state.rules] || state.rules }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1)), away = d.cls ? 1.6 : u.r + 1.9, p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
-  if (d.cls && battle({ version:state.rules }).moves) { const use = fight.use.bind(fight); fight.use = (who, sk, still) => use(who, who === u ? timed(d.id, { ...sk, cuts:cutsOf(d, sk) }) : sk, still); }        // but in the time their body takes
+  const fight = battle({ demo:true, seed:5, room:place, version:ALONE[state.rules] || state.rules, packs }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1)), away = d.cls ? 1.6 : u.r + 1.9, p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
+  if (d.cls && battle({ version:state.rules }).moves) { const use = fight.use.bind(fight); fight.use = (who, sk, still) => use(who, who === u ? timed(d, { ...sk, cuts:cutsOf(d, sk) }) : sk, still); }        // but in the time their body takes
   u.dir = 0; u.home = 0; p.home = p.away = away; p.homeZ = 0; p.dir = Math.PI; u.aura = 100; u.life = u.max; passage.show(fight); presses = []; wanted = null; showReach(null);
 }
 let gone = 0;                                                         // since the post was destroyed
@@ -165,9 +175,9 @@ function onStep(dt) {
     if (u.bands && wanted && !u.act && !u.frenzy) {                                                                    // the post goes to where that limb strikes
       const at = wanted.slice ? (wanted.slice[0] + wanted.slice[1]) / 2 * Math.PI / 180 : 0, far = wanted.band === 'far' || wanted.band === 'mid' ? Math.min(wanted.range[1] * 0.8 + p.r, place ? 4 : 6) : p.away, z = Math.max(-2.6, Math.min(2.6, Math.sin(at) * far)); p.home = Math.cos(at) * far; p.homeZ = z;
       if (Math.hypot(p.x - p.home, p.z - p.homeZ) < 0.25 && Math.abs(u.x - u.home) < 0.15) { if (wanted.id === 'frenzy') { u.heat = 1; u.spent = u.frenzyCool = 0; hurt(fight, u, 0); } else { if (wanted.execute) fight.say('end', u, { on:p, sk:wanted }); fight.use(u, wanted, true); } wanted = null; }
-    } else if (wanted && wanted.string && !u.act && !u.tech && !u.wall && !u.queue.length && Math.abs(u.x - u.home) < 0.15) { const L = STYLE[u.def.id].basics, out = []; let g = null, last = null; for (let i = 0; i < 7; i++) { const can = L.filter(b => BASICS[b].from === g && b !== last), id = can.length ? can[Math.floor(Math.random() * can.length)] : L[(i * 2 + Math.floor(Math.random() * L.length)) % L.length]; out.push(basicOf(u.def, id)); g = BASICS[id].to; last = id; } u.queue = out; u.guardAt = BASICS[out[0].basic].from; u.rest = 0.3; wanted = null; }
+    } else if (wanted && wanted.string && !u.act && !u.tech && !u.wall && !u.queue.length && Math.abs(u.x - u.home) < 0.15) { const L = styleOf(u.def).basics, out = []; let g = null, last = null; for (let i = 0; i < 7; i++) { const can = L.filter(b => BASICS[b].from === g && b !== last), id = can.length ? can[Math.floor(Math.random() * can.length)] : L[(i * 2 + Math.floor(Math.random() * L.length)) % L.length]; out.push(basicOf(u.def, id)); g = BASICS[id].to; last = id; } u.queue = out; u.guardAt = BASICS[out[0].basic].from; u.rest = 0.3; wanted = null; }
     else if (wanted && wanted.basic && !u.act && !u.queue.length) { u.guardAt = BASICS[wanted.basic].from; u.rest = 0.35; u.queue = [wanted]; wanted = null; }
-    else if (wanted && !u.act && !u.tech && !u.wall && Math.abs(u.x - u.home) < 0.15 && u.frozen <= 0) { wanted === 'tech' ? fight.startTechnique(u) : wanted.id === 'wall' ? fight.climb(u) : wanted.beat === 0 ? u.queue = CHAINS[u.def.id].beats.map((b, i) => strikeOf(u.def, i)) : fight.use(u, wanted); wanted = null; }
+    else if (wanted && !u.act && !u.tech && !u.wall && Math.abs(u.x - u.home) < 0.15 && u.frozen <= 0) { wanted === 'tech' ? fight.startTechnique(u) : wanted.id === 'wall' ? fight.climb(u) : wanted.beat === 0 ? u.queue = beatsOf(u.def).beats.map((b, i) => strikeOf(u.def, i)) : fight.use(u, wanted); wanted = null; }
   } else if (fight.over && fight.time - fight.overAt > 6) { state.seed++; startFight(); }
 }
 
@@ -193,17 +203,17 @@ function paintSheet() {
   const d = byId[state.who], box = $('sheet'); box.style.setProperty('--c', d.cls ? ELS[d.el].color : ELS[d.els[0]].color);
   const back = '<button id="back">All characters</button>';
   if (d.cls) {
-    const C = statsOf(d), B = CHAINS[d.id].beats;
-    box.innerHTML = `${back}<h2>${d.name}</h2><p class="what">${C.name}${d.pace ? `, ${d.pace}` : ''}, ${d.weapon.toLowerCase()}, ${elName(d.el).toLowerCase()}. ${SETS[d.set].name}.</p>
-      <div class="nums">${metrics() ? num('Height', METRICS.bodies[d.id].tall, 2.4, metres(METRICS.bodies[d.id].tall)) : ''}${bar('Speed', C.speed, 5.2, C.speed + ' m/s')}${bar('Force of a cut', C.power, 2.5, C.power + 'x')}${bar('Damage taken', 1 - C.armour - (C.glance || 0), 1, Math.round((1 - C.armour - (C.glance || 0)) * 100) + '%')}${bar('Dodge', C.dodge, 0.4, Math.round(C.dodge * 100) + '%')}${bar('Life', C.life, 330, C.life)}${bar('Block', C.block, 0.6, d.shield ? 'shield' : Math.round(C.block * 100) + '%')}</div>
+    const C = statsOf(d), B = beatsOf(d).beats;
+    box.innerHTML = `${back}<h2>${d.name}</h2><p class="what">${C.name}${d.pace ? `, ${d.pace}` : ''}, ${d.weapon.toLowerCase()}, ${elName(d.el).toLowerCase()}. ${(SETS[d.set] || SETS[d.id.split(':')[0] + ':knights']).name}.</p>
+      <div class="nums">${metrics() ? bar('Height', METRICS.bodies[d.id].tall, 2.4, metres(METRICS.bodies[d.id].tall)) : ''}${bar('Speed', C.speed, 5.2, C.speed + ' m/s')}${bar('Force of a cut', C.power, 2.5, C.power + 'x')}${bar('Damage taken', 1 - C.armour - (C.glance || 0), 1, Math.round((1 - C.armour - (C.glance || 0)) * 100) + '%')}${bar('Dodge', C.dodge, 0.4, Math.round(C.dodge * 100) + '%')}${bar('Life', C.life, 330, C.life)}${bar('Block', C.block, 0.6, d.shield ? 'shield' : Math.round(C.block * 100) + '%')}</div>
       ${zonePic(C.hold, strikeOf(d).range[1], d)}
       <div class="core" style="--k:var(--ether)"><h3><i></i>Ether core</h3><p>Natural ether, the life force. It heals, or it is burnt for power.</p>${d.ether.map(s => skill(s)).join('')}</div>
       <div class="core" style="--k:var(--c)"><h3><i></i>Element core: ${elName(d.el).toLowerCase()}</h3><p>Every landed blow ${ON_HIT[d.el]}.</p>${d.element.map(s => skill(s)).join('')}</div>
-      <div class="core" style="--k:#c9c2ae"><h3><i></i>The basics</h3><p>Plain sword work, and most of what ${d.name} does. Each cut leaves one guard and ends in another, so the next cut starts there. Home is the ${GUARDS[STYLE[d.id].home].name.toLowerCase()}.</p>
+      <div class="core" style="--k:#c9c2ae"><h3><i></i>The basics</h3><p>Plain sword work, and most of what ${d.name} does. Each cut leaves one guard and ends in another, so the next cut starts there. Home is the ${GUARDS[styleOf(d).home].name.toLowerCase()}.</p>
         <button class="sk" data-sk="string" aria-pressed="false"><em>Free</em><b>A string of basics</b><small>Seven cuts, each from the guard the last one ended in.</small></button>
-        <div class="basics">${STYLE[d.id].basics.map(id => { const q = BASICS[id]; return `<button class="sk" data-sk="b-${id}" aria-pressed="false">${pathPic({ cut:q.cut, bare:1 }, d)}<b>${q.name}</b><small>${GUARDS[q.from].name.replace(' guard', '')} to ${GUARDS[q.to].name.replace(' guard', '').toLowerCase()}</small></button>`; }).join('')}</div>
-        <p>When a blow comes: ${[['parries', 0], ['steps back', 1], ['goes under', 2]].filter(q => STYLE[d.id].answers[q[1]]).map(q => `${q[0]} ${Math.round(STYLE[d.id].answers[q[1]] * 100)}%`).join(', ')}, then answers at once.</p></div>
-      <div class="core" style="--k:#c9c2ae"><h3><i></i>The sword path</h3><p>${FEEL[d.id].says}</p><p>This is the chain ${d.name} breaks into when a foe is open: ${B.length} cuts. Each picture is one cut seen from behind: its tilt and how far it sweeps. The last lands hardest.</p><div class="paths">${B.map(b => pathPic(b, d)).join('')}</div>${skill(strikeOf(d))}${d.cls === 'light' ? '<button class="sk" data-sk="wall" aria-pressed="false"><em>Free</em><b>Wall climb</b><small>Up one wall, a cut on the way across, off the other wall, three times. Only swift knights can.</small></button>' : ''}</div><div id="tech"></div>`; paintTech();
+        <div class="basics">${styleOf(d).basics.map(id => { const q = BASICS[id]; return `<button class="sk" data-sk="b-${id}" aria-pressed="false">${pathPic({ cut:q.cut, bare:1 }, d)}<b>${q.name}</b><small>${GUARDS[q.from].name.replace(' guard', '')} to ${GUARDS[q.to].name.replace(' guard', '').toLowerCase()}</small></button>`; }).join('')}</div>
+        <p>When a blow comes: ${[['parries', 0], ['steps back', 1], ['goes under', 2]].filter(q => styleOf(d).answers[q[1]]).map(q => `${q[0]} ${Math.round(styleOf(d).answers[q[1]] * 100)}%`).join(', ')}, then answers at once.</p></div>
+      <div class="core" style="--k:#c9c2ae"><h3><i></i>The sword path</h3><p>${feelOf(d).says}</p><p>This is the chain ${d.name} breaks into when a foe is open: ${B.length} cuts. Each picture is one cut seen from behind: its tilt and how far it sweeps. The last lands hardest.</p><div class="paths">${B.map(b => pathPic(b, d)).join('')}</div>${skill(strikeOf(d))}${d.cls === 'light' ? '<button class="sk" data-sk="wall" aria-pressed="false"><em>Free</em><b>Wall climb</b><small>Up one wall, a cut on the way across, off the other wall, three times. Only swift knights can.</small></button>' : ''}</div><div id="tech"></div>`; paintTech();
   } else if (metrics()) paintBeast(d, box, back);
   else {
     const weak = Object.keys(ELS).filter(e => d.els.reduce((n, x) => n + affinity(e, x), 0) / 2 > 1.04), K = CORES[d.core];
@@ -236,9 +246,24 @@ function paintBeast(d, box, back) {
     <div class="core" style="--k:var(--c)"><h3><i></i>With its elements</h3><p>One of these after every two plain blows.</p>${[...u.attacks, ...u.skills].map(card).join('')}</div>
     ${B.end ? `<div class="core" style="--k:#ff5a5e"><h3><i></i>A blow that kills</h3><p>The only red on the floor. Get out of it before it fills, or hurt ${d.name} enough to break it off.</p>${u.end ? skill(u.end, `${m1(u.end.wind)} s to fill`) : `<div class="sk"><em>Not at this size</em><b>${B.end.name}</b><small>${B.end.says}</small></div>`}</div>` : ''}
     <div class="core" style="--k:var(--gold2)"><h3><i></i>Frenzy</h3><p>Hurt it too fast and it works through this without a pause. Then it is spent for ${METRICS.frenzy.spent} seconds, and stands open.</p><button class="sk" data-sk="frenzy" aria-pressed="false"><em>${m1(d.boss ? METRICS.frenzy.lastsBoss : METRICS.frenzy.lasts)} s</em><b>See its frenzy</b><small>${B.frenzy.map(name).join(', then ').toLowerCase().replace(/^./, c => c.toUpperCase())}.</small></button></div>
+    ${chainCard(d)}${bigCard(d)}
     <div class="core" style="--k:var(--c)"><h3><i></i>Aura: ${A.form}</h3><p>${A.says} It swells when it winds up, beats in a frenzy, and is gone when it is spent.</p></div>
     <div class="core" style="--k:var(--gold2)"><h3><i></i>${K.name}</h3><p>${K.says}</p><p>Below 40% life the shell cracks and the core shows: it takes 35% more from every blow. Void cuts switch it off for a moment.</p></div>
     <div class="core" style="--k:#c9c2ae"><h3><i></i>What overcomes it</h3><p>${weak.map(elName).join(', ')}.</p></div>`;
+}
+/** The few big moves of Ashmaw, what gives each away and what it leaves open, where the chosen rules have them. */
+function bigCard(d) {
+  if (!d.boss || !battle({ version:state.rules }).starts || d.id !== 'ashmaw') return ''; const A = ASHMAW, say = (name, sec, text) => `<p><b>${name}.</b> ${text} ${sec ? `Open for ${m1(sec)} s after it.` : ''}</p>`;
+  return `<div class="core" style="--k:var(--c)"><h3><i></i>Its big moves</h3><p>Never the same one twice running, and plain blows between them.</p>
+    ${say('Furnace breath', A.breath.open, `A crowd in front draws it. It goes down on its front knees and aims, and stands still for ${A.breath.still} s before the fire. Behind a raised shield it is safe.`)}${say('Three short breaths', A.bursts.open, 'The neck draws back. Out of the way is near.')}${say('Crown of fire', A.crown.open, 'A crowd all round draws it. It looks up and rings show on the floor. The second ones fall where it was safe the first time.')}${say('Dome', A.dome.open, `Being hit hard and fast draws it. Its plates break: the lowest under heavy knights, the middle ones under the others, the highest under swift knights and out of a jump. ${A.dome.holes} holes, or ${A.dome.lasts} s, and it falls.`)}</div>
+    <div class="core" style="--k:var(--gold2)"><h3><i></i>Under it and over it</h3><p>Hurt one leg enough and it kneels for ${A.legs.kneel} s. Swift knights run under its belly, and climb it by the tail while it kneels or lies open.</p></div>`;
+}
+/** Its three blows in a row, and the groups it fights in, where the chosen rules have them. */
+function chainCard(d) {
+  const C = battle({ version:state.rules }).groups && trioOf(d), I = GROUPS.ills; if (!C) return ''; const ill = b => I[b[2] || C.ill], own = [...new Set(C.blows.map(ill))];
+  const blow = b => b[0] === 'strings' ? 'three strings' : `${METRICS.moves[b[0]].name.toLowerCase()} with ${limbName(d, moveFor(METRICS, d.id, b[0], b[1]).limb)}`, L = GROUPS.list.filter(g => g.lead === d.id || g.rest === d.id);
+  return `<div class="core" style="--k:var(--c)"><h3><i></i>Three in a row: ${C.name}</h3><p>Its aura rises, then ${C.blows.map(blow).join(', ')}. Then it stands open.</p>${own.map(q => `<p><b>${q.name}.</b> ${q.says} Strongest against its skin, nothing at the edge of its field.</p>`).join('')}</div>
+    ${L.length ? `<div class="core" style="--k:var(--gold2)"><h3><i></i>Fights in a group</h3>${L.map(g => `<p><b>${g.name}.</b> ${g.says}</p>`).join('')}</div>` : ''}`;
 }
 /** A skill of a monster with metrics, by the name on its button. */
 function beastSkill(d, id) { const u = alone(d); if (id === 'frenzy') return { id, name:'Frenzy', range:[0, u.bands.mid], shape:'ring' }; if (!id.startsWith('m-')) return [...u.attacks, ...u.skills, u.end].find(a => a && a.id === id); const m = moveFor(METRICS, d.id, id.slice(2), 0, u.size); return { ...m, power:m.power * u.force }; }
@@ -282,7 +307,7 @@ $('sets').innerHTML = Object.entries(SETS).map(([k, s]) => `<div class="set"><h2
 $('sets').addEventListener('click', e => { const b = e.target.closest('[data-who]'); if (b) go('solo', b.dataset.who); });
 
 if (!passage.start()) $('nogl').style.display = 'grid';
-go(state.mode);
+go(state.mode); if (about) { const p = document.createElement('p'); p.setAttribute('role', 'status'); p.style.cssText = 'color:var(--gold2);margin-bottom:12px'; p.textContent = about.trim(); $('side').prepend(p); }
 if (passage.ready) { passage.fit(); passage.portraits([...document.querySelectorAll('[data-who]')].map(b => ({ d:byId[b.dataset.who], canvas:b.firstChild }))); }
 window.passage = passage;                                             // for looking around from the console
 </script>

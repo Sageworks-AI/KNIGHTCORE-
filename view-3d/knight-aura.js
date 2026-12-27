@@ -9,13 +9,13 @@
  * Everything is one kind of mesh, Grids: a pool of bands of light, written over on every frame and never made again.
  */
 import * as THREE from 'three';
-import { CARRIERS, ESSENCES, NATURES, STAGES, STEPS, bladeShell, bodyAngles, edge, follow, hash, layers, noise, read, spill, trail } from '../core/aura.js';
+import { ESSENCES, NATURES, STAGES, STEPS, bladeShell, bodyAngles, carrierOf, edge, follow, hash, layers, noise, read, spill, trail } from '../core/aura.js';
 import { GLOW, pointOf } from './figures.js';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 const RAYS = 120, ALONG = 40, SCRAPS = 90, CIRCLE = 1.02, OPENS = 0.45;           // how finely a body and a blade are drawn, scraps at most, the circle a shell opens towards, seconds a burst takes
 const FLOOR = 0.05;
-const WHITE = new THREE.Color('#ffffff'), toneOf = id => { const c = CARRIERS[id]; return new THREE.Color(GLOW[c.essence]).lerp(new THREE.Color(NATURES[c.nature].colour), 0.22); };
+const WHITE = new THREE.Color('#ffffff'), toneOf = def => { const c = carrierOf(def); return new THREE.Color(GLOW[c.essence]).lerp(new THREE.Color(NATURES[c.nature].colour), 0.22); };
 // how long and how wide each kind of scrap is, as a share of its size
 const SCRAP = { tongue:[1.7, 0.5], drop:[1, 0.42], streak:[3, 0.12], fork:[2.6, 0.16], crumb:[0.6, 0.6], splinter:[1.5, 0.3], leaf:[1, 0.55], hole:[0.8, 0.8] };
 
@@ -38,7 +38,7 @@ class Grids {
 const grain = (a, s, t) => 0.62 + 0.76 * noise((s - t * ESSENCES[a.essence].run) * 5.5, a.stage);
 
 export function knightAura(f) {
-  const mesh = new THREE.Group(), id = f.id, tone = toneOf(id), pale = tone.clone().lerp(WHITE, 0.45), white = tone.clone().lerp(WHITE, 0.7), k = f.k;
+  const mesh = new THREE.Group(), tone = toneOf(f.def), pale = tone.clone().lerp(WHITE, 0.45), white = tone.clone().lerp(WHITE, 0.7), k = f.k;
   const body = new Grids(5, RAYS + 1, 5), blade = new Grids(f.blades.length * 4, ALONG + 1, 7, 3), strands = new Grids(f.blades.length * 2, ALONG + 1, 2, 4), waste = new Grids(SCRAPS, 2, 2, 4); mesh.add(body.mesh, blade.mesh, strands.mesh, waste.mesh);
   const right = new THREE.Vector3(), up = new THREE.Vector3(), eye = new THREE.Vector3(), mid = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3(), v = new THREE.Vector3(), side = new THREE.Vector3(), axis = new THREE.Vector3(), tip = new THREE.Vector3(), root = new THREE.Vector3();
   const raw = new Float32Array(RAYS), skin = new Float32Array(RAYS), scraps = []; let level = 0, wide = 0, out = 9, was = 0, hidden = null;
@@ -129,7 +129,7 @@ export function knightAura(f) {
 /** The mark a cut leaves, in the pattern of its path: a band that thins from the inside until one line is left. Waste breaks it into pieces. R: as far out as the cut reaches, in metres.
  *  It is in the measure of the body: x ahead, z to its right, 0 at the middle of the swing. floor: how far down that is. */
 export function cutMark(u, cut, R, { hold = 0.4, floor = -1.06, light = 1, wide = 1 } = {}) {
-  const a = { ...read(u) }; a.stage = Math.max(1, a.stage); const g = new Grids(cut.thrust ? 2 : 1, STEPS + 1, 5, 4), tone = toneOf(u.def.id).lerp(WHITE, 0.5), pale = tone.clone().lerp(WHITE, 0.6), v = new THREE.Vector3(); g.put = (put => (i, x, y, z, c, al) => { put.call(g, i, x, y, z, c, al); g.P.array[i * 3 + 1] = Math.max(floor, y); })(g.put);
+  const a = { ...read(u) }; a.stage = Math.max(1, a.stage); const g = new Grids(cut.thrust ? 2 : 1, STEPS + 1, 5, 4), tone = toneOf(u.def).lerp(WHITE, 0.5), pale = tone.clone().lerp(WHITE, 0.6), v = new THREE.Vector3(); g.put = (put => (i, x, y, z, c, al) => { put.call(g, i, x, y, z, c, al); g.P.array[i * 3 + 1] = Math.max(floor, y); })(g.put);
   return {
     mesh:g.mesh,
     draw(p, since, t) {

@@ -9,7 +9,7 @@ import { along, partOf, thick } from '../core/traps.js';
 import { mkRng } from '../core/rng.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, RAD = Math.PI / 180, clamp = v => Math.max(0, Math.min(1, v)), PALE = 0xfff3d6, DARK = 0x08050a;
-const solid = (color, own = 0.3) => new THREE.MeshLambertMaterial({ color, emissive:new THREE.Color(color).multiplyScalar(own), flatShading:true }), sheer = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent:true, opacity, depthWrite:false, side:THREE.DoubleSide, toneMapped:false });
+const solid = (color, own = 0.3) => new THREE.MeshLambertMaterial({ color, emissive:new THREE.Color(color).multiplyScalar(own) }), sheer = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent:true, opacity, depthWrite:false, side:THREE.DoubleSide, toneMapped:false });
 /** A slice of the floor from its point, a to b degrees, 0 along x and 90 along z. */
 const wedge = ([a, b], r, from = 0) => new THREE.RingGeometry(from, r, Math.max(6, Math.ceil((b - a) / 9)), 1, a * RAD, (b - a) * RAD).rotateX(Math.PI / 2);
 /** Its edge, as a line of some width. */
