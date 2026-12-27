@@ -25,14 +25,15 @@ const ANCHOR_PALETTE = [
 
 const ROOM_NAMES = ['Vestibule','Antechamber','Sanctum','Nexus','Vault','Keep','Crypt','Reliquary','Observatory','Forge'];
 
-export function buildField(seed) {
+/** sides: the numbers of sides its anchors may have, and so its rooms. Without it, any from 3 to 8. */
+export function buildField(seed, sides = [3, 4, 5, 6, 7, 8]) {
   const rng = mkRng(seed);
   const W=480, H=580, MARGIN=55;
 
   const nAnchors = 4 + Math.floor(rng()*4); // 4..7
   const anchors = [];
   for (let i=0; i<nAnchors; i++) {
-    const n = 3 + Math.floor(rng()*6); // 3..8 sides
+    const n = sides[Math.floor(rng()*sides.length)];
     const cx = MARGIN + rng()*(W-2*MARGIN);
     const cy = MARGIN + rng()*(H-2*MARGIN);
     const startDeg = rng()*360;

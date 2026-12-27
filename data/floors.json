@@ -1,0 +1,537 @@
+{
+ "passages": [
+  "straight",
+  "bent",
+  "narrow",
+  "sloping",
+  "gallery",
+  "broken",
+  "ring"
+ ],
+ "traps": [
+  "spikes",
+  "blade",
+  "falling",
+  "fire",
+  "frost",
+  "gas"
+ ],
+ "floors": [
+  {
+   "id": "square",
+   "name": "The Square",
+   "says": "Four right angles, and a low roof.",
+   "colour": "#e8925a",
+   "sides": [
+    4
+   ],
+   "looks": {
+    "walls": "brick",
+    "ground": "flag",
+    "light": "torch",
+    "or": [
+     {
+      "ground": "paver"
+     },
+     {
+      "light": "gold"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "beams",
+     "barrel"
+    ],
+    "pitch": [
+     20,
+     28
+    ],
+    "tiers": [
+     1,
+     1
+    ],
+    "tall": 0.8
+   },
+   "objects": [
+    "banner",
+    "urn",
+    "slab"
+   ],
+   "passages": [
+    "straight"
+   ],
+   "traps": [],
+   "lives": [
+    "loom"
+   ],
+   "stay": 30,
+   "crowd": 4
+  },
+  {
+   "id": "timbers",
+   "name": "The Timbers",
+   "says": "A steep tent of planks over open beams.",
+   "colour": "#e6c235",
+   "sides": [
+    4,
+    5
+   ],
+   "looks": {
+    "walls": "wood",
+    "ground": "plank",
+    "light": "gold",
+    "or": [
+     {
+      "light": "torch"
+     },
+     {
+      "ground": "earth"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "beams"
+    ],
+    "pitch": [
+     50,
+     60
+    ],
+    "tiers": [
+     2,
+     3
+    ]
+   },
+   "objects": [
+    "chain",
+    "pillar",
+    "rubble"
+   ],
+   "passages": [
+    "narrow"
+   ],
+   "traps": [
+    "falling"
+   ],
+   "lives": [
+    "cairn"
+   ],
+   "stay": 30,
+   "crowd": 4
+  },
+  {
+   "id": "wedge",
+   "name": "The Wedge",
+   "says": "Three walls, and a spire that leans into one corner.",
+   "colour": "#b98a62",
+   "sides": [
+    3
+   ],
+   "looks": {
+    "walls": "stone",
+    "ground": "earth",
+    "light": "torch",
+    "or": [
+     {
+      "ground": "flag"
+     },
+     {
+      "light": "gold"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "spire"
+    ],
+    "lean": [
+     3.4,
+     4.2
+    ]
+   },
+   "objects": [
+    "rubble",
+    "urn",
+    "pillar"
+   ],
+   "passages": [
+    "bent"
+   ],
+   "traps": [
+    "spikes"
+   ],
+   "lives": [
+    "squall"
+   ],
+   "stay": 30,
+   "crowd": 4
+  },
+  {
+   "id": "well",
+   "name": "The Well",
+   "says": "A tall tent, most often open at the top.",
+   "colour": "#58c4ff",
+   "sides": [
+    5,
+    6
+   ],
+   "looks": {
+    "walls": "stone",
+    "ground": "tile",
+    "light": "ice",
+    "or": [
+     {
+      "light": "moon"
+     },
+     {
+      "ground": "flag"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "tent"
+    ],
+    "pitch": [
+     50,
+     60
+    ],
+    "open": 0.8,
+    "hole": "top",
+    "tall": 1.6
+   },
+   "objects": [
+    "chain",
+    "ring"
+   ],
+   "passages": [
+    "sloping"
+   ],
+   "traps": [
+    "frost"
+   ],
+   "lives": [
+    "loom",
+    "squall"
+   ],
+   "stay": 30,
+   "crowd": 4
+  },
+  {
+   "id": "graves",
+   "name": "The Graves",
+   "says": "Low ribs that come down in steps.",
+   "colour": "#cfdcff",
+   "sides": [
+    4,
+    6
+   ],
+   "looks": {
+    "walls": "stone",
+    "ground": "paver",
+    "light": "moon",
+    "or": [
+     {
+      "ground": "earth"
+     },
+     {
+      "light": "ice"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "ribs",
+     "steps"
+    ],
+    "pitch": [
+     20,
+     28
+    ],
+    "tiers": [
+     2,
+     3
+    ],
+    "tall": 0.7
+   },
+   "objects": [
+    "slab",
+    "urn"
+   ],
+   "passages": [
+    "narrow"
+   ],
+   "traps": [
+    "spikes"
+   ],
+   "lives": [
+    [
+     "leech",
+     "leech",
+     "leech"
+    ]
+   ],
+   "stay": 30,
+   "crowd": 3
+  },
+  {
+   "id": "fan",
+   "name": "The Fan",
+   "says": "Six ribs, turned as far as they go.",
+   "colour": "#ff7ab0",
+   "sides": [
+    6
+   ],
+   "looks": {
+    "walls": "brick",
+    "ground": "tile",
+    "light": "blood",
+    "or": [
+     {
+      "ground": "flag"
+     },
+     {
+      "light": "torch"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "ribs"
+    ],
+    "twist": [
+     30,
+     30
+    ],
+    "tiers": [
+     1,
+     1
+    ]
+   },
+   "objects": [
+    "banner",
+    "bowl",
+    "ring"
+   ],
+   "passages": [
+    "gallery"
+   ],
+   "traps": [
+    "blade"
+   ],
+   "lives": [
+    "cairn",
+    "leech"
+   ],
+   "stay": 30,
+   "crowd": 3
+  },
+  {
+   "id": "fault",
+   "name": "The Fault",
+   "says": "Seven walls, and a roof with one side down.",
+   "colour": "#7fe05a",
+   "sides": [
+    7
+   ],
+   "looks": {
+    "walls": "basalt",
+    "ground": "plank",
+    "light": "poison",
+    "or": [
+     {
+      "ground": "earth"
+     },
+     {
+      "walls": "wood"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "broken"
+    ],
+    "open": 1,
+    "hole": "side"
+   },
+   "objects": [
+    "rubble",
+    "pillar",
+    "chain"
+   ],
+   "passages": [
+    "broken"
+   ],
+   "traps": [
+    "gas"
+   ],
+   "lives": [
+    "silt"
+   ],
+   "stay": 30,
+   "crowd": 2
+  },
+  {
+   "id": "geode",
+   "name": "The Geode",
+   "says": "Sharp facets, three or eight.",
+   "colour": "#a98bff",
+   "sides": [
+    3,
+    8
+   ],
+   "looks": {
+    "walls": "crystal",
+    "ground": "earth",
+    "light": "arcane",
+    "or": [
+     {
+      "light": "ice"
+     },
+     {
+      "ground": "tile"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "fold"
+    ],
+    "pitch": [
+     45,
+     60
+    ]
+   },
+   "objects": [
+    "rubble",
+    "slab",
+    "chain"
+   ],
+   "passages": [
+    "bent"
+   ],
+   "traps": [
+    "falling"
+   ],
+   "lives": [
+    "watcher"
+   ],
+   "stay": 30,
+   "crowd": 3
+  },
+  {
+   "id": "rings",
+   "name": "The Rings",
+   "says": "A dome in three rings over eight walls.",
+   "colour": "#35d3b4",
+   "sides": [
+    8
+   ],
+   "looks": {
+    "walls": "stone",
+    "ground": "tile",
+    "light": "mixed",
+    "or": [
+     {
+      "ground": "flag"
+     },
+     {
+      "walls": "brick"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "dome"
+    ],
+    "tiers": [
+     3,
+     3
+    ],
+    "pitch": [
+     40,
+     50
+    ]
+   },
+   "objects": [
+    "ring",
+    "bowl",
+    "chain"
+   ],
+   "passages": [
+    "ring"
+   ],
+   "traps": [
+    "blade"
+   ],
+   "lives": [
+    "silt",
+    "coil"
+   ],
+   "stay": 30,
+   "crowd": 3
+  },
+  {
+   "id": "furnace",
+   "name": "The Furnace",
+   "says": "The highest roof of all, and open.",
+   "colour": "#ff5236",
+   "sides": [
+    6,
+    8
+   ],
+   "looks": {
+    "walls": "basalt",
+    "ground": "lava",
+    "light": "blood",
+    "or": [
+     {
+      "light": "torch"
+     },
+     {
+      "walls": "stone"
+     }
+    ]
+   },
+   "roof": {
+    "vault": [
+     "spire",
+     "tent"
+    ],
+    "pitch": [
+     50,
+     60
+    ],
+    "tiers": [
+     2,
+     3
+    ],
+    "open": 1,
+    "hole": "top",
+    "tall": 2.3
+   },
+   "objects": [
+    "bowl",
+    "chain",
+    "pillar"
+   ],
+   "passages": [
+    {
+     "kind": "straight",
+     "wide": 1.6
+    }
+   ],
+   "traps": [
+    "fire"
+   ],
+   "lives": [
+    "ashmaw",
+    "coil",
+    "watcher"
+   ],
+   "stay": 180,
+   "crowd": 4
+  }
+ ]
+}

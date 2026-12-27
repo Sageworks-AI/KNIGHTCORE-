@@ -1,6 +1,6 @@
 /* A few objects in a room: one to four, most often two. A room has them only when somebody asks.
  *
- *   furnish(room, wish)     gives a room its roof (roofs.js, and what a wish is) and its objects, and returns it. After its doors have been hung afresh, call it again
+ *   furnish(room, wish)     gives a room its roof (roofs.js, and what a wish is) and its objects, and returns it. After its doors have been hung afresh, call it again. Without a wish it takes room.wish, which a room has from the plan of its floor (floors.js)
  *   objectsOf(room)         [{ kind, x, y, z, turn, size, on }], the same every time for the same room
  *
  * on      corner, wall, roof or floor          x, z    metres from the middle of the room
@@ -23,7 +23,7 @@ import { openAt, openingOf, ribAt, roofOf, topOfRoof } from './roofs.js';
 const HALF = Math.PI / 180 / 2, WELL = 1.5, DEEP = 1.3, POST = 0.28;       // metres kept from the middle of a stair, kept free before a door, half a corner post
 const wallAt = (w, x, z) => (x - w.a.x) * w.ex + (z - w.a.z) * w.ez;
 
-export function furnish(room, wish = {}, M = METRICS) { room.roof = roofOf(room, wish, M.roofs); room.objects = objectsOf(room, M); return room; }
+export function furnish(room, wish = room.wish || {}, M = METRICS) { room.roof = roofOf(room, wish, M.roofs); room.objects = objectsOf(room, M, wish.objects); return room; }
 
 /** What is left of a corner by a body that keeps its air: the widest round thing that stands there, and how far from the corner its middle is. */
 export function nookOf(room, M = METRICS) {
@@ -35,8 +35,9 @@ export function reachOf(room, o, height = 0, M = METRICS) {
   const r = o.size / 2; return o.on === 'floor' ? { r, low:0, high:M.objects.flat } : o.on === 'wall' ? { r, low:o.y, high:o.y + (o.kind === 'banner' ? 1.25 : 0.75) } : { r, low:0, high:o.size * 2.4 };
 }
 
-export function objectsOf(room, M = METRICS) {
-  const O = M.objects, rng = mkRng(Math.imul(room.seed, 69621) + 3301), C = cornersOf(room), W = wallsOf(room), n = C.length, kinds = Object.keys(O.kinds), rest = headOf(M, room).rest, nook = nookOf(room, M), s = room.stair, out = [];
+/** some: the kinds it may have, or all. */
+export function objectsOf(room, M = METRICS, some = room.wish?.objects) {
+  const O = M.objects, rng = mkRng(Math.imul(room.seed, 69621) + 3301), C = cornersOf(room), W = wallsOf(room), n = C.length, kinds = some || Object.keys(O.kinds), rest = headOf(M, room).rest, nook = nookOf(room, M), s = room.stair, out = [];
   let q = rng(), many = 1; while (many < 4 && (q -= O.many[many - 1]) >= 0) many++;
   const clear = (x, z, r) => !s || Math.hypot(x - s.x, z - s.z) > WELL + r, apart = (o, r) => out.every(p => Math.hypot(p.x - o.x, p.z - o.z) > reachOf(room, p, 0, M).r + r + 0.25);
   const byDoor = (x, z, r) => room.doors.some(d => { const w = W[d.wall]; return fromWall(w, x, z) - r < DEEP && Math.abs(wallAt(w, x, z) - d.at) < d.width / 2 + r; });
@@ -55,7 +56,7 @@ export function objectsOf(room, M = METRICS) {
   const fits = o => { const { r } = reachOf(room, o, 0, M); if (!apart(o, r)) return false; return o.on === 'wall' || clear(o.x, o.z, r) && (o.on === 'roof' || !byDoor(o.x, o.z, r)); };
   const place = (kind, i, a, b) => { for (const on of O.kinds[kind].on) { const o = put[on](kind, O.kinds[kind], i, a, b); if (o && fits(o)) { o.x = Math.round(o.x * 1000) / 1000; o.z = Math.round(o.z * 1000) / 1000; out.push(o); return true; } } return false; };
   for (let k = 0; k < 24 && out.length < many; k++) { const [f, c, a, b] = [rng(), rng(), rng(), rng()], kind = kinds[Math.floor(f * kinds.length)]; if (out.some(o => o.kind === kind) && kind !== 'banner') continue; place(kind, Math.floor(c * n), a, b); }
-  for (let i = 0; !out.length && i < n; i++) place('slab', i, 0, 0) || place('chain', i, 0, 0.6);
+  for (let i = 0; !out.length && i < n; i++) (some || ['slab', 'chain']).some(kind => place(kind, i, 0, 0.6));
   return out;
 }
 

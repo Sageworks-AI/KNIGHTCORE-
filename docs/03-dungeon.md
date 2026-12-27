@@ -1,6 +1,6 @@
 # Dungeon
 
-Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), `core/room.js` (the room record), `core/looks.js` (materials and looks), `core/roofs.js` and `core/objects.js` (a roof and a few objects for a room), `view-svg/map.js` (the map), `view-svg/room.js` (one room on it), `view-3d/room.js` (the rooms) and `demos/dungeon.html` (the page).
+Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), `core/room.js` (the room record), `core/looks.js` (materials and looks), `core/roofs.js` and `core/objects.js` (a roof and a few objects for a room), `core/floors.js` (the plan of floors), `view-svg/map.js` (the map), `view-svg/room.js` (one room on it), `view-3d/room.js` (the rooms) and `demos/dungeon.html` (the page).
 
 **How a map is made** (`buildField(seed)`). Four to seven anchors are placed, each a polygon of three to eight sides. Rays leave every anchor at its polygon's angles. Where rays from two anchors cross there is a room, and crossings that nearly touch are merged. Rooms on the same ray are joined by a corridor, and each room is also joined to near neighbours. A room takes its number of sides from its anchor.
 
@@ -27,7 +27,7 @@ A room that no corridor reaches is joined to the nearest room that can be reache
 
 ![24 rooms from inside, looking up](pictures/roofs.jpg)
 
-A wish narrows a part: `furnish(room, { vault:['ribs', 'steps'], tiers:[2, 3], open:0.5 })`. Two pairs are left out: ribs with a triangle, where the hollows hang like a sack, and rings with fold, whose facets would no longer be flat.
+A wish narrows a part: `furnish(room, { vault:['ribs', 'steps'], tiers:[2, 3], open:0.5 })`. `hole` says `top` or `side`, `tall:1.5` lets the room rise half as steeply again as its angles would, and `objects` lists the kinds that may stand there. Two pairs are left out: ribs with a triangle, where the hollows hang like a sack, and rings with fold, whose facets would no longer be flat.
 
 **A few objects** (`core/objects.js`). One to four in a room, most often two: `{ kind, x, y, z, turn, size, on }`. The kinds are urn, broken pillar, rubble, chain, banner, bowl of fire, slab, and a ring that repeats the angles of the room. Each stands in a corner, lies on the line from a corner to the middle, hangs where ribs run or meet, or is a quarter of the way along a wall.
 - *Out of the way.* Bodies keep 0.3 m and their own radius off the walls, so a sharp corner has room that nobody can reach. Urns, pillars, bowls and heaps of rubble stand there, in triangles and squares. In wider rooms they hang above every head, are on a wall above the torches, or lie flat.
@@ -55,20 +55,53 @@ On the map a knight is a round token and a monster a square one (`view-svg/life.
 - *Who lives how deep.* The Shallow Brood on the top floor, the Grave Pack in the middle, the Deep Brood and Ashmaw at the bottom (`depth` in `SETS`). A dungeon of floors holds more monsters, about one for every five rooms, up to 24. Knights set out from the top.
 - *Taking a stair.* After 70 seconds on a floor a knight looks for a stair that opens soon, and waits there. Monsters use an open stair like a door. Whoever is on it when it shuts still arrives.
 
+**Ten floors** (`core/floors.js`). `buildDungeon(seed, FLOORS)` makes a dungeon after a plan: a list with one entry for each floor. `buildDungeon(seed)` still makes the three plain floors.
+
+| | Name | Sides | Walls, ground, light | Roof | Who lives there |
+|---|---|---|---|---|---|
+| 1 | The Square | 4 | brick, flagstone, torch | Low, beams or a barrel | Hollow Loom |
+| 2 | The Timbers | 4, 5 | timber, planks, gold | A steep tent over open beams | Cairnback |
+| 3 | The Wedge | 3 | stone, earth, torch | A spire, leaning hard into one corner | Squall Splinter |
+| 4 | The Well | 5, 6 | stone, tile, ice | A tall tent, most often open at the top | Hollow Loom, Squall Splinter |
+| 5 | The Graves | 4, 6 | stone, brick, moon | Low ribs, in steps | Grave Leeches, in threes |
+| 6 | The Fan | 6 | brick, tile, blood | Ribs, turned as far as they go | Cairnback, Grave Leech |
+| 7 | The Fault | 7 | basalt, planks, poison | Broken, one side open | Siltjaw |
+| 8 | The Geode | 3, 8 | crystal, earth, arcane | Sharp facets | The Unblinking |
+| 9 | The Rings | 8 | stone, tile, mixed | A dome in three rings | Siltjaw, Cinder Coil |
+| 10 | The Furnace | 6, 8 | basalt, lava, blood | The highest of all, open | Ashmaw, Cinder Coil, The Unblinking |
+
+![One room of each of the ten floors](pictures/ten-floors.jpg)
+
+- *An entry* is `{ id, name, says, colour, sides, looks, roof, objects, passages, traps, lives, stay, crowd }`. The top of the file says what each part means. `passages` and `traps` are kept for later and do nothing yet.
+- *Your own plan* has 1 to 20 floors. `checkPlan(plan)` looks it over before it is used and says all that is wrong with it.
+- *Angles.* Anchors have only the numbers of sides their floor allows (`buildField(seed, sides)`), so rooms and corridors follow. New pages of a floor obey the same entry.
+- *Looks.* Three rooms out of four wear the floor's own look, and every fourth changes one part of it. Rooms after a plan have their roof and objects from the start. `room.wish` keeps what their floor asks for, so `furnish(room)` gives the same again when doors have been hung afresh.
+- *Stairs.* At least three between every two floors, most often four. The first page of a floor has 14 to 34 rooms, so there is room for them.
+- *Who lives there.* Every floor has the monsters its entry names, and they never leave it. There is one for every eight rooms, up to the limit of the floor. A list inside `lives` is a pack: its members share a home and follow their first one. Ashmaw keeps the largest room of the last floor, alone.
+- *The way down.* `stay` is how many seconds a knight stays before it looks for a stair down. It goes up again only to a floor it left half an hour ago. The knights of a set travel together and rest together, and one who falls comes back on the page where another of its set stands. In seeds 43, 5 and 3 they reach these floors after so many minutes:
+
+| Seed | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| 43 | 3.3 | 4.4 | 6.5 | 10.2 | 16.2 | 17.8 | 19.4 | 20.6 | 22.4 |
+| 5 | 2.1 | 3.9 | 7.3 | 11.5 | 13.0 | 19.8 | 30.7 | 34.5 | 35.9 |
+| 3 | 1.4 | 5.1 | 8.2 | 10.7 | 14.2 | 16.7 | 22.3 | 30.6 | 32.9 |
+
+`data/golden-floors.json` holds the ten floors of four seeds.
+
 **The dial** (`dungeon.chaos`, 0 to 1). Floors change pace and may turn back for a while, rooms wander faster and further, corridors stretch more, elements stray, and those who live there ignore their own rule now and then. It never touches the two rules. Rooms are still held inside, no corridor is cut, and two floors that have had no open stair for a minute turn steadily until they have one. The test runs 20 dungeons at full dial, and no two floors may wait 300 seconds. Ashmaw's room stays its own at any setting, and fights keep their own rules.
 
-**From outside** (`view-svg/floors.js`). A floor's map keeps still, as if you stood on it, and the rooms of other floors that its stairs lead to pass over it as dashed outlines. Buttons beside the floors lead to the next page north, east, south or west, where there is one, and a sleeping page is drawn dark. **All floors** shows the whole stack turning, sleeping pages in grey, with a line of light for every open stair.
+**From outside** (`view-svg/floors.js`). A floor's map keeps still, as if you stood on it, and the rooms of other floors that its stairs lead to pass over it as dashed outlines. Buttons beside the floors lead to the next page north, east, south or west, where there is one, and a sleeping page is drawn dark. **All floors** shows the whole stack turning, sleeping pages in grey, with a line of light for every open stair. Beside it is a list with the number, name and colour of each floor, each row at the height of its disc. Tap a row or a disc to go to that floor.
 
-A link such as `dungeon.html?seed=43&room=5&time=240&chaos=50` lives the dungeon forward with the dial at that value all along. If you moved the dial on the way, the result differs.
+A link such as `dungeon.html?seed=43&room=5&time=240&chaos=50` lives the dungeon forward with the dial at that value all along. `plan=ten` or `plan=three` says which dungeon it is, and the address bar always has the plan and the seed on show. Without a plan in the link it is the ten floors. If you moved the dial on the way, the result differs.
 
-**Without end** (`core/growth.js`). Every floor is made of pages, side by side like tiles. A page is one map from `buildField`, and the three floors a dungeon starts with are its home pages, unchanged.
+**Without end** (`core/growth.js`). Every floor is made of pages, side by side like tiles. A page is one map from `buildField`, and the floors a dungeon starts with are its home pages, unchanged.
 - *Growing.* Each page has a room nearest to each of its four sides. When a knight reaches that room, or you do on foot, the page beyond is made and a door to it opens. It is joined to every page already beside it. A new page has 8 to 40 rooms and about one monster for every eight, of the kinds that live on that floor.
 - *Sleeping.* A page is awake while a knight or you are on it, or in a room with a door to it. Otherwise its rooms, monsters and marks stand still until somebody comes. The home pages never sleep, because the stairs are there. Monsters do not walk onto a sleeping page.
 - *Explorers.* A knight who knows every room next door heads for the nearest room no knight has seen, at most twelve doors away. Knights look for a stair only on the home pages. One who falls further out comes back there half the time, and at home otherwise.
 - *The two rules.* Rooms stay on their own page and pages do not overlap, so nothing leaves the dungeon, which is the disc its pages need to turn. No door is ever taken away, so every room can be reached.
 - *Names.* A page and its rooms carry the tile: `Vestibule 4 N1 E2` is one page north and two east of home. A page is the same for a seed whoever finds it. Only the ids of its rooms depend on the order, so a link to such a room names its tile as well: `&tile=floor.east.south.room`, counting floors and rooms from 0.
 
-In one hour dungeon 43 grows from 50 rooms to 886. A minute costs no more to work out at the end than at the start.
+In one hour the plain dungeon 43 grows from 50 rooms to 886. A minute costs no more to work out at the end than at the start.
 
 **On foot** (`core/walk.js`). **Step inside** puts you in the room on show, in first person. Walk into a door and you come out of the one that leads back, in the next room. A stair works the same way while it is open, and holds you back while it is shut. You have to face a door or stair to use it, so walking past one does nothing. A sign over each door names the room behind it, with ✓ if you have been there and ⚔ if there is a fight. An arrow on the map shows where you are. Nobody in the dungeon sees you, and all you change is that new pages appear and wake where you go. So a link with a time does not bring back a dungeon you have walked far in. `dungeon.html?seed=43&room=5&view=fp` opens on foot. The view is `view-3d/passage.js`, so whoever lives in the room is there too.
 

@@ -14,7 +14,7 @@ python3 -m http.server 8000
 ```
 
 - **Elements**: eight elements roaming a field, each with its own code effect and its own way of growing.
-- **Dungeon**: a map made from crossing angles, and every room from inside, in twelve looks and four views.
+- **Dungeon**: ten floors made from crossing angles, each with its own shapes, looks, roofs and monsters, and every room from inside. A switch goes back to three plain floors.
 - **Passage**: six knights against seven monsters and a dragon, with a sheet for every character. Monsters come in sizes, strike with their own limbs, go into a frenzy, hunt the weakest and can end a life. One switch picks the version of the rules, and a copied link plays the same fight again.
 
 The demos load three.js r128 and two fonts from the internet.
@@ -33,6 +33,19 @@ fight.events.splice(0);      // what happened since last time
 run.record();                // plain JSON. replay(record), from the same file, plays it again
 ```
 
+A dungeon, with everybody who lives in it:
+
+```js
+import { FLOORS } from './core/floors.js';
+import { buildDungeon } from './core/layers.js';
+import { createLife } from './core/life.js';
+
+const dungeon = buildDungeon(43, FLOORS), life = createLife(dungeon);
+// FLOORS is a list of ten entries. Write your own, of 1 to 20. Without it there are three plain floors
+life.step(1 / 60);
+life.actors; dungeon.rooms;  // state to draw
+```
+
 ### What is where
 
 | Folder | What it holds |
@@ -40,7 +53,7 @@ run.record();                // plain JSON. replay(record), from the same file, 
 | `core` | Everything that decides. No page, no three.js, no clock. A seed goes in, state and events come out. |
 | `view-svg` | The dungeon and the elements, drawn from outside. |
 | `view-3d` | A window into one room, and the fighters, in three.js. |
-| `data` | The content as JSON, and `golden.json` and `golden-metrics.json`, the records that seeded fights and maps are checked against. |
+| `data` | The content as JSON, and the golden files, the records that seeded fights, maps and floors are checked against. |
 | `demos` | One page for each part. |
 | `docs` | What was decided, how the rules work, and the phases ahead. |
 | `tools` | Export the data, and count who wins over many fights. |

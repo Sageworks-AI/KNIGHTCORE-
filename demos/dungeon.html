@@ -262,9 +262,15 @@ html, body {
 #inside { position: absolute; inset: 0; z-index: 5; background: #050408; --life: #58c46a; --aura: #a98bff; --soft: #aba0c2; } #inside[hidden] { display: none; }
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; } #stats-overlay { z-index: 6; } .inside #view-hint, .inside > .panel-label, .inside #stats-overlay div:not(:first-child):not(#stair-line) { display: none; }
 #later { position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; background: #06050ad0; font-size: 1rem; } #later[hidden] { display: none; }
-#floor-tabs { flex: none; padding: 0 14px 8px; } #panel-exterior.looks #floor-tabs { display: none; }
-#where { color: #a195bd; font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; padding-left: 4px; } #exterior-svg { transition: opacity .4s; } #panel-exterior.asleep #exterior-svg { opacity: .45; }
-#stack-svg { display: none; flex: 1 1 0; min-height: 0; width: 100%; } #panel-exterior.stack:not(.looks) #stack-svg { display: block; } #panel-exterior.stack #exterior-svg, #panel-exterior.stack #distortion-bar { display: none; }
+#floors { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; } #panel-exterior.looks #floors, #panel-exterior.looks #page-tabs, #panel-exterior.stack #page-tabs { display: none; }
+#floor-tabs { flex: none; padding: 0 14px 8px; } #floor-tabs button { gap: 6px; padding: 0 8px; min-width: 34px; justify-content: center; } #floor-tabs b { color: var(--floor); font-weight: normal; font-size: 0.95rem; }
+#page-tabs { flex: none; padding: 0 14px 8px; }
+/* all floors at once: the row turns into a list, and row k stands beside disc k */
+.stack #floors { flex-direction: row; } .stack #floor-tabs { flex: 0 0 158px; flex-direction: column; align-items: stretch; gap: 0; padding: 0 0 0 10px; overflow: visible; }
+.stack #floor-tabs button { flex: 1 1 0; min-height: 0; justify-content: flex-start; font: 0.95rem 'IM Fell English', serif; color: var(--vellum); border-width: 1px 1px 1px 5px; border-color: #0000 #0000 #1d1729 var(--floor); background: #0a0810; text-align: left; } .stack #floor-tabs button:hover { background: #171222; }
+.stack #floor-tabs b { min-width: 2ch; text-align: right; font-family: var(--mono); font-size: 1.05rem; } .stack #floor-tabs button[aria-current] { color: var(--gold2); background: #1c1508; }
+#where { flex: none; color: #a195bd; font-family: var(--mono); font-size: 0.8rem; white-space: nowrap; padding-right: 4px; } #exterior-svg { transition: opacity .4s; } #panel-exterior.asleep #exterior-svg { opacity: .45; }
+#stack-svg { display: none; flex: 1 1 0; min-width: 0; min-height: 0; } #panel-exterior.stack:not(.looks) #stack-svg { display: block; } #panel-exterior.stack #exterior-svg, #panel-exterior.stack #distortion-bar, #panel-exterior.stack .panel-label { display: none; }
 #chaos-dial { display: inline-flex; align-items: center; gap: 8px; } #chaos-dial input { width: 90px; accent-color: #e04030; } #chaos-dial output { min-width: 4ch; }
 #dark { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; background: #020104; color: var(--gold2); font-family: 'Cinzel', serif; font-size: 1.1rem; opacity: 0; pointer-events: none; }
 #step { position: absolute; right: 12px; bottom: 12px; z-index: 11; min-height: 44px; min-width: 140px; background: #1c1508e8; border: 1px solid var(--gold); color: var(--gold2); font-family: var(--mono); font-size: 0.9rem; cursor: pointer; }
@@ -287,6 +293,7 @@ html, body {
 #room-selector { position: static; display: flex; flex-wrap: nowrap; justify-content: flex-start; padding: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #3a3058 transparent; }
 .room-btn { flex: none; min-height: 34px; font-size: 0.82rem; color: #c9bfdf; border-color: #3a3058; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); outline-offset: -2px; }
+@media (min-width: 821px) { #panel-exterior:not(.stack) #floor-tabs { flex-wrap: wrap; } }
 @media (max-width: 820px) {
   #main { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr) minmax(0,2.6fr); }
   #panel-interior { order: -1; grid-row: 1 / 2; } #main { grid-template-rows: minmax(0,1fr) 176px; }
@@ -296,7 +303,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   #side-tabs { padding: 6px 10px; } #stage.fp #stats-overlay { display: none; } #stage.fp #view-hint { max-width: 48%; } #footer { display: none; } #main { bottom: 0; }
   .row { grid-template-columns: 56px minmax(0,1fr); } #about-room { max-height: 3.9em; overflow-y: auto; }
   /* the map gets the room it needs, and the dock comes back with the variations */
-  #main.map { grid-template-rows: minmax(0,1fr) minmax(0,1.7fr); } #main.map #dock { display: none; } #main.map:has(#stage.fp) { grid-template-rows: minmax(0,1.25fr) minmax(0,1fr); }
+  #main.map { grid-template-rows: minmax(0,1fr) minmax(0,1.7fr); } #main.map #dock { display: none; } #main.map:has(#stage.fp) { grid-template-rows: minmax(0,1.25fr) minmax(0,1fr); } #main.map:has(.stack):not(:has(#stage.fp)) { grid-template-rows: minmax(0,1fr) minmax(0,2.9fr); }
+  #main.map .panel-label:not(#panel-interior *) { display: none; } #page-tabs { padding: 0 10px 6px; } #floor-tabs { padding: 0 10px 6px; } .stack #floor-tabs { flex-basis: 140px; padding: 0 0 0 6px; } .stack #floor-tabs button { min-height: 0; }
 }
 @media (pointer: coarse) { .opts button, .opts label, .room-btn { min-height: 44px; } }
 </style>
@@ -312,6 +320,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   <button class="hbtn" id="btn-vectors">→ VECTORS</button>
   <button class="hbtn" id="btn-distort">◈ DISTORTION</button>
   <label class="hbtn danger" id="chaos-dial">⚡ CHAOS <input type="range" id="chaos" min="0" max="100" step="5" value="0"> <output id="chaos-is">0%</output></label>
+  <button class="hbtn" id="btn-plan" aria-label="Which dungeon">▤ <span></span></button>
   <div id="seed-tag">SEED·<span id="seed-display">—</span></div>
 </div>
 
@@ -320,11 +329,11 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
   <!-- LEFT: Exterior angle field SVG -->
   <div id="panel-exterior" class="looks">
     <div id="side-tabs" class="opts"><button data-side="looks" aria-pressed="true">Variations</button><button data-side="map" aria-pressed="false">SVG map</button></div>
-    <div id="floor-tabs" class="opts" role="group" aria-label="Floors"></div>
     <div id="variations"></div>
-    <div class="panel-label">EXTERIOR·FIELD <span>↗ corridor vectors</span> <small id="where"></small></div>
-    <svg id="exterior-svg" viewBox="0 0 480 580" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
-    <svg id="stack-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Every floor, one over the other"></svg>
+    <div class="panel-label">EXTERIOR·FIELD <span>↗ corridor vectors</span> </div>
+    <div id="page-tabs" class="opts" role="group" aria-label="Pages of this floor"></div>
+    <div id="floors"><div id="floor-tabs" class="opts" role="group" aria-label="Floors"></div><svg id="exterior-svg" viewBox="0 0 480 580" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet"></svg>
+    <svg id="stack-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Every floor, one over the other"></svg></div>
     <div id="people" class="opts" role="group" aria-label="Who is where"></div>
     <div id="distortion-bar">
       <div class="title">INTERIOR·DISTORTION</div>
@@ -389,6 +398,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
 <script type="module">
 import { createWalk } from '../core/walk.js';
+import { FLOORS, lookOn } from '../core/floors.js';
 import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
 import { METRICS } from '../core/metrics.js';
@@ -397,7 +407,7 @@ import { tellRoof } from '../core/roofs.js';
 import { GROUNDS, LIGHTS, MIX, PRESETS, WALLS, lookFor } from '../core/looks.js';
 import { createPassage } from '../view-3d/passage.js';
 import { createRoomView } from '../view-3d/room.js';
-import { stackView, stairsView } from '../view-svg/floors.js';
+import { colourOf, nameOf, stackView, stairsView } from '../view-svg/floors.js';
 import { lifeView, token, youView } from '../view-svg/life.js';
 import { SIDES, whereIs } from '../core/growth.js';
 import { drawMap, moveMap } from '../view-svg/map.js';
@@ -413,6 +423,7 @@ const HINTS = {
 const $ = id => document.getElementById(id), asked = new URLSearchParams(location.search);
 const model = { seed:43, field:null, active:0, chaos:0, metrics:METRICS, heightOf:r => life?.scenes[r.id]?.height ?? r.height, torch:METRICS.rooms.torch, door:METRICS.rooms.door };      // field is the page on show (core/growth.js), active the id of a room
 let dungeon, stacked = false, steps, stack;                               // every floor, whether they are all shown at once, and the two drawings of them
+let plan = 'ten';                                                         // which dungeon: ten floors after the plan, or three plain ones
 let life, people, inside = false, first = 0, from = 0;   // who lives here, their tokens, whether we look in on them, and the room and the second to open at
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
 const lines = { angles:false, vectors:false, distort:false };   // the helper lines on the map
@@ -473,20 +484,23 @@ const drawStack = () => { stack = stackView($('stack-svg'), life, { active:model
 /** The tokens and stairs of the page on show. drawMap has drawn the rest. */
 function drawFloor() {
   mark = youView($('exterior-svg'), dungeon, model.field); mark.draw(walking && you); steps = stairsView($('exterior-svg'), dungeon, model.field); people = lifeView($('exterior-svg'), life, model.field);
-  if (stacked || !stack) drawStack();
-  $('floor-tabs').innerHTML = `<button data-f="all" aria-pressed="${stacked}">All floors</button>` + dungeon.floors.map((f, k) => `<button data-f="${k}" aria-pressed="${!stacked && k===model.field.floor}">Floor ${k+1}</button>`).join('') + (stacked ? '' : SIDES.map((s, i) => model.field.next[i] ? `<button data-go="${i}" aria-label="Next page, ${WAYS[i]}">${'▴▸▾◂'[i]} ${s.name}</button>` : '').join('')); tellWhere();
   $('panel-exterior').classList.toggle('stack', stacked);
+  const on = k => k===model.field.floor, bar = $('floor-tabs'), x = bar.scrollLeft;
+  bar.innerHTML = (stacked ? '' : '<button data-f="all" aria-pressed="false">All floors</button>') + dungeon.floors.map((f, k) => `<button data-f="${k}" style="--floor:${colourOf(dungeon, k)}" title="${floorName(k)}" aria-label="${floorName(k)}" ${stacked ? on(k) ? 'aria-current="true"' : '' : `aria-pressed="${on(k)}"`}>${dungeon.plan ? `<b>${k+1}</b>${stacked || on(k) ? nameOf(dungeon, k) : ''}` : nameOf(dungeon, k)}</button>`).join('');
+  bar.scrollLeft = x; if (!stacked) { const b = bar.querySelector('[aria-pressed=true]'), left = b.offsetLeft - bar.offsetLeft; if (left < bar.scrollLeft || left + b.offsetWidth > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = left - 60; }
+  $('page-tabs').innerHTML = '<span id="where"></span>' + SIDES.map((s, i) => model.field.next[i] ? `<button data-go="${i}" aria-label="Next page, ${WAYS[i]}">${'▴▸▾◂'[i]} ${s.name}</button>` : '').join(''); tellWhere(); if (stacked) drawStack();
 }
+const floorName = k => dungeon.plan ? `Floor ${k+1}, ${nameOf(dungeon, k)}` : nameOf(dungeon, k);
 const WAYS = ['north', 'east', 'south', 'west'];
 /** Which page this is, and whether it sleeps. */
-function tellWhere() { const w = $('where'), p = model.field; $('panel-exterior').classList.toggle('asleep', !stacked && p.asleep); if (w) { const t = stacked ? '' : `${whereIs(p) || 'Home'}${p.asleep ? ', asleep' : ''}`; if (w.textContent!==t) w.textContent = t; } }
+function tellWhere() { const w = $('where'), p = model.field; $('panel-exterior').classList.toggle('asleep', !stacked && p.asleep); if (w) { const t = stacked ? '' : `${dungeon.plan ? nameOf(dungeon, p.floor) + ' · ' : ''}${whereIs(p) || 'Home'}${p.asleep ? ', asleep' : ''}`; if (w.textContent!==t) w.textContent = t; } }
 function showFloor(k) { showPage(k==='all' ? null : dungeon.floors[k], `[data-f="${k}"]`); }
 function showPage(page, button) {
   stacked = !page; if (!stacked && walking) { model.field = page; buildRoomSelector(); paintMap(); }          // another page is only looked at
   else if (!stacked && page!==model.field) { model.field = page; model.active = model.field.rooms[0].id; if (inside) setView('orbit'); buildRoomSelector(); updateActiveRoom(); tellPeople(); }
-  drawFloor(); ($('floor-tabs').querySelector(button) || $('floor-tabs').querySelector('[aria-pressed=true]')).focus();
+  drawFloor(); ($('floors').parentNode.querySelector(button) || $('floor-tabs').querySelector('[aria-pressed=true], [aria-current]')).focus({ preventScroll:true });
 }
-$('floor-tabs').addEventListener('click', e => { const { f, go } = e.target.closest('button')?.dataset || {}; if (f) showFloor(f==='all' ? f : +f); else if (go) showPage(model.field.next[go], `[data-go="${go}"]`); });
+for (const id of ['floor-tabs', 'page-tabs']) $(id).addEventListener('click', e => { const { f, go } = e.target.closest('button')?.dataset || {}; if (f) showFloor(f==='all' ? f : +f); else if (go) showPage(model.field.next[go], `[data-go="${go}"]`); });
 /** What the drawings on the left show now. */
 function moveDrawings() { if (stacked) { if (stack.stale) drawStack(); else stack.draw(); } else { moveMap($('exterior-svg')); steps.draw(); people.draw(); } }
 const fights = () => life.awake.flatMap(p => p.rooms).map(r => r.id).filter(i => life.fighting(i));
@@ -549,7 +563,7 @@ function paintDock() {
 /** A room beyond the home pages is named in a link by its tile as well, as its id depends on who found it first. */
 const tileOf = r => { const p = dungeon.pages[r.page]; return p.px || p.py ? { tile:[p.floor, p.px, p.py, r.id-p.rooms[0].id].join('.') } : {}; };
 /** Every room back in the one look asked for, or in its own. */
-function dress(pages = dungeon.pages) { for (const f of pages) f.rooms.forEach((r, i) => { r.look = { ...(lookAll || lookFor(f.seed, i)) }; }); }
+function dress(pages = dungeon.pages) { for (const f of pages) f.rooms.forEach((r, i) => { r.look = { ...(lookAll || (dungeon.plan ? lookOn(dungeon.plan[f.floor], f.seed, i) : lookFor(f.seed, i))) }; }); }
 function changeLook(part) {
   activeRoom().look = { ...activeRoom().look, ...part };
   paintDock(); room.build(); paintMap();
@@ -562,7 +576,7 @@ $('dock').addEventListener('click', e => {
   else if (b.id==='cutaway') { room.cutaway(!room.cut); paintDock(); }
   else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); paintMap(); }
   else if (b.id==='look-mix') { lookAll = null; dress(); updateActiveRoom(); }
-  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, ...tileOf(activeRoom()), light, bright, walls, ground }); }
+  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, plan, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, ...tileOf(activeRoom()), light, bright, walls, ground }); }
   if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus();
 });
 $('custom-light').addEventListener('input', e => changeLook({ light:e.target.value }));
@@ -628,8 +642,8 @@ function buildRoomSelector() {
 
 // ── Main generate ──────────────────────────────────────────────
 function generate(seed) {
-  $('seed-display').textContent = seed;
-  dungeon = buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { metrics:METRICS }); model.field = dungeon.floors[0]; late = from; from = 0;
+  $('seed-display').textContent = seed; $('btn-plan').lastChild.textContent = plan==='ten' ? 'TEN FLOORS' : 'THREE PLAIN FLOORS';
+  dungeon = plan==='ten' ? buildDungeon(seed, FLOORS) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { metrics:METRICS }); model.field = dungeon.floors[0]; late = from; from = 0;
   model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
   you = stage.walker = createWalk(dungeon, model.active);
   paintMap();
@@ -642,8 +656,11 @@ function generate(seed) {
 // ── Controls ──────────────────────────────────────────────────
 $('btn-regen').onclick = () => {
   model.seed = Math.floor(Math.random()*99999);
-  generate(model.seed);
+  generate(model.seed); address();
 };
+/** The link in the address bar names the dungeon on show: its plan and its seed. A place or a time in it is only for the dungeon it was made for. */
+function address(fresh = true) { if (fresh) for (const k of ['room', 'time', 'tile', 'view']) asked.delete(k); asked.set('plan', plan); asked.set('seed', model.seed); history.replaceState(null, '', '?' + asked); }
+$('btn-plan').onclick = () => { plan = plan==='ten' ? 'three' : 'ten'; generate(model.seed); address(); };
 
 $('btn-debug').onclick = function() {
   lines.angles = !lines.angles;
@@ -712,10 +729,11 @@ function hideTip()  { tipEl.style.opacity='0'; }
 // ── Start ──
 if (!room.start()) $('no-gl').style.display = 'grid';
 const num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
+if (asked.get('plan')==='three') plan = 'three';                                           // ?plan=three is the plain dungeon
 first = num('room'); from = Math.min(3600, num('time'));                                  // ?seed=43&room=5 opens on that room, &time=60 after a minute of drifting
 model.seed = num('seed') || model.seed; $('chaos').value = Math.min(100, num('chaos')); dial();
-{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < 3 && Math.abs(t[1])+Math.abs(t[2]) <= 40 && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
-generate(model.seed); paintDrift(); setSide('map');
+{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < (plan==='ten' ? FLOORS.length : 3) && Math.abs(t[1])+Math.abs(t[2]) <= 40 && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
+generate(model.seed); address(false); paintDrift(); setSide('map');
 setView(asked.get('view')==='fp' ? 'fp' : asked.has('room') ? 'orbit' : 'all'); room.settle();
 </script>
 </body>

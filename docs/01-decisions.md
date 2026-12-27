@@ -76,16 +76,26 @@
 | | |
 |---|---|
 | Several floors, each with its own speed and direction. Stairs open only while two floors line up. One dial | From your prompt |
-| Three floors, how fast they turn, up to four stairs between two | Guess |
-| Shallow monsters on top, the Grave Pack in the middle, deep ones and Ashmaw below | Guess, from "upper layers" and "from below" in the sets |
+| Ten floors, each much more particular | Yours |
+| What makes them so: the angles, look, roof, passages, trap and monsters of each, and their names (`core/floors.js`) | Guess |
+| The plain dungeon of three floors stays beside them, as it was | Guess |
+| How fast floors turn, up to four stairs between two | Guess |
+| In the plain dungeon: shallow monsters on top, the Grave Pack in the middle, deep ones and Ashmaw below | Guess, from "upper layers" and "from below" in the sets |
 | More than one of each monster in a large dungeon, but one Ashmaw | Guess |
 | The dial does not touch Ashmaw's room or the rules of a fight | Guess |
+| At least three stairs between every two of the ten floors, and some knights reach the last | Guess |
+| Which objects stand on which floor, the colours of the floors, and what every fourth room changes | Guess |
+| How much lower or higher than its angles a floor is: 0.7 to 2.3 times as steep | Guess |
+| 14 to 34 rooms on the first page of each of the ten, one monster for every eight, at most two to four of them | Guess |
+| Monsters of the ten floors never leave their floor | Guess |
+| Knights stay half a minute on a floor and three on the last, and turn back up after half an hour | Guess |
+| On the ten floors the knights of a set travel together, rest together, and come back beside each other | Guess. Alone, most fell on the floor of the Grave Leeches |
 
 ## Without end
 | | |
 |---|---|
 | New rooms appear as explorers reach the edge, and far ones go to sleep | From your prompt |
-| Floors grow sideways, a page of rooms at a time. There are still three | Yours, confirmed |
+| Floors grow sideways, a page of rooms at a time, without end. There are ten, and three in the plain dungeon | Yours. The plain one is a guess |
 | Stairs and Ashmaw stay on the home pages, which never sleep | Yours, confirmed |
 | Knights seek rooms no knight has seen, and half of those who fall far out come back there | Yours, confirmed |
 | One monster for every eight rooms on a new page. With one for every five, knights lost two fights in three | Yours, confirmed |
