@@ -249,7 +249,7 @@ How a sweep is shared out between hips, arm and blade is a guess (`SHARE` in `co
 | --- | --- |
 | Weight, balance point and turning radius of each part | [de Leva, 1996](https://ebm.ufabc.edu.br/wp-content/uploads/2013/12/Leva-1996.pdf) |
 | How far hip, knee and ankle bend, and shoulder and elbow forwards. The average for women, used for everybody | [CDC joint study, ages 20 to 44](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html) |
-| Strength of hip, knee, ankle, shoulder, elbow and wrist. Not compared with the tables of the study | [Harbo, Brincks and Andersen, 2012](https://scispace.com/pdf/maximal-isokinetic-and-isometric-muscle-strength-of-major-4p5ixgnfk2.pdf) |
+| Strength of hip, knee, ankle, shoulder, elbow and wrist. The average of adults up to 30 | [Harbo, Brincks and Andersen, 2012](https://scispace.com/pdf/maximal-isokinetic-and-isometric-muscle-strength-of-major-4p5ixgnfk2.pdf) |
 | Balance rule, and the 1.2 legs in it | [Hof, Gazendam and Sinke, 2005](https://braceworks.ca/wp-content/uploads/2016/05/hof-condition-for-dynamic-stability.pdf) |
 | What real armour weighs, 20 to 25 kg | [The Met](https://www.metmuseum.org/essays/arms-and-armor-common-misconceptions-and-frequently-asked-questions) |
 | What real swords weigh, 0.9 to 2 kg | [ARMA](https://thearma.org/essays/weights.htm) |

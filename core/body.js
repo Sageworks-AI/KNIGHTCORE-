@@ -4,7 +4,7 @@
  * Taken from measurements. docs/sources.md says how far each could be checked:
  *   SHARE   de Leva 1996, table 4: mass, centre of mass and turning radius of each part, women and men.
  *   RANGE   CDC joint range study, ages 20 to 44 (hip, knee, ankle, shoulder and elbow forwards): the average for women, used for everybody. How far the waist and the wrist turn, and the shoulder back, is a guess.
- *   TORQUE  peak torque of adults, women and men. The study is Harbo, Brincks and Andersen 2012, and these numbers have not been compared with its tables. Waist was not measured there: it is a guess.
+ *   TORQUE  peak torque of adults, women and men. The study is Harbo, Brincks and Andersen 2012, table 5, up to 30 years, moving joints. Waist was not measured there: it is a guess.
  *   Balance Hof 2005: the weight, carried on by its own speed, must stay over the feet. */
 export const G = 9.81;
 /** share of body mass, centre of mass from the upper end, turning radius (both as a share of the part's length) */

@@ -28,6 +28,6 @@ Night Core is a free engine for the browser that works out living dungeons and s
 - All knights fight with swords. There is no skill tree.
 - It is not on npm. You copy the folder into your project.
 - Fights have only been compared with their records in Node 22. Another browser may round a last digit differently, and a fight could then go another way.
-- The numbers behind the knights' bodies have not been checked against the full text of the studies they come from. `docs/sources.md` says how far each was checked.
+- The weight of each part of a knight's body has not been checked against the full text of the study it comes from. Joints, strength and balance have. `docs/sources.md` has the comparison.
 
 Claude Code helped to write it.

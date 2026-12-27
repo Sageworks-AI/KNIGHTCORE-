@@ -8,16 +8,16 @@ The published work behind the numbers of [the connected body](10-connected-body.
 
 ## How far each was checked
 
-In December 2026 each link was tried from a machine whose network let none of them through. So **nobody has read any of these texts in full for this page.** What stands here comes from what a web search shows of them, and of pages that quote them. If you rely on a number, look it up in the source first.
+In December 2026 each link was tried twice. The first time the network let none of them through. The second time three opened: the CDC study, Harbo and Hof. Our numbers were compared with their tables, and **none differs** but by rounding. The other three did not open, and **nobody has read those in full for this page**: what stands here of them comes from what a web search shows, and from pages that quote them. If you rely on one of those, look it up in the source first.
 
 | Source | Seen | Agrees with our numbers |
 | --- | --- | --- |
-| de Leva, 1996 | Tables that others copied from it | In part |
-| CDC joint study | Pages that quote it | For six of the seven directions we take from it |
-| Harbo, Brincks and Andersen, 2012 | The abstract | Not known |
-| Hof, Gazendam and Sinke, 2005 | The abstract and passages of the text | Yes |
-| The Met, on armour | One passage | Yes |
-| ARMA, on swords | One passage | Yes |
+| de Leva, 1996 | Tables that others copied from it. The server of our link does not prove who it is, so we did not open it | In part |
+| CDC joint study | The page, with its tables | Yes, all seven directions we take from it |
+| Harbo, Brincks and Andersen, 2012 | The paper | Yes, all twelve numbers |
+| Hof, Gazendam and Sinke, 2005 | The paper, for the rule and the length | Yes |
+| The Met, on armour | One passage. The site turned our request away | Yes |
+| ARMA, on swords | One passage. Not opened | Yes |
 
 ## Weight of each part
 
@@ -41,23 +41,33 @@ US Centers for Disease Control and Prevention, *Normal Joint Range of Motion Stu
 | Hip back | 18.1 | 17.4 | 18 |
 | Knee | 141.9 | 137.7 | 142 |
 | Ankle up | 13.8 | 12.7 | 14 |
+| Ankle down | 62.1 | 54.6 | 62 |
 | Shoulder forwards | 172.0 | 168.8 | 172 |
 | Elbow | 150.0 | 144.6 | 150 |
 
 - Ours are the averages for women, rounded, and every knight has them. Men bend a few degrees less.
-- One page that quotes the study gives 20.5 and 18.2 for the hip going back.
-- The ankle going down, 62, was not found in what we could see.
-- **Guess:** the shoulder going back, 60, which we could not find among what the study measured. The waist, 65 each way, and the wrist, 80 each way.
+- Some pages quote 20.5 and 18.2 for the hip going back. In the study those belong to ages 9 to 19.
+- **Guess:** the shoulder going back, 60, which the study did not measure. The waist, 65 each way, and the wrist, 80 each way.
 - Only the hip and the knee are used today, to draw the legs.
 
 ## Strength
 
 T. Harbo, J. Brincks and H. Andersen, *Maximal isokinetic and isometric muscle strength of major muscle groups related to age, body mass, height, and sex in 178 healthy subjects*, European Journal of Applied Physiology 112(1), 2012, pages 267 to 275. [doi:10.1007/s00421-011-1975-3](https://doi.org/10.1007/s00421-011-1975-3) · [the copy we link to](https://scispace.com/pdf/maximal-isokinetic-and-isometric-muscle-strength-of-major-4p5ixgnfk2.pdf)
 
-**Used for:** `TORQUE` in `core/body.js`, in newton metres. **Measured, but not confirmed.**
+**Used for:** `TORQUE` in `core/body.js`, in newton metres. **Measured.** They are the averages of the youngest group, up to 30 years, in its Table 5, for moving joints (isokinetic).
 
-- The study measured 93 men and 85 women, aged 15 to 83, at the knee, ankle, hip, shoulder, elbow and wrist. That fits what we use. Our numbers were taken to be those of adults under 30. We could not see its tables, so none of that has been compared.
-- Until this check our notes named another study as the source: B. Danneskiold-Samsøe and others, *Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender*, Acta Physiologica, 2009, [doi:10.1111/j.1748-1716.2009.02022.x](https://doi.org/10.1111/j.1748-1716.2009.02022.x). The link always led to Harbo. Which of the two the numbers came from is open.
+| Newton metres | Direction in the study | Women | Men | Ours |
+| --- | --- | --: | --: | --: |
+| Hip | Extension | 151 | 197 | 151, 197 |
+| Knee | Extension | 138 | 215 | 138, 215 |
+| Ankle | Flexion | 89 | 128 | 89, 128 |
+| Shoulder | Adduction | 46 | 77 | 46, 77 |
+| Elbow | Flexion | 30 | 52 | 30, 52 |
+| Wrist | Flexion | 13 | 21 | 13, 21 |
+
+- The study measured 93 men and 85 women, aged 15 to 83. People differ a lot: the hip of the men is 197 give or take 58.
+- We use one number for each joint, whichever way it turns. The study has others for the other way: 154 for the hip of the men going forwards, for example.
+- Our notes once named another study as the source: B. Danneskiold-Samsøe and others, *Isokinetic and isometric muscle strength in a healthy population with special reference to age and gender*, Acta Physiologica, 2009, [doi:10.1111/j.1748-1716.2009.02022.x](https://doi.org/10.1111/j.1748-1716.2009.02022.x). The numbers are Harbo's.
 - **Guess:** the waist, 110 and 150. That everybody is 1.3 times as strong.
 
 ## Balance
