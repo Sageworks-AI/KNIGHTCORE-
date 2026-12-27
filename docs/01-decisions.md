@@ -240,7 +240,8 @@
 |---|---|
 | The name is Night Core everywhere. The repo keeps its own | Guess |
 | `index.js` is the way in, with seventeen names. Drawing has two of its own, `view-3d/index.js` and `view-svg/index.js`, so that whoever needs only the rules loads no three.js | Guess |
-| What is named in [stable.md](stable.md) stays until a new major version, and the promise begins with `1.0.0` | Guess |
+| What is named in [stable.md](stable.md) stays until a new major version, from `1.0.0` on | Guess |
+| The first release is `1.0.0`, and is cited as Night Core | Owner |
 | Without a version a fight goes by `v1`, and that stays | Guess |
 | three.js and the fonts are copies in `vendor/`. Two of the fonts are whole and unchanged, as their licences keep their names for the original | Guess |
 | The front page shows three knights against Ashmaw, nine seconds in. For whoever asked for less motion it stands still until told | Guess |

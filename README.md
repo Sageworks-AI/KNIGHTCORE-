@@ -8,6 +8,10 @@ The engine works out what happens. A seed goes in, and out comes where everybody
 
 ## See it
 
+**<https://sageworks-ai.github.io/KNIGHTCORE-/>**, on a computer or a phone. [Four short walks](docs/walkthroughs.md) say what to press, without any code.
+
+Or from a copy of your own:
+
 ```bash
 git clone https://github.com/Sageworks-AI/KNIGHTCORE-.git
 cd KNIGHTCORE-
@@ -65,9 +69,9 @@ console.log(`The ${run.fight.over} win after ${Math.round(run.fight.time)} secon
 | `view-3d` | Fights and rooms in three.js |
 | `view-svg` | The dungeon and the elements from above |
 | `demos`, `examples` | Pages to look at, and a pack to copy |
-| `docs` | [Guide](docs/guide.md), [packs](docs/14-packs.md), [dungeon](docs/03-dungeon.md), [fighters and rules](docs/04-characters-and-combat.md), [decisions](docs/01-decisions.md), [sources](docs/sources.md), [roadmap](docs/roadmap.md) |
+| `docs` | [Guide](docs/guide.md), [walks through the pages](docs/walkthroughs.md), [packs](docs/14-packs.md), [dungeon](docs/03-dungeon.md), [fighters and rules](docs/04-characters-and-combat.md), [decisions](docs/01-decisions.md), [sources](docs/sources.md), [roadmap](docs/roadmap.md) |
 | `data` | The content as JSON, and the records that seeded fights and maps are checked against |
-| `tools` | Export the data, and count who wins over many fights |
+| `tools` | Export the data, count who wins over many fights, and put the website together |
 | `vendor` | Copies of three.js and the fonts, each with its licence |
 
 ## Check it
@@ -80,6 +84,12 @@ node --test
 
 It needs no network. [How to repeat it](docs/repeat.md) says what to expect.
 
+## How to cite
+
+[`CITATION.cff`](CITATION.cff) names the author, the title and the version. On GitHub, **Cite this repository** beside the code turns it into a reference to copy.
+
+What each release holds is in the [changelog](CHANGELOG.md).
+
 ## Licence
 
-Apache 2.0, in `LICENSE`. What is in `vendor` has [licences of its own](vendor/README.md).
+Apache 2.0, in `LICENSE`, with a `NOTICE` that goes along with it. What is in `vendor` has [licences of its own](vendor/README.md).

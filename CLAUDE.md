@@ -26,6 +26,8 @@ A living dungeon engine: angle-made rooms, elements with code effects, and fight
 - `data/*.json` is a copy of `core`. After changing content run `node tools/export-data.js`. It never writes a golden file.
 - `index.js` is the way in for others, and `docs/stable.md` lists what may not change without a new major version. Everything else is internal.
 - Pages load nothing from another host: three.js and the fonts are in `vendor/`, each with its licence.
+- The website is what `node tools/site.js <folder>` copies out, and it goes online when `main` changes and the tests pass (`.github/workflows/pages.yml`). A new page or folder that the pages load goes into `PARTS` there.
+- A release: the same version in `package.json`, `ENGINE`, `core/own-pack.js`, `CITATION.cff` and on top of `CHANGELOG.md`, merged. Then the owner runs **Draft a release** under Actions and publishes the draft. Never tag or publish one yourself.
 - No bundler and no new runtime packages. Must work at 390 px, by keyboard, and with reduced motion.
 - The licence is Apache 2.0, chosen by the owner. The text is in `LICENSE`. Do not change it.
 - `docs/01-decisions.md` marks which rules are the owner's. Ask before changing those.

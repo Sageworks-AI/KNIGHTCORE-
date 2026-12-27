@@ -14,7 +14,7 @@ import { METRICS } from './metrics.js';
 import { MOVEMENT, moving } from './movement.js';
 
 /** The version of the engine, as in package.json. A recorded fight names it. */
-export const ENGINE = '0.0.0';
+export const ENGINE = '1.0.0';
 
 export const VERSIONS = [
   { id:'v1', name:'Plain rules', says:'Guards, cuts, answers, auras and techniques, with every monster in one size.', start:(setup, make) => make(setup) },

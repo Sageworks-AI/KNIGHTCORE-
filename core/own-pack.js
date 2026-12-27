@@ -13,7 +13,7 @@ import { CHAINS, FEEL, KNIGHTS, MONSTERS, STYLE } from './roster.js';
 
 const M = METRICS;
 export const OWN = {
-  id:'core', name:'Night Core', version:'0.0.0',
+  id:'core', name:'Night Core', version:'1.0.0',
   knights:KNIGHTS.map(d => ({ ...d, chain:CHAINS[d.id], style:STYLE[d.id], feel:FEEL[d.id], aura:CARRIERS[d.id], far:MOVEMENT.far[d.id], body:{ ...M.bodies[d.id], ...WEIGHTS[d.id] } })),
   monsters:MONSTERS.map(d => ({ ...d, body:M.bodies[d.id], beast:M.beasts[d.id], aura:M.auras[d.id], clash:BEASTS[d.id], trio:GROUPS.chains[d.id], ills:GROUPS.ills.own[d.id], weaves:d.id === 'loom', latches:d.id === 'leech' })),
   floors:FLOORS

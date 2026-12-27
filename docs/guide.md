@@ -69,7 +69,7 @@ Then open `http://localhost:8000/my-fight.html`. If your system asks for less mo
 - On a slow machine the fight is the same, but runs in slow motion.
 - For the fonts of our own pages, add `<link rel="stylesheet" href="./vendor/fonts/fonts.css">`. They are called `Cinzel` and `Alegreya`.
 - The import map tells the browser where to find three.js. It must come before the first module script. If your page is in another folder, change both paths: `../vendor/…` and `../view-3d/…`.
-- In a project of your own, copy `core`, `view-3d`, `view-svg`, `vendor`, `index.js` and `LICENSE`, and keep them beside each other.
+- In a project of your own, copy `core`, `view-3d`, `view-svg`, `vendor`, `index.js`, `LICENSE` and `NOTICE`, and keep them beside each other.
 
 **Who can fight.** A knight has one element and one weapon. Heavy knights are slow and hit hardest, swift ones the other way round. A monster has two elements and never defends itself.
 
