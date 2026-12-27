@@ -8,6 +8,7 @@
  * open     null, or a hole with light coming in: { side:-1, wide } round the top, { side, wide } where the roof over that wall has fallen
  *
  *   roofOf(room, { vault:['ribs', 'steps'], open:0.5 })    a wish narrows a part: a list for vault, [least, most] for a number, a chance for open
+ *   hole:'top' or 'side' says where it is open, and tall:1.5 makes the room rise half as steeply again as its angles would. tall is in the roof only if it was asked for
  *
  * Every point under a roof has three numbers. side: the wall it belongs to. u: how far along that wall, 0 to 1. s: how far out, 0 under the top and 1 at the wall.
  * riseAt() turns them into a share of the climb, and ceilingAt (measure.js) into metres. Ribs, holes, map and mesh all go through these.
@@ -26,9 +27,9 @@ export function roofOf(room, wish = {}, R = METRICS.roofs) {
   const rng = mkRng(Math.imul(room.seed, 40503) + 9091), n = room.sides, own = METRICS.structures[n].vault, half = extAngle(n) / 2;
   const [q, far, turn, way, corner, hole, where, wide] = Array.from({ length:8 }, rng), all = Object.keys(R.vaults).filter(k => R.vaults[k].fits.includes(n));
   const some = wish.vault ? all.filter(k => wish.vault.includes(k)) : [own, ...all], list = some.length ? some : all, vault = list[Math.floor(q * list.length)], V = R.vaults[vault];     // the shape its angles always had comes up twice as often
-  const most = innerRadius(room) * R.lean * (180 - intAngle(n)) / 120, tiers = 1 + R.tiers.filter(m => areaOf(room) > m).length, toward = Math.floor(corner * n), side = where >= 0.5 ? -1 : vault === 'broken' ? downAt({ toward }, n) : Math.floor(where * 2 * n), [a, b] = side < 0 ? R.hole : R.gap;
+  const most = innerRadius(room) * R.lean * (180 - intAngle(n)) / 120, tiers = 1 + R.tiers.filter(m => areaOf(room) > m).length, toward = Math.floor(corner * n), side = (wish.hole ? wish.hole === 'top' : where >= 0.5) ? -1 : vault === 'broken' ? downAt({ toward }, n) : Math.floor(where * 2 % 1 * n), [a, b] = side < 0 ? R.hole : R.gap;
   return { vault, pitch:within(half, wish.pitch), lean:round(within(most * (0.25 + far * 0.75), wish.lean), 100), toward, twist:round(within(half * (0.2 + turn * 0.8), wish.twist), 10) * (way < 0.5 ? -1 : 1),
-    tiers:V.rings ? Math.round(within(tiers, wish.tiers)) : 1, open:hole < (wish.open ?? R.open) ? { side, wide:round(a + wide * (b - a), 100) } : null };
+    tiers:V.rings ? Math.round(within(tiers, wish.tiers)) : 1, open:hole < (wish.open ?? R.open) ? { side, wide:round(a + wide * (b - a), 100) } : null, ...(wish.tall ? { tall:wish.tall } : {}) };
 }
 
 // ── where a point is under its roof ──

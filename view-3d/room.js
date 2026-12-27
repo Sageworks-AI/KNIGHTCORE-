@@ -3,7 +3,7 @@
  *   const room = createRoomView({ stage, canvas, model, onPick });
  *   if (room.start()) room.build();
  *
- * model is the page's own, and is only read here: { field, active, chaos }, where active is the id of a room and chaos runs from 0 to 1. metrics, heightOf(room), torch and door, in metres, are for a dungeon with metrics, whose rooms are as tall as whoever is in them. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
+ * model is the page's own, and is only read here: { field, active, chaos }, where active is the id of a room and chaos runs from 0 to 1. metrics, heightOf(room), torch and door, in metres, are for a dungeon with metrics, whose rooms are as tall as whoever is in them. cleared(id) says which rooms have the mark of a cleared one. Shape, doors and look all come from the room record. After changing it, call build(). When only the rooms have drifted, move() is enough.
  * Views: 'all' the whole dungeon, 'orbit' one room, 'top' from above. Being in a room, on foot or to watch a fight, is passage.js.
  * A furnished room (core/objects.js) shows its objects, and cutaway(false) puts its roof on in 'orbit', cutaway(true) lifts it off again. It starts off, or nobody could look in.
  * onPick(id) runs when a room is tapped in the whole-dungeon view.
@@ -12,12 +12,15 @@ import * as THREE from 'three';
 import { MAP_K } from '../core/dungeon.js';
 import { D2R, TAU, isAcute } from '../core/geometry.js';
 import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
+import { ceilingAt } from '../core/measure.js';
 import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, onWay, openFor, wallsOf, wayBetween } from '../core/room.js';
 import { blocks, doorway, glowTex, makeTextures, matter } from './blocks.js';
 import { overhead } from './hall.js';
 import { stand } from './objects.js';
+import { lay } from './traps.js';
 import { stairwell } from './stairs.js';
+import { waymarks } from './waymark.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -29,6 +32,8 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   let torches   = [];
   let roomSize  = { R:4, H:3 };
   let roof = null, off = true, lift = 1;      // the roof of the room on show, whether it is to be off, and how far off it is, 0 to 1
+
+  const marked = waymarks(id => !!model.cleared?.(id));      // the marks on the floors of cleared rooms
 
   // ── The camera ──
   let view = 'orbit';
@@ -78,7 +83,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   let clock = 0;
   const aim = new THREE.Object3D();
   function drawFrame(dt) {
-    clock += dt;
+    clock += dt; marked.draw();
     const { R, H } = roomSize, aspect = threeCamera.aspect;
     let fov = 55;
     aim.up.set(0,1,0);
@@ -145,7 +150,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
   };
   function buildDungeonScene() {
     if (!threeRenderer) return;
-    clearRoom();
+    clearRoom(); marked.clear();
     roomRoot = new THREE.Group(); threeScene.add(roomRoot);
     wallParts = []; torches = []; well = roof = null;
     const { rooms, corridors, seed, all = rooms } = model.field, rng = mkRng(seed*13+5);
@@ -187,6 +192,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
         m.matrix.makeBasis(new THREE.Vector3(s.ex,0,s.ez),new THREE.Vector3(0,1,0),new THREE.Vector3(s.nx,0,s.nz)).setPosition(s.a.x,0,s.a.z);
         g.add(m);
       });
+      marked.watch(nd, g, { grow:k, y:0.2, wide:0.3 });
       const halo = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:lampAt(2),transparent:true,opacity:0.4*look.bright,blending:THREE.AdditiveBlending,depthWrite:false}));
       halo.position.y = 1; halo.scale.setScalar(R*3.4); g.add(halo);
       if (nd.id===model.active) {
@@ -256,8 +262,8 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
 
   function buildRoomScene(roomData, look = roomData.look) {
     if (!threeRenderer) return;
-    clearRoom();
-    roomRoot = new THREE.Group(); threeScene.add(roomRoot);
+    clearRoom(); if (look === roomData.look) marked.clear();
+    roomRoot = new THREE.Group(); threeScene.add(roomRoot); if (look === roomData.look) marked.watch(roomData, roomRoot);      // a small picture of a look has none
     wallParts = []; torches = []; roof = null;
     const add = (o, parent=roomRoot) => { parent.add(o); return o; };
 
@@ -346,6 +352,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       for (const q of things.flames) torches.push({ light:{}, flame:q.f, glow:q.h, phase:q.p, base:0 });
       if (M && roomData.roof) { const over = overhead({ room:roomData, M, spec:wallSpec, top:{ value:200 }, outside:true }); add(over.vault); over.set(wallH); roof = [over.vault, ...things.hung].map(o => ({ o, y:o.position.y })); }
     }
+    if (roomData.traps?.length) { const M = model.metrics, snares = lay({ traps:roomData.traps, top:(x, z) => M ? ceilingAt(M, roomData, wallH, x, z) : wallH }); snares.draw([], wallH); add(snares.root); }
     const centre = add(new THREE.PointLight(groundSpec.molten?0xff5a10:col, groundSpec.molten?0.9:0.35, floorR*2.4));
     centre.position.set(0,0.6,0);
     ambient.color.copy(lamp).lerp(new THREE.Color('#ffffff'),0.35);

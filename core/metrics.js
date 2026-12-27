@@ -157,5 +157,26 @@ const objects = {
     slab:{ on:['floor'], lies:[1.1, 1.9], says:'a slab' },                                 ring:{ on:['floor'], lies:[1.6, 3], says:'a ring cut into the floor' }
   }
 };
+/** Passages between two rooms, for whoever walks (passages.js). long: metres, least and most, whatever the map says. soft: a side way is so much narrower. air: metres a body keeps off the walls, turn: to the inside of a corner.
+ *  kinds: wide and high in metres, least: how long at least. drop: metres down, at most. pass: what a fallen wall leaves free. sill: openings from here to there. says: in words. */
+const passages = {
+  long:[5, 18], soft:0.82, air:0.4, turn:0.15, clear:0.3,
+  kinds:{
+    straight:{ wide:2.4, high:2.6, least:5, says:'a straight passage' },               bent:{ wide:2.2, high:2.6, least:8, says:'a bent passage' },
+    narrow:{ wide:1.4, high:2.05, least:5, says:'a narrow passage' },                  sloping:{ wide:2.2, high:2.7, least:10, drop:1.8, says:'a passage that goes down and up again' },
+    gallery:{ wide:2.6, high:3, least:9, sill:[0.95, 2.35], says:'a gallery' },        broken:{ wide:2.8, high:2.8, least:7, pass:1.35, says:'a broken passage' },
+    ring:{ wide:1.9, high:2.6, least:10, core:0.9, says:'a passage that goes round' }
+  }
+};
+/** Traps (traps.js). rooms, ways: at most this share of the rooms and of the passages has one. pass: metres kept clear of one by who knows it. leave: the share of a life that no trap touches.
+ *  kinds: warn, lasts and every in seconds: how long it can be seen coming, how long it strikes, and how long it rests. force: hundredths of a whole life, in gas at every half second. passage: whether it can be in one. says: in words. */
+const traps = {
+  rooms:0.2, ways:0.1, pass:0.5, leave:0.1,
+  kinds:{
+    spikes:{ warn:0.9, lasts:0.8, every:7, force:12, passage:true, says:'a plate with spikes under it' },   blade:{ warn:1.1, lasts:0.6, every:8, force:14, passage:true, says:'a blade that swings' },
+    falling:{ warn:1.2, lasts:0.4, every:10, force:15, passage:true, says:'a loose stone in the roof' },    fire:{ warn:1, lasts:1.2, every:9, force:8, says:'a spout of fire in the wall' },
+    frost:{ warn:0.9, lasts:5, every:8, force:0, says:'a floor that freezes' },                             gas:{ warn:1.2, lasts:5, every:10, force:1.5, says:'gas in one corner' }
+  }
+};
 
-export const METRICS = { bodies, growth, sizes, tempos, ranks, strides, moves, beasts, rhythm, balance, ends, frenzy, cull, auras, auraStates, marks, reactions, wear, rooms, structures, roofs, objects };
+export const METRICS = { bodies, growth, sizes, tempos, ranks, strides, moves, beasts, rhythm, balance, ends, frenzy, cull, auras, auraStates, marks, reactions, wear, rooms, structures, roofs, objects, passages, traps };

@@ -2,13 +2,16 @@
 
 - `core/roster.js`: who everyone is. `core/battle.js`: every rule. No drawing, both run in Node.
 - `core/metrics.js`: sizes, limbs, tempo, frenzy and the rest, for a battle given `metrics:METRICS`. The rules are in `core/measure.js` and `core/beasts.js`, and [07-metrics.md](07-metrics.md) explains them. The dungeon and the passage use them.
+- `core/movement.js`: places round a foe, the taunt, blows that are held or travel, and walls, for fights of `v4`. `view-3d/moves.js` draws them. See [11-movement.md](11-movement.md).
 - `core/versions.js`: the versions of the fight. `core/play.js`: a fight on a fixed step, saved and played again. See [Versions and replays](#versions-and-replays).
 - `view-3d/figures.js`: the bodies, built from simple shapes, and how they pose. A limb is put on the same point of the cut as the arc (`pointOf`).
-- `view-3d/aura.js`: the auras of monsters, one way of moving for each.
+- `view-3d/aura.js`: the auras of monsters, one way of moving for each. `view-3d/knight-aura.js`: those of the knights, by the rules in `core/aura.js` ([09-aura.md](09-aura.md)).
+- `core/body.js`, `core/knight-bodies.js` and `view-3d/joined.js`: a knight as one connected body. In fights of `v3` and later it corrects the pose, so that the weight stays over the feet, the feet stay where they stand and the trunk answers the swing. From `v4` on fights take their times from it. See [10-connected-body.md](10-connected-body.md), also for the times a body would need for every cut.
 - `view-3d/blocks.js`: turns lists of blocks into walls and floors.
 - `view-3d/hall.js`: the upper walls, the vault, and how they rise.
 - `view-3d/passage.js`: the room a fight is in, camera and effects. `view-3d/marks.js`: what fights leave on the room.
 - `demos/passage.html`: the page, with its controls and character sheets.
+- For building, `?body` in the address of the page shows the joints, the centre of gravity and each part's clock, and `?angles` the hidden angles of the auras.
 - `test/battle.test.js` checks the rules. `tools/simulate.js` plays many fights and counts who wins: `node tools/simulate.js`.
 
 ```js
@@ -19,10 +22,10 @@ fight.events.splice(0);      // what happened, for effects and sound
 ```
 
 ## Versions and replays
-A version is one set of fight rules, listed in `core/versions.js`. `v1` is the plain rules, `v2` adds the metrics. A later version is a layer over the one before.
+A version is one set of fight rules, listed in `core/versions.js`. `v1` is the plain rules, `v2` adds the metrics, `v3` adds [the codex](08-codex.md), `v4` adds [movement](11-movement.md). A later version is a layer over the one before.
 
 - A released version never changes its fights. New rules are a new version.
-- Every version has its own record of seeded fights in `data/`, and `test/versions.test.js` plays them again: `golden.json` for `v1`, `golden-metrics.json` for `v2`.
+- Every version has its own record of seeded fights in `data/`, and `test/versions.test.js` plays them again: `golden.json` for `v1`, `golden-metrics.json` for `v2`, `golden-codex.json` for `v3`, `golden-movement.json` for `v4`.
 
 ```js
 import { play, replay } from './core/play.js';
@@ -77,7 +80,7 @@ With metrics these are only part of it. Two plain blows with a limb come between
 **Height** is the range they are born in. `node tools/simulate.js --metrics` plays with whatever the seed gives.
 
 ## One cut, three numbers
-A cut is `{ roll, from, to }` in degrees. Roll 0 is level and 90 is upright. The arm, the body and the arc of light are all drawn from it, so they always agree. The same numbers give the slice of the range circle that can be hit (`sectorOf`). Outside that slice nothing lands.
+A cut is `{ roll, from, to }` in degrees. Roll 0 is level and 90 is upright. The arm, the body and the arc of light are all drawn from it, so they always agree. Where the connected body turns the trunk, the arm is turned back by as much. The same numbers give the slice of the range circle that can be hit (`sectorOf`). Outside that slice nothing lands.
 
 ## Basics and guards
 | Guard | What it is |
@@ -115,14 +118,19 @@ Every basic leaves one guard and arrives in another, so the next cut starts wher
 
 Per fight with the plain rules, all knights together, on average: 39 basics, 11 chain cuts, 8 skills and 9 steps of techniques.
 
+With `v4`, before all of this: a heavy knight may call, a knight with a clear road may send a blow, one whose friend has the monster's eye may hold a cut, and middle and swift ones first go to their place and let the heavy one begin.
+
 ## Duels, dodges and range
 Everyone locks onto one foe, and the heavy knight takes the biggest. Nearly killing a monster brings its kin. A dodged blow carries on and can hurt someone else. Each fighter stands between two circles: it walks in until the foe is inside the outer one, and gives ground or blocks when somebody enters the inner one.
 
 ## Marks on the room
 Skills leave a patch for their element on the floor, and on the wall when they reach it: scorch, frost, cracks, burn lines, scour, stain, wet, roots. Plain cuts close to a wall leave a slash. At most 70 at once, or 110 with metrics, fading with time. With metrics limbs leave claw marks, dents and gouges, two marks that meet become a third (steam, live water, blaze, black ice, mud), and a spot that is struck again looks chipped, cracked, then broken. The boss's breath sweeps from wall to wall and scorches both.
 
+## Traps in the room
+A battle asks its room for traps (`room.traps`, see [the dungeon](03-dungeon.md)). They hurt both sides, and a knight can push a foe into one. Damage is a share of a whole life: spikes 12%, blade 14%, stone 15%, fire 8% and a short burn, gas 1.5% every half second, frost none. Stone and spikes stagger, but not a boss and not somebody inside a technique. In 200 fights in rooms with a trap, a set of three knights against what lives on that floor, the winning side changed in 5. With evenly matched sets it changed in 51, where another seed alone changes 80. A room without traps gives the same fight as before, so there is no new version of the rules.
+
 ## Balance
-100 seeded fights each. The numbers moved a little when the simulation went from 30 steps a second to the 60 that the game uses. The rules did not change.
+100 seeded fights each. For `v3` see [the codex](08-codex.md#what-it-does-to-a-fight), and for `v4`, where every pairing is between 30% and 90%, [movement](11-movement.md#who-wins). The numbers moved a little when the simulation went from 30 steps a second to the 60 that the game uses. The rules did not change.
 
 With metrics (`node tools/simulate.js --version v2`), how often the knights win:
 

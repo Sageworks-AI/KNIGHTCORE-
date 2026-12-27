@@ -11,7 +11,7 @@ import { ENGINE, VERSIONS } from '../core/versions.js';
 import { goldenFight } from '../tools/golden.js';
 
 const read = name => JSON.parse(readFileSync(new URL('../' + name, import.meta.url))), copy = o => JSON.parse(JSON.stringify(o));
-const RECORDS = { v1:'golden.json', v2:'golden-metrics.json' };          // a new version adds its own file here
+const RECORDS = { v1:'golden.json', v2:'golden-metrics.json', v3:'golden-codex.json', v4:'golden-movement.json' };          // a new version adds its own file here
 const EMBER = { knights:['thorin', 'sigrid', 'kara'], monsters:['silt', 'coil', 'watcher'], seed:77 };
 /** Everything about a fight that a number can say, to the last digit. */
 const state = b => copy({ time:b.time, s:b.s, over:b.over, overAt:b.overAt, height:b.height, marks:b.marks.map(m => [m.id, m.kind, m.x, m.z, m.t, m.wear]), drops:b.drops.length, waves:b.waves.length,

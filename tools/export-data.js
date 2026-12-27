@@ -1,13 +1,15 @@
 /* Writes data/*.json from core, so other programs can read the content without running it.
  *   node tools/export-data.js
- * core is the source and the JSON is a copy. test/data.test.js fails when the two differ. golden.json is not written here.
+ * core is the source and the JSON is a copy. test/data.test.js fails when the two differ. The golden files are not written here.
  */
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { ELEMENTS, GATES, LEVELS, METRE, STATS, affinity } from '../core/elements.js';
+import { FLOORS, PASSAGES, TRAPS } from '../core/floors.js';
 import { distortionLabel, distortionScale, intAngle } from '../core/geometry.js';
 import { GROUNDS, LIGHTS, PRESETS, WALLS } from '../core/looks.js';
 import { METRICS } from '../core/metrics.js';
+import { MOVEMENT } from '../core/movement.js';
 import { makePassage } from '../core/room.js';
 import { BASICS, CHAINS, CLASSES, CORES, FEEL, GUARDS, KNIGHTS, MARKS, MONSTERS, SETS, STYLE, ZONES, statsOf } from '../core/roster.js';
 
@@ -16,6 +18,8 @@ const plain = o => Object.fromEntries(Object.entries(o).filter(([, v]) => typeof
 
 export const tables = {
   'metrics.json': METRICS,
+  'movement.json': MOVEMENT,
+  'floors.json': { passages:PASSAGES, traps:TRAPS, floors:FLOORS },
   'elements.json': { levels:LEVELS, gates:GATES, stats:STATS, metre:METRE,
     elements:each(ELEMENTS, e => ({ name:e.name, color:e.color, glyph:e.glyph, code:{ name:e.code.name, every:e.code.every, says:e.code.says }, scale:plain(e.scale) })),
     affinity:each(ELEMENTS, (_, a) => each(ELEMENTS, (_, b) => affinity(a, b))) },

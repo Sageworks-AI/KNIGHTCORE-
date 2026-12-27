@@ -64,7 +64,7 @@ export const areaOfSlice = ([a, b], r) => (b - a) * RAD / 2 * r * r;
 
 /** How a room looks up. top: the tallest body in it, in metres. rest is its height when nobody is taller than its angles, height what it is now, lift the angle that gives. */
 export function headOf(M, room, top = 0) {
-  const R = M.rooms, away = innerRadius(room) * R.back, own = room.long ? 45 : extAngle(room.sides) / 2, rest = R.eye + away * Math.tan(own * RAD);
+  const R = M.rooms, away = innerRadius(room) * R.back, own = room.long ? 45 : extAngle(room.sides) / 2, rest = R.eye + away * Math.tan(own * RAD) * (room.roof?.tall ?? 1);
   const height = Math.min(R.most, Math.max(rest, top * R.headroom));
   return { rest, height, own, lift:Math.atan((height - R.eye) / away) / RAD, people:1.9 / height };
 }

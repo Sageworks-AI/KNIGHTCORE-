@@ -82,7 +82,7 @@ export function cull(b, K, M) {
   for (const H of new Set(hunters.map(m => m.hunt.pack))) if (!H.go) { const L = hunters.filter(m => m.hunt.pack === H); if (b.time > H.from && L.every(m => b.gap(m, H.on) < m.hold[1] + 0.8) || b.time > H.by) { H.go = true; for (const m of L) m.hunt.go = true; b.say('strike', L[0], { on:H.on, n:L.length }); } }
   if (hunters.length || b.time < (b.cullAt || 4) || K.length < 2) return;
   const prey = K.map(k => ({ k, w:weakness(b, k) })).sort((p, q) => q.w - p.w)[0], most = Math.min(C.hunters, Math.max(1, M.length - 1));
-  const keen = M.filter(m => m.beast && m.beast.cull > 0 && !m.frenzy && !m.spent && m.lock && prey.w - (m.lock === prey.k ? 0 : weakness(b, m.lock)) > (m.lock === prey.k ? 0 : C.margin / m.beast.cull)).sort((p, q) => q.beast.cull - p.beast.cull || b.gap(p, prey.k) - b.gap(q, prey.k)).slice(0, most);
+  const keen = M.filter(m => m.beast && m.beast.cull > 0 && !m.frenzy && !m.spent && !m.taunted && m.lock && prey.w - (m.lock === prey.k ? 0 : weakness(b, m.lock)) > (m.lock === prey.k ? 0 : C.margin / m.beast.cull)).sort((p, q) => q.beast.cull - p.beast.cull || b.gap(p, prey.k) - b.gap(q, prey.k)).slice(0, most);
   if (prey.w < C.margin || !keen.some(m => m.lock !== prey.k)) return;
   const pack = { on:prey.k, from:b.time + C.tell, by:b.time + C.tell + C.gather, go:keen.length < 2 }; b.cullAt = b.time + C.holds + C.wait;
   keen.forEach((m, i) => { m.lock = prey.k; m.lockAt = b.time; m.hunt = { on:prey.k, pack, until:b.time + C.holds, by:pack.by, go:pack.go, side:i % 2 ? 1 : -1 }; }); b.say('mark', keen[0], { on:prey.k, n:keen.length });
@@ -91,7 +91,7 @@ export function cull(b, K, M) {
 /** A knight sees a killing blow come: out of it, or not. */
 export function flee(b, u) {
   const E = b.M.ends; for (const v of b.foes(u)) { const a = v.act; if (!a || !a.sk.execute || a.done || u.seen === a || (a.sk.wind - a.t) / strikePace(v) > E.see || !b.inside(v, a.sk, u)) continue;
-    if (u.frozen > 0 || u.root > 0 || u.stagger > 0 || u.wall) continue; u.seen = a; if (b.rand() > E.dodge[u.def.cls] * (u.tech ? E.busy : 1)) continue;
+    if (u.frozen > 0 || u.root > 0 || u.stagger > 0 || u.wall || u.planted) continue; u.seen = a; if (b.rand() > E.dodge[u.def.cls] * (u.tech ? E.busy : 1)) continue;
     u.clear = a; if (u.tech) b.stopTechnique(u, 'end'); u.act = null; u.combo = 0; const ring = a.sk.shape === 'ring', out = ring ? Math.min(4, Math.max(1, a.sk.range[1] - b.gap(v, u) + 0.8)) : 2.4;
     b.push(u, Math.atan2(u.z - v.z, u.x - v.x) + (ring ? 0 : u.side2 * 1.35), out, 0.32, true); b.say('answer', u, { how:'clear' }); return; }
 }

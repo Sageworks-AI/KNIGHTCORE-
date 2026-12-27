@@ -1,6 +1,8 @@
 /* Several floors, one over the other. Each is a map of dungeon.js that turns about the middle at its own speed, its own way round.
  *   const dungeon = buildDungeon(43);  const layers = createLayers(dungeon);  layers.step(dt);
  *   dungeon.rooms, .corridors   of every floor together. A room's id is its place in rooms, and room.floor says which floor it is on
+ *   buildDungeon(43, 5)           five floors instead of three, all alike
+ *   buildDungeon(43, FLOORS)      floors after a plan (floors.js), each with its own angles, looks, roofs, objects, traps and beasts. It is kept as dungeon.plan
  *   dungeon.floors              the home page of each floor, the top one first. It is a field, and floors grow by more pages beside it (growth.js)
  *   dungeon.turns               how far each floor has turned, in radians
  *   dungeon.stairs              [{ a, b, open, soon, shut }]. a is the room above, b the one below. soon: about how many seconds until they stand over
@@ -16,12 +18,17 @@
  * A plain field from buildField works as well. It has one floor that never turns.
  */
 import { createDrift, TICK } from './drift.js';
-import { RIM, buildField } from './dungeon.js';
-import { addPage, gatesOf } from './growth.js';
+import { RIM } from './dungeon.js';
+import { checkPlan, packsOf } from './floors.js';
+import { addPage, fieldFor, gatesOf } from './growth.js';
+import { furnish } from './objects.js';
 import { between, mkRng } from './rng.js';
-import { areaOf, innerRadius } from './room.js';
+import { areaOf, innerRadius, lairOf } from './room.js';
+import { byId } from './roster.js';
+import { layTraps } from './traps.js';
 
-const LINKS = 4,            // stairs between two floors, where there are rooms for them
+const LINKS = 4, ENOUGH = 3, // stairs between two floors, where there are rooms for them, and the least there should be with a plan
+  HOME = [14, 34],          // rooms on the first page of a floor with a plan
   REACH = 0.85,             // a stair is open while its rooms are closer than this much of their two sizes, so while they overlap
   PATIENCE = 60;            // seconds two floors may be without an open stair before they stop straying
 /** How far from the middle anything can be. It grows with the dungeon. */
@@ -35,21 +42,26 @@ export function seenFrom(dungeon, floor, room) {
 const reachOf = (a, b) => (a.outer + b.outer) * REACH;
 const apart = (dungeon, a, b) => { const p = seenFrom(dungeon, b.floor, a); return Math.hypot(p.x - b.x, p.y - b.y); };
 
-export function buildDungeon(seed, count = 3) {
-  const dungeon = { seed, floors:[], pages:[], places:new Map(), rooms:[], corridors:[], stairs:[], chaos:0 }, { floors } = dungeon;
-  for (let k = 0; k < count; k++) floors.push(addPage(dungeon, buildField(seed + k * 7919), k));
+/** floors: how many, or a plan. */
+export function buildDungeon(seed, floorsOr = 3) {
+  const plan = typeof floorsOr === 'number' ? null : checkPlan(floorsOr), count = plan ? plan.length : floorsOr, dungeon = { seed, floors:[], pages:[], places:new Map(), rooms:[], corridors:[], stairs:[], chaos:0 }, { floors } = dungeon; if (plan) dungeon.plan = plan;
+  for (let k = 0; k < count; k++) floors.push(addPage(dungeon, fieldFor(dungeon, k, seed + k * 7919, ...(plan ? HOME : [0, Infinity])), k));
   const { W, H } = floors[0], rng = mkRng(seed * 29 + 11), turns = floors.map(() => rng() * 6.283), first = rng() < 0.5 ? 1 : -1, spins = floors.map((f, k) => first * (k % 2 ? -1 : 1) * between(rng, 0.55, 0.95) * Math.PI / 180);
   Object.assign(dungeon, { W, H, turns, spins });
 
   // stairs join rooms that pass over each other: as far from the middle as each other, and far enough out to pass
   const out = r => Math.hypot(r.x - W / 2, r.y - H / 2), free = r => !r.stair && r.id !== 0 && r !== quiet[r.floor], quiet = floors.map(f => f.rooms.slice().sort((a, b) => areaOf(b) - areaOf(a))[0]);   // the largest room of a floor is left in peace
-  for (let k = 0; k + 1 < count; k++) {
-    const all = floors[k].rooms.flatMap(a => floors[k + 1].rooms.map(b => ({ a, b, miss:Math.abs(out(a) - out(b)) / (reachOf(a, b)) + (Math.min(out(a), out(b)) < 70 ? 1 : 0) }))).sort((p, q) => p.miss - q.miss);
-    for (let n = 0; n < LINKS; n++) {
-      const hit = all.find(p => free(p.a) && free(p.b) && p.miss < 0.3) || !n && (all.find(p => free(p.a) && free(p.b)) || all.find(p => !p.a.stair && !p.b.stair)); if (!hit) break;
-      const link = dungeon.stairs.length; dungeon.stairs.push({ a:hit.a.id, b:hit.b.id, open:false, soon:0, shut:0 });
-      for (const [r, o] of [[hit.a, hit.b], [hit.b, hit.a]]) { const q = rng() * 6.283, d = innerRadius(r) * 0.52; r.stair = { to:o.id, x:Math.cos(q) * d, z:Math.sin(q) * d, down:o.floor > r.floor, link }; }
-    }
+  const waysDown = k => floors[k].rooms.flatMap(a => floors[k + 1].rooms.map(b => ({ a, b, miss:Math.abs(out(a) - out(b)) / (reachOf(a, b)) + (Math.min(out(a), out(b)) < 70 ? 1 : 0) }))).sort((p, q) => p.miss - q.miss);
+  const join = hit => {
+    const link = dungeon.stairs.length; dungeon.stairs.push({ a:hit.a.id, b:hit.b.id, open:false, soon:0, shut:0 });
+    for (const [r, o] of [[hit.a, hit.b], [hit.b, hit.a]]) { const q = rng() * 6.283, d = innerRadius(r) * 0.52; r.stair = { to:o.id, x:Math.cos(q) * d, z:Math.sin(q) * d, down:o.floor > r.floor, link }; }
+  };
+  const nearest = (all, most) => all.find(p => free(p.a) && free(p.b) && p.miss < most), any = all => all.find(p => free(p.a) && free(p.b)) || all.find(p => !p.a.stair && !p.b.stair);
+  if (!plan) for (let k = 0; k + 1 < count; k++) { const all = waysDown(k); for (let n = 0; n < LINKS; n++) { const hit = nearest(all, 0.3) || !n && any(all); if (!hit) break; join(hit); } }
+  else {                                                                  // one for each two floors in turn, so that no floor uses up the rooms of the next
+    const ways = floors.slice(1).map((_, k) => ({ all:waysDown(k), n:0 }));
+    for (const [most, upTo] of [[0.3, LINKS], [0.5, ENOUGH], [0.7, ENOUGH], [Infinity, 1]]) for (let n = 0; n < upTo; n++) for (const w of ways) { const hit = w.n < upTo && (most < 1 ? nearest(w.all, most) : any(w.all)); if (hit) { join(hit); w.n++; } }
+    for (const r of dungeon.rooms) furnish(r); floors.forEach((f, k) => layTraps(f, plan[k], packsOf(plan[k]).flat().some(id => byId[id].roam === 'keep') ? lairOf(f.rooms)?.id : -1));
   }
   for (const f of floors) f.gates = gatesOf(f); look(dungeon); return dungeon;
 }

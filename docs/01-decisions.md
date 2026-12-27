@@ -62,6 +62,56 @@
 | Tall rooms that show how small people are, driven by the angles, taller for bigger monsters | Yours. Half the outside angle is a guess |
 | Marks that react with each other and wear the room down | Guess, from "more effects to the environment" |
 
+## Codex
+| | |
+|---|---|
+| Pages with conditions, whose equation gives the outcome. Weight class first and aura last. Every page says what the engine gains | Yours |
+| The foot in front and its angle decide how strong the sword is | Yours |
+| A blocked blow moves the feet: stumble, long back, lock forward, shield bash | Yours |
+| Aura let out in costly bursts for attack, block, parry, debuffs and motion, or held open by high-level knights until it is gone | Yours |
+| The six names of the laws, the word radiance, and nearly all the numbers (`TUNE`, `LEVELS` and `BUILD` in `core/codex.js`) | Guess |
+| Waste is lack of mastery, and mastery is aura that keeps its shape, like ground that takes water | Yours |
+| Effects drawn from what an element means, and everything is aura, whatever the element | Yours |
+| Skin first, then a wider circle as the fighter rises, sword and body in one sequence | Yours |
+| Hidden angles for aura that move with the angles of the attack | Yours |
+| The numbers, the five names for mastery, one blade layer for each stage, the four patterns, aura that trails behind, and each knight's mastery | Guess |
+| What earth, lightning, ice, nature, void and the five kinds of aura mean | Guess |
+| What the codex keeps on a knight is put down between fights, a held radiance too | Guess |
+| The dungeon and the passage use the codex. A character shown alone uses the rules below it | Guess |
+
+## The connected body
+| | |
+|---|---|
+| A body is one system: when one part moves, the parts joined to it answer | Yours |
+| It is made from human measures, weights, joints and the centre of gravity, and covers jumping back and folding the legs | Yours |
+| Every part has its own clock | Yours |
+| It changes how a move looks from `v3` on, and how long it takes from `v4` on | Guess |
+| What each knight, armour and weapon weighs, and that everybody is as strong for their size | Guess |
+| How a sweep is shared out between hips, arm and blade | Guess |
+| When a foot steps, how far the hips may go and how much the trunk may answer (the numbers at the top of `view-3d/joined.js`) | Guess |
+| A rush lifts both feet off the floor, and a cut that turns the body round lifts them a little | Guess |
+| A character shown alone is drawn this way too when `v3` is chosen | Guess |
+
+## Movement
+| | |
+|---|---|
+| Every joint has an area it can move in, under the rules of mechanics, and a move that asks for more is slower | Yours |
+| Stepping away in two steps, and pauses to charge | Yours |
+| Heavy knights block. A shield blocks and bashes | Yours |
+| Blows from afar and from the middle distance, each different | Yours |
+| Heavy in front, swift behind and beside, middle in between | Yours |
+| Under the foe and over it as well | Yours. Not built yet |
+| A taunt for heavy knights | Yours |
+| Every number at the top of `core/movement.js` that is not worked out from a body | Guess |
+| The degrees of each place, and that nobody waits longer than 2.2 seconds for the foe to begin | Guess |
+| When a heavy knight calls, that it stands planted, and what its guard then takes off | Guess |
+| Knights and monsters hold blows in the same way. How far the field reaches, and what breaks it | Guess |
+| What the four blows that travel look like, their names, and that they start with a held blow | Guess |
+| A wall hurts for the way a body had left. Swift ones leave it mirrored. Stone stops steel, but not the limbs of monsters | Guess |
+| A cut that takes longer than before lands harder, and one that is over sooner is followed by a pause | Guess |
+| In a run every step after the first counts half | Guess. In full, a rush would be a walk |
+| Ashmaw hits 16% softer than in `v3`, and the Grave Pack 23% harder | Guess, to keep every pairing between 30% and 90% |
+
 ## Living in the dungeon
 | | |
 |---|---|
@@ -76,16 +126,26 @@
 | | |
 |---|---|
 | Several floors, each with its own speed and direction. Stairs open only while two floors line up. One dial | From your prompt |
-| Three floors, how fast they turn, up to four stairs between two | Guess |
-| Shallow monsters on top, the Grave Pack in the middle, deep ones and Ashmaw below | Guess, from "upper layers" and "from below" in the sets |
+| Ten floors, each much more particular | Yours |
+| What makes them so: the angles, look, roof, passages, trap and monsters of each, and their names (`core/floors.js`) | Guess |
+| The plain dungeon of three floors stays beside them, as it was | Guess |
+| How fast floors turn, up to four stairs between two | Guess |
+| In the plain dungeon: shallow monsters on top, the Grave Pack in the middle, deep ones and Ashmaw below | Guess, from "upper layers" and "from below" in the sets |
 | More than one of each monster in a large dungeon, but one Ashmaw | Guess |
 | The dial does not touch Ashmaw's room or the rules of a fight | Guess |
+| At least three stairs between every two of the ten floors, and some knights reach the last | Guess |
+| Which objects stand on which floor, the colours of the floors, and what every fourth room changes | Guess |
+| How much lower or higher than its angles a floor is: 0.7 to 2.3 times as steep | Guess |
+| 14 to 34 rooms on the first page of each of the ten, one monster for every eight, at most two to four of them | Guess |
+| Monsters of the ten floors never leave their floor | Guess |
+| Knights stay half a minute on a floor and three on the last, and turn back up after half an hour | Guess |
+| On the ten floors the knights of a set travel together, rest together, and come back beside each other | Guess. Alone, most fell on the floor of the Grave Leeches |
 
 ## Without end
 | | |
 |---|---|
 | New rooms appear as explorers reach the edge, and far ones go to sleep | From your prompt |
-| Floors grow sideways, a page of rooms at a time. There are still three | Yours, confirmed |
+| Floors grow sideways, a page of rooms at a time, without end. There are ten, and three in the plain dungeon | Yours. The plain one is a guess |
 | Stairs and Ashmaw stay on the home pages, which never sleep | Yours, confirmed |
 | Knights seek rooms no knight has seen, and half of those who fall far out come back there | Yours, confirmed |
 | One monster for every eight rooms on a new page. With one for every five, knights lost two fights in three | Yours, confirmed |
@@ -95,9 +155,22 @@
 | | |
 |---|---|
 | Open any room from the map and walk through its doors to the next, in first person | From your prompt |
-| Doors lead straight to the next room, with a moment of dark instead of a corridor | Guess |
+| The dungeon has different passages, and you walk through them | Yours |
+| Seven kinds: straight, bent, narrow, sloping, gallery, broken, ring. Each takes its shape from the angles of the rooms it joins | Guess |
+| A passage follows its corridor on the map, but takes 5 to 18 m on foot | Guess, at 0.16 m to a unit of the map |
+| How wide, high and deep each kind is (`METRICS.passages`), and how much narrower a side way is (0.82) | Guess |
+| No fights in a passage. Those on the way walk past you, no larger than fits, and fade as you go through each other | Guess |
+| Behind the doors nearest to you the passage is there before you reach it, two at most. In a passage you see into the room you face | Guess |
+| A moment of dark is left for stairs, for the plain dungeon, and for whoever asked for less motion | Guess |
+| The map draws a corridor in the shape of its passage, where a dungeon has a plan | Guess |
 | You are a visitor: nobody sees you, fights you or is stopped by you | Guess |
 | Stairs keep their rule for you too: only while open | Guess, from the rule for floors |
+| Every room that has been cleared can be teleported to again | Yours |
+| A room is cleared when a fight in it ends and the knights stand, whoever they are, and it stays so | Guess |
+| You can travel from anywhere, also out of a passage or while a stair takes you | Guess |
+| The mark on the floor: the polygon of the room, its sides running on past the corners so that the outside angle shows | Guess. Turned by its outside angle, a regular polygon covers itself |
+| Key T and a list by floor. On foot, tapping a cleared room on the map travels, and tapping any other still puts you in it at once | Guess |
+| A quarter of a second of light on leaving, half a second on arriving, none with reduced motion | Guess |
 
 ## The room
 | | |
@@ -110,4 +183,10 @@
 | Objects never touch a fight | Guess |
 | A room has a roof and objects of its own only when asked for. The dungeon page asks for every room | Guess |
 | One room opens with its roof off | Guess |
+| A few traps here and there | Yours |
+| The six kinds of trap, how hard each hits, and which floor has which | Guess |
+| At most one room in five and one passage in ten, two in a room only on the last three floors, none on floor 1, by a stair, in the first room or in the lair | Guess |
+| A trap warns for at least 0.8 seconds, leaves a way round, and never takes the last tenth of a life | Guess |
+| Traps hurt monsters as well. Monsters know those of their floor, knights learn them by seeing one go off, and nobody minds them in a fight | Guess |
+| A visitor sets traps off and is not hurt | Guess |
 | Fire and roots hurt or hold, ice slows, the rest only show | Guess. See `data/combat.json` |
