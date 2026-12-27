@@ -145,7 +145,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
     const s = scenes[id]; s.step(TICK);
     for (const u of s.units) if (!u.alive && u.actor.fellAt === null) { const a = u.actor; a.fellAt = time; a.backAt = time + (a.def.boss ? 90 : between(rng, 22, 40)); say('fell', { actor:a, room:id }); }
     if (!s.over || s.time - s.overAt < AFTER) return;
-    s.hot = false; s.over = null; s.waves = []; s.drops = []; s.duels = [];
+    s.hot = false; s.over = null; s.waves = []; s.drops = []; s.duels = []; if (s.flights) s.flights = [];
     for (const u of s.units) if (u.alive) { Battle.calm(u); s.forget?.(u); u.actor.wait = between(rng, 1, 4); } say('won', { room:id, side:of(id, 'knights').length ? 'knights' : 'monsters' });
   }
 

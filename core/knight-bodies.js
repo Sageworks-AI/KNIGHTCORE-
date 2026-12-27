@@ -3,7 +3,7 @@
  *   cutClock('thorin', basicOf(...))       // seconds this body needs for a cut, and when each part of it starts and stops
  *   leapOf('kara')                         // how high it can jump, how long it is in the air, and how far its legs fold there
  * Bones are those of view-3d/figures.js, as shares of what it draws. Heights come from metrics.js, the class from roster.js.
- * Fights do not read this yet. The table of tools/compare-clocks.js sets these times beside those of the rules.
+ * Fights read it from v4 on (movement.js), and take their times from it. The table of tools/compare-clocks.js sets these times beside those of the rules.
  */
 import { airTime, chain, clocks, fold, jumpHeight, person } from './body.js';
 import { METRICS } from './metrics.js';

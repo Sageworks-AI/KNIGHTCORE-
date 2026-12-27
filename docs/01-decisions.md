@@ -85,12 +85,32 @@
 | A body is one system: when one part moves, the parts joined to it answer | Yours |
 | It is made from human measures, weights, joints and the centre of gravity, and covers jumping back and folding the legs | Yours |
 | Every part has its own clock | Yours |
-| It changes how a move looks from `v3` on, never when it hits or where a body stands | Guess |
+| It changes how a move looks from `v3` on, and how long it takes from `v4` on | Guess |
 | What each knight, armour and weapon weighs, and that everybody is as strong for their size | Guess |
 | How a sweep is shared out between hips, arm and blade | Guess |
 | When a foot steps, how far the hips may go and how much the trunk may answer (the numbers at the top of `view-3d/joined.js`) | Guess |
 | A rush lifts both feet off the floor, and a cut that turns the body round lifts them a little | Guess |
 | A character shown alone is drawn this way too when `v3` is chosen | Guess |
+
+## Movement
+| | |
+|---|---|
+| Every joint has an area it can move in, under the rules of mechanics, and a move that asks for more is slower | Yours |
+| Stepping away in two steps, and pauses to charge | Yours |
+| Heavy knights block. A shield blocks and bashes | Yours |
+| Blows from afar and from the middle distance, each different | Yours |
+| Heavy in front, swift behind and beside, middle in between | Yours |
+| Under the foe and over it as well | Yours. Not built yet |
+| A taunt for heavy knights | Yours |
+| Every number at the top of `core/movement.js` that is not worked out from a body | Guess |
+| The degrees of each place, and that nobody waits longer than 2.2 seconds for the foe to begin | Guess |
+| When a heavy knight calls, that it stands planted, and what its guard then takes off | Guess |
+| Knights and monsters hold blows in the same way. How far the field reaches, and what breaks it | Guess |
+| What the four blows that travel look like, their names, and that they start with a held blow | Guess |
+| A wall hurts for the way a body had left. Swift ones leave it mirrored. Stone stops steel, but not the limbs of monsters | Guess |
+| A cut that takes longer than before lands harder, and one that is over sooner is followed by a pause | Guess |
+| In a run every step after the first counts half | Guess. In full, a rush would be a walk |
+| Ashmaw hits 16% softer than in `v3`, and the Grave Pack 23% harder | Guess, to keep every pairing between 30% and 90% |
 
 ## Living in the dungeon
 | | |

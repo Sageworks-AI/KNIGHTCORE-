@@ -1,0 +1,200 @@
+{
+ "places": {
+  "1": [
+   110,
+   180
+  ],
+  "2": [
+   40,
+   80
+  ],
+  "3": [
+   0,
+   25
+  ],
+  "behind": [
+   0,
+   0,
+   0.6,
+   0
+  ],
+  "patience": 2.2,
+  "window": 1.1,
+  "walk": 1.5,
+  "fold": 60,
+  "slack": 12
+ },
+ "taunt": {
+  "far": 8,
+  "lasts": 5,
+  "boss": 3.5,
+  "again": 14,
+  "soon": 20,
+  "half": 0.5,
+  "wind": 0.45,
+  "time": 0.8,
+  "weak": 0.6,
+  "firm": 0.6,
+  "slow": 2.5,
+  "cut": {
+   "roll": 88,
+   "from": 125,
+   "to": -52,
+   "hand": "R"
+  }
+ },
+ "charge": {
+  "climb": 1.6,
+  "gather": 30,
+  "closed": 0.25,
+  "strong": 0.045,
+  "breaks": 0.08,
+  "breaksBoss": 0.035,
+  "more": 0.8,
+  "let": 0.34,
+  "letFar": 0.12,
+  "draw": 0.5,
+  "empty": 1,
+  "emptyBoss": 2,
+  "again": 5,
+  "creep": 0.5,
+  "price": 18,
+  "field": {
+   "1": 1.7,
+   "2": 3,
+   "3": 4.4,
+   "boss": 6.5
+  },
+  "push": {
+   "1": 4,
+   "2": 2.8,
+   "3": 0.8
+  },
+  "often": {
+   "beast": 0.4,
+   "knight": 0.3
+  },
+  "wait": 7
+ },
+ "walls": {
+  "touch": 0.04,
+  "metre": 0.02,
+  "least": 0.15,
+  "most": 0.12,
+  "stagger": 0.3,
+  "late": 0.4,
+  "dent": 0.7,
+  "sees": 0.7,
+  "behind": 70,
+  "kick": 0.4
+ },
+ "far": {
+  "again": 16,
+  "chance": 0.55,
+  "aura": 6,
+  "thorin": {
+   "id": "furnace",
+   "name": "Rolling furnace",
+   "says": "A low wave of fire that keeps rolling, and leaves the floor burning.",
+   "el": "fire",
+   "range": [
+    2.6,
+    9
+   ],
+   "cost": 26,
+   "power": 20,
+   "speed": 5,
+   "reach": 10,
+   "wide": [
+    1.4,
+    3
+   ],
+   "cut": {
+    "roll": 8,
+    "from": 118,
+    "to": -112,
+    "hand": "R"
+   }
+  },
+  "ragnar": {
+   "id": "stones",
+   "name": "Marching stones",
+   "says": "Slabs rise one after another. The last is the largest.",
+   "el": "earth",
+   "range": [
+    2.6,
+    8.5
+   ],
+   "cost": 26,
+   "power": 20,
+   "slabs": 5,
+   "first": 1.8,
+   "gap": 1.5,
+   "every": 0.17,
+   "r": 0.8,
+   "last": 1.9,
+   "lies": 1.1,
+   "cut": {
+    "roll": 88,
+    "from": 140,
+    "to": -46,
+    "hand": "R"
+   }
+  },
+  "sigrid": {
+   "id": "disc",
+   "name": "Frost disc",
+   "says": "Flat, spinning, at the height of the waist. It comes off one wall.",
+   "el": "ice",
+   "range": [
+    2.8,
+    9
+   ],
+   "cost": 24,
+   "power": 22,
+   "speed": 9,
+   "reach": 15,
+   "r": 0.55,
+   "cut": {
+    "roll": 6,
+    "from": -108,
+    "to": 100,
+    "hand": "R"
+   }
+  },
+  "freya": {
+   "id": "bolts",
+   "name": "Crossed bolts",
+   "says": "Two from two sides. Where they cross, they strike.",
+   "el": "lightning",
+   "range": [
+    2.6,
+    9
+   ],
+   "cost": 24,
+   "power": 30,
+   "speed": 13,
+   "bow": 0.34,
+   "r": 0.35,
+   "alone": 0.4,
+   "cross": 1.2,
+   "at": 1.25,
+   "cut": {
+    "roll": 16,
+    "from": 112,
+    "to": -100,
+    "hand": "both"
+   }
+  }
+ },
+ "body": {
+  "stride": 1.2,
+  "agree": 0.1
+ },
+ "balance": {
+  "shallow": 1.4,
+  "deep": 1.24,
+  "grave": 1.58,
+  "boss": 1.4
+ }
+}

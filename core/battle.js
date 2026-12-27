@@ -26,6 +26,8 @@
  *          To play at any frame rate, or to save a fight, use play.js.
  * ROOM     a fight happens in any room of room.js: battle({ ..., room }). Without one it is the passage.
  * TRAPS    a room may have traps (traps.js). They hurt whoever is in them, on either side. A room without any gives the fight it always gave.
+ * HOOKS    slid (somebody has been set sliding) and steer (where somebody walks) are empty here. A later version of the rules fills them in (movement.js).
+ *          The same goes for planted, taunted and charge on a fighter: only later versions set them.
  * Distances are metres, times are seconds, aura runs 0 to 100.
  */
 import { born, cull, decide, flee, hurt, isBeast, restAfter, spend, strikePace, tend, walkPace } from './beasts.js';
@@ -171,7 +173,11 @@ export class Battle {
     this.say('step', u, { i:q.i, T:q.T });
   }
   stopTechnique(u, why) { this.say('techstop', u, { T:u.tech.T, why }); u.tech = null; u.act = null; u.rest = 0.6; }
-  push(u, a, d, over = 0.18, fast) { u.slide = { x:Math.cos(a) * d / over, z:Math.sin(a) * d / over, t:over, over, a, fast }; if (fast) this.say('rush', u, { a, d, over }); }
+  push(u, a, d, over = 0.18, fast) { u.slide = { x:Math.cos(a) * d / over, z:Math.sin(a) * d / over, t:over, over, a, fast }; if (fast) this.say('rush', u, { a, d, over }); this.slid(u); }
+  /** A body has just been set sliding, by itself (fast) or by somebody else. */
+  slid() {}
+  /** Where a fighter that wants something walks, as { x, z } in metres a second, or null to walk by the rules below. */
+  steer() { return null; }
 
   // ── landing ──
   land(u, sk) {
@@ -293,7 +299,7 @@ export class Battle {
     let armour = (v.stats.armour || 0) + (stuck ? 0 : v.stats.glance || 0); if (u.passive.pierce) armour *= 1 - u.passive.pierce;
     let blocked = false, n = x * f * (1 - armour) * (0.88 + this.rand() * 0.24);
     if (v.guard > 0) n *= v.guardX;
-    if (v.def.shield && !els.includes('water') && !u.passive.stagger && this.rand() < v.def.shield) { n *= 0.45; blocked = true; this.say('block', v, { by:u }); }
+    if (v.def.shield && !v.charge && !els.includes('water') && !u.passive.stagger && this.rand() < v.def.shield) { n *= 0.45; blocked = true; this.say('block', v, { by:u }); }
     // a free knight who sees it coming catches it on the weapon, and the two are knocked apart
     if (!blocked && v.def.cls && !v.def.shield && stray !== true && !stuck && !v.act && v.y < 0.1 && Math.cos(Math.atan2(u.z - v.z, u.x - v.x) - v.dir) > 0.2 && this.rand() < v.stats.block * 0.6) { n *= 0.45; blocked = true; this.say('block', v, { by:u }); }
     if (blocked) { v.brace = 0.45; if (sk.shape !== 'ring' && !this.high(u) && this.gap(v, u) < v.hold[0] + 0.6) { this.push(u, v.dir, u.stats.weight > 2 ? 0.7 : 1.2, 0.2); this.push(v, v.dir + Math.PI, 0.4, 0.2); } }
@@ -340,7 +346,7 @@ export class Battle {
   }
   /** A knight has nearly killed a monster: the closest of its kin leaves its own duel and comes for that knight. */
   avenge(v, u) {
-    const w = this.units.filter(m => m.alive && m !== v && m.side === v.side && m.lock !== u).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0]; if (!w) return;
+    const w = this.units.filter(m => m.alive && m !== v && m.side === v.side && m.lock !== u && !m.taunted).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0]; if (!w) return;
     w.threat.set(u, Math.max(...w.threat.values(), 0) * 1.6 + 25); w.lock = u; w.lockAt = this.time; this.say('aggro', w, { on:u, kin:v });
   }
   heal(u, n, why, by) { if (!u.alive) return; u.life = Math.min(u.max, u.life + n); if (why) this.say('heal', u, { n, why, by }); }
@@ -502,6 +508,7 @@ export class Battle {
       if (u.want && !u.act && u.root <= 0) {
         const t = u.want, [inner, outer] = u.hold, d = this.gap(u, t), a = Math.atan2(t.z - u.z, t.x - u.x), sp = (u.stats.speed || 2) * pace * (this.M ? walkPace(this, u, d) : 1), [far, over, wait] = u.stats.burst;
         u.dir += Math.atan2(Math.sin(a - u.dir), Math.cos(a - u.dir)) * Math.min(1, dt * 9);
+        const go = this.steer(u, t, d, a, sp); if (go) { u.wx = go.x; u.wz = go.z; continue; }
         let f = 0, s = 0;                                                // forward and sideways, seen from the fighter
         if (u.load) { u.load.t -= dt; if (u.load.t <= 0) { u.load = null; if (d > outer) this.push(u, a, Math.min(far, d - (inner + outer) / 2), over, true); } }
         else if (u.slide || u.y > 0.1) ;

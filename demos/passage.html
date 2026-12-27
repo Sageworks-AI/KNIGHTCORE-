@@ -89,11 +89,12 @@ import { reachPage } from '../core/growth.js';
 import { FLOORS } from '../core/floors.js';
 import { buildDungeon, createLayers } from '../core/layers.js';
 import { GROUNDS, LIGHTS, PASSAGE_LOOKS, WALLS } from '../core/looks.js';
-import { BASICS, CHAINS, CORES, FEEL, GUARDS, KNIGHTS, MONSTERS, ON_HIT, SETS, STYLE, ZONES, activesOf, basicOf, byId, statsOf, strikeOf, zoneOf } from '../core/roster.js';
+import { BASICS, CHAINS, CORES, FEEL, GUARDS, KNIGHTS, MONSTERS, ON_HIT, SETS, STYLE, ZONES, activesOf, basicOf, byId, cutsOf, statsOf, strikeOf, zoneOf } from '../core/roster.js';
 import { GLOW } from '../view-3d/figures.js';
 import { moveFor, ownSlice, topOf } from '../core/measure.js';
 import { decide, hurt } from '../core/beasts.js';
 import { METRICS } from '../core/metrics.js';
+import { timed } from '../core/movement.js';
 import { furnish } from '../core/objects.js';
 import { play } from '../core/play.js';
 import { VERSIONS } from '../core/versions.js';
@@ -105,7 +106,7 @@ const VIEWS = { side:'From the side', duel:'One duel', top:'From above', back:'B
 const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', look:'keep', view:'side', speed:1, paused:false, seed:12, open:{}, circles:true, rules:VERSIONS.at(-1).id, size:'born' };
 const RULES = Object.fromEntries(VERSIONS.map(v => [v.id, v])), SIZES = { born:0, small:0.7, common:1, great:1.4, giant:1.9 };                 // to look at any monster in any size. The seed only makes the sizes in METRICS.bodies
 const M_OF = Object.fromEntries(VERSIONS.map(v => [v.id, battle({ version:v.id }).M])), metrics = () => M_OF[state.rules];                      // the metrics of these rules, or null
-const ALONE = { v3:'v2' };                                            // the codex is about two who fight, so somebody on their own is shown by the rules below it
+const ALONE = { v3:'v2', v4:'v2' };                                   // the codex and the places are about two who fight, so somebody on their own is shown by the rules below them
 const sizeFor = id => { const v = METRICS.bodies[id].vary, k = SIZES[state.size]; return !v || !k ? undefined : byId[id].boss ? v[1] : k; };          // the boss has one size
 const alone = d => battle({ demo:true, seed:5, metrics:METRICS }).add(d, 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1));             // one of them, to read its numbers from
 
@@ -150,6 +151,7 @@ function startFight() {
 function startSolo() {
   if (!passage.ready) return; const d = byId[state.who]; gone = 0; state.joined = !!battle({ version:state.rules }).codex;                       // drawn as the chosen rules would draw it
   const fight = battle({ demo:true, seed:5, room:place, version:ALONE[state.rules] || state.rules }); const u = fight.add(d, d.cls ? 'knights' : 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1)), away = d.cls ? 1.6 : u.r + 1.9, p = fight.add({ id:'post', life:1e6, armour:0, dodge:0, r:0.3 }, d.cls ? 'monsters' : 'knights', away, 0);
+  if (d.cls && battle({ version:state.rules }).moves) { const use = fight.use.bind(fight); fight.use = (who, sk, still) => use(who, who === u ? timed(d.id, { ...sk, cuts:cutsOf(d, sk) }) : sk, still); }        // but in the time their body takes
   u.dir = 0; u.home = 0; p.home = p.away = away; p.homeZ = 0; p.dir = Math.PI; u.aura = 100; u.life = u.max; passage.show(fight); presses = []; wanted = null; showReach(null);
 }
 let gone = 0;                                                         // since the post was destroyed

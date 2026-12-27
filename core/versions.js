@@ -9,6 +9,7 @@
  */
 import { attach } from './codex.js';
 import { METRICS } from './metrics.js';
+import { MOVEMENT, moving } from './movement.js';
 
 /** The version of the engine, as in package.json. A recorded fight names it. */
 export const ENGINE = '0.0.0';
@@ -16,7 +17,9 @@ export const ENGINE = '0.0.0';
 export const VERSIONS = [
   { id:'v1', name:'Plain rules', says:'Guards, cuts, answers, auras and techniques, with every monster in one size.', start:(setup, make) => make(setup) },
   { id:'v2', name:'With metrics', says:'Adds sizes, limbs that strike, frenzy, the hunt for the weakest, killing blows and rooms that rise.', start:(setup, make) => make({ ...setup, metrics:METRICS }) },
-  { id:'v3', name:'The codex', says:'Adds how a knight answers a blow, worked out from footwork, speed, angles and aura: block, parry, dodge or strike back, and where the feet land.', start:(setup, make) => attach(versionOf('v2').start(setup, make)) }
+  { id:'v3', name:'The codex', says:'Adds how a knight answers a blow, worked out from footwork, speed, angles and aura: block, parry, dodge or strike back, and where the feet land.', start:(setup, make) => attach(versionOf('v2').start(setup, make)) },
+  { id:'v4', name:'Movement', says:'Adds where fighters stand and when they commit: places round a foe, a taunt, blows that are held and grow, walls that stop swings and bodies, blows that travel, and the time each body really needs.',
+    start:(setup, make) => moving(versionOf('v3').start(setup, s => make({ ...s, metrics:{ ...s.metrics, balance:MOVEMENT.balance } }))) }
 ];
 
 export function versionOf(id) {

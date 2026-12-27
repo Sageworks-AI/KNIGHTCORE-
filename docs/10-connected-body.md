@@ -2,7 +2,7 @@
 
 A knight is one system of weights and joints. Move one part and the parts it is joined to have to answer. Everything starts from the centre of gravity, because the feet can only push the body through it.
 
-**What it does today:** it corrects how a knight looks in fights of `v3` and later. It never says when a blow lands or where a body stands. No fight has changed. The table below sets the times of a body beside the times of the rules, so that it can be decided later which ones the rules should use.
+**What it does today:** it corrects how a knight looks in fights of `v3` and later. In fights of `v4` it also says how long a knight needs for a cut, a turn, a step and a jump ([11-movement.md](11-movement.md#the-body-sets-the-pace)). The table below sets the times of a body beside the times of the rules up to `v3`.
 
 - `core/body.js`: the equations.
 - `core/knight-bodies.js`: what each knight weighs, and the clocks of a cut.

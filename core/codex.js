@@ -227,7 +227,7 @@ function bout(x, y, { seed = 1, blows = 6, gap = 1.6 } = {}) {
 function options(att, def, s = {}) {
   const list = [], modes = def.radiating ? ['held'] : ['none', ...(def.aura >= TUNE.burstNeeds && !s.noBurst ? ['burst'] : [])];
   for (const answer of ['block', 'parry', 'dodge', 'meet']) for (const radiance of modes) {
-    if (answer === 'block' && kindOfGuard(def) === 'swift') continue;
+    if (answer === 'block' && kindOfGuard(def) === 'swift' || answer === 'dodge' && def.planted) continue;
     const cuts = answer === 'meet' ? (s.cuts || R.STYLE[def.id].basics.filter(c => R.BASICS[c].from === def.guard)) : [def.cut];
     for (const cut of cuts) { const r = resolve(att, { ...def, answer, radiance, cut }, s), hurt = r.harm / Math.max(1, def.life) * 100 * (1 + (def.life < def.stats.life * 0.35 ? 0.6 : 0));
       list.push({ answer, radiance, cut, r, score:hurt * 3 + r.costD * 0.16 - r.openAttacker * 5 + r.open * 9 - r.back / Math.max(1, att.life) * 60 + (r.debuff ? r.debuff.sec * 1.2 : 0) + r.push * 0.8 + (answer === 'dodge' ? 2.5 : 0) + TUNE.again * (s.lately || []).filter(x => x === answer).length }); }
@@ -250,7 +250,7 @@ function attach(b, { log } = {}) {
   if (b.codex) return b; b.codex = true;
   const paceOf = v => b.M && isBeast(b, v) ? strikePace(v) : 1;
   const was = {}; for (const k of ['watch', 'blow', 'element', 'push', 'step', 'enter']) was[k] = b[k].bind(b);
-  const plan = new WeakMap(), knightOf = (u, o = {}) => knight(u.def.id, { aura:u.aura, life:u.life, guard:u.guardAt, fold:u.fold || 0, radiating:!!u.radiating, still:u.moving < 0.1, ...(u.mastery === undefined ? {} : { mastery:u.mastery }), ...o });
+  const plan = new WeakMap(), knightOf = (u, o = {}) => knight(u.def.id, { aura:u.aura, life:u.life, guard:u.guardAt, fold:u.fold || 0, radiating:!!u.radiating, still:u.moving < 0.1, planted:!!u.planted, ...(u.mastery === undefined ? {} : { mastery:u.mastery }), ...o });
   const levelFor = (u, sk) => u.act && u.act.last ? 'final' : sk.last ? 'heavy' : sk.cost ? 'skill' : 'plain';
   const attackOf = (v, sk) => v.def.cls ? knightOf(v, { level:levelFor(v, sk), cutData:v.act && v.act.cuts[0], x:sk.power / 16, rise:0, gear:sk.wind, time:sk.time, reach:sk.range[1], radiance:v.radiating ? 'held' : 'none' })
     : monster(v.def.id, { force:BEASTS[v.def.id][0] * sk.power / (v.def.attacks.find(k => k.shape === 'arc') || v.def.attacks[0]).power, power:sk.power * PACE, reach:sk.range[1], line:sk.shape === 'line', essence:(sk.el === 2 ? v.def.els[0] : v.def.els[sk.el]), life:v.life });
