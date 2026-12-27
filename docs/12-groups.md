@@ -37,7 +37,7 @@ Every 8 to 12 seconds a monster lets its aura rise for 0.6 seconds, and its fiel
 | The Unblinking | Root, left | Root, right | Look, static |
 | Grave Leech | Claw, left | Claw, right | Hind leg, holds on for 1.5 seconds |
 
-A chain only uses limbs that the monster has in `core/metrics.js`. Three of them are therefore not what was first asked for: the Cairnback ends with its head, because it has no two fore stumps to bring down together, the first two looks of the Unblinking are roots, and the Leech has no jaw to latch on with. Both blows of the Coil are the same tail, on two sides.
+A chain only uses limbs that the monster has in `core/metrics.js`. So the Cairnback ends with its head, the Unblinking begins with two roots and only then looks, and the Leech, which has no jaw, holds on with a leg. The first two blows of the Coil are the same tail, on two sides.
 
 ## Webs
 

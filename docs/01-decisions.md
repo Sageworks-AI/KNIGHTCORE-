@@ -7,18 +7,16 @@
 |---|---|
 | Dungeon first, skill tree later | Owner |
 | One complete dungeon matters more than endless variation | Owner |
-| The core engine is free first. Lore and the game come after | Owner |
-| May be posted on itch. Blender only later, light version for now | Owner |
+| The core engine is free | Owner |
+| Bodies are simple shapes for now, and modelled ones may come later | Owner |
 | SVG is the dungeon, three.js is a window into one room | Guess. First person needs 3D |
-| The seven steps the engine was first built in | Guess, not approved line by line |
 | The licence is Apache 2.0 | Owner |
-| Repo name | Open |
 
 ## Elements
 | | |
 |---|---|
 | Every element has a code effect and a scaling effect of its own | Owner |
-| Which effect belongs to which element | Guess. The owner called the result splendid |
+| Which effect belongs to which element | Guess |
 | The eight elements, what beats what, the seven gates | Owner |
 
 ## Knights
@@ -60,7 +58,7 @@
 | Monsters differ in speed and force, and the stronger ones are faster | Owner |
 | Instant kills with a long wait | Owner. That they can be broken or stepped out of is a guess |
 | Tall rooms that show how small people are, driven by the angles, taller for bigger monsters | Owner. Half the outside angle is a guess |
-| Marks that react with each other and wear the room down | Guess, from "more effects to the environment" |
+| Marks that react with each other and wear the room down | Guess |
 
 ## Codex
 | | |
@@ -164,7 +162,7 @@
 | What makes them so: the angles, look, roof, passages, trap and monsters of each, and their names (`core/floors.js`) | Guess |
 | The plain dungeon of three floors stays beside them, as it was | Guess |
 | How fast floors turn, up to four stairs between two | Guess |
-| In the plain dungeon: shallow monsters on top, the Grave Pack in the middle, deep ones and Ashmaw below | Guess, from "upper layers" and "from below" in the sets |
+| In the plain dungeon: shallow monsters on top, the Grave Pack in the middle, deep ones and Ashmaw below | Guess |
 | More than one of each monster in a large dungeon, but one Ashmaw | Guess |
 | The dial does not touch Ashmaw's room or the rules of a fight | Guess |
 | At least three stairs between every two of the ten floors, and some knights reach the last | Guess |

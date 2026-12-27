@@ -10,7 +10,7 @@ A room that no corridor reaches is joined to the nearest room that can be reache
 
 **The passage is a long room** (`makePassage()`): a rectangle with a doorway at each end. A battle takes any room: `battle({ knights, monsters, seed, room })`, and without one it is fought in the passage. `demos/passage.html?dungeon=43&room=5` shows a fight in a room of a dungeon.
 
-**How a room feels.** The inside angle sets the scale: a triangle feels vast, an octagon tight. See `sides` in `data/dungeon-looks.json`. Rooms are three times as wide as in the prototype, triangles twice, so that three against three have room to fight (`ROOMY` in `core/room.js`). Heights are the prototype's.
+**How a room feels.** The inside angle sets the scale: a triangle feels vast, an octagon tight. See `sides` in `data/dungeon-looks.json`. Every room is wide enough for three against three to fight in (`ROOMY` in `core/room.js`).
 
 **A look is plain data:** `{ light, bright, walls, ground }`. There are eight light settings (one of them mixed, with a colour per torch), six walls and seven grounds, counting the flat ones. Twelve presets combine them. Walls and ground are real blocks, so torchlight catches the edges. A new material is one entry in `WALLS` or `GROUNDS`.
 

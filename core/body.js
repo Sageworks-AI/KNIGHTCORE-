@@ -1,10 +1,10 @@
 /* One connected body. Every number a move needs is worked out from what the body weighs and how it is joined, so when one part moves the rest must answer.
  * No drawing here and no clock of the computer's: the same input gives the same output. Metres, kilograms, seconds, radians, newton metres.
  *
- * Measured, not guessed:
+ * Taken from measurements. docs/sources.md says how far each could be checked:
  *   SHARE   de Leva 1996, table 4: mass, centre of mass and turning radius of each part, women and men.
- *   RANGE   CDC joint range study, ages 20 to 44 (hip, knee, ankle, shoulder, elbow). How far the waist and the wrist turn is a guess.
- *   TORQUE  peak torque of adults under 30, women and men, as published (Danneskiold-Samsoe and others). Waist was not measured there: it is a guess.
+ *   RANGE   CDC joint range study, ages 20 to 44 (hip, knee, ankle, shoulder and elbow forwards): the average for women, used for everybody. How far the waist and the wrist turn, and the shoulder back, is a guess.
+ *   TORQUE  peak torque of adults, women and men. The study is Harbo, Brincks and Andersen 2012, and these numbers have not been compared with its tables. Waist was not measured there: it is a guess.
  *   Balance Hof 2005: the weight, carried on by its own speed, must stay over the feet. */
 export const G = 9.81;
 /** share of body mass, centre of mass from the upper end, turning radius (both as a share of the part's length) */

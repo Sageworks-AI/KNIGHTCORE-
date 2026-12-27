@@ -44,7 +44,7 @@ In kilograms, armour included.
 | Weapons | 3.4 | 4.8 | 1.5 sword, 3.5 shield | 1.0 each | 1.1 | 0.8 |
 | **Whole body** | **149** | **164** | **109** | **94** | **72** | **65** |
 
-The share of each part comes from measured adults. The bones are those of `view-3d/figures.js`, as long as the knight is tall.
+The weights are guesses. How a body is shared out over its parts comes from measured adults. The bones are those of `view-3d/figures.js`, as long as the knight is tall.
 
 ## The equations
 
@@ -141,7 +141,7 @@ The pose of `figures.js` comes first, exactly as before. Then `joined.js` correc
 - **In the air** the legs fold by the time the jump of the rules lasts. Walking, climbing and falling keep the pose there was.
 - **A cut that turns the whole body round** lifts both feet a little, and they come down where they were.
 
-On the demo page a character shown alone is drawn like this too, when the chosen rules are `v3`. The fighter there is moved by the rules of `v2`.
+On the demo page a character shown alone is drawn like this too, when the chosen rules are `v3` or later. The fighter there is moved by the rules of `v2`, and from `v4` on in the times of its body.
 
 `?body` draws a dot on every joint, a yellow cross at the centre of gravity with a line to the floor, the shape of the standing feet in blue, and a red square where they push. The table gives the seconds each part needs: for a quarter turn, or for the cut that runs. The part that turns now has a mark in front of it.
 
@@ -230,7 +230,7 @@ How a sweep is shared out between hips, arm and blade is a guess (`SHARE` in `co
 
 ## What does not work yet
 
-- **The rules do not know any of this.** A blow lands when it always did, so a swift knight's arm is drawn faster than that arm could turn.
+- **In `v3` the rules do not know any of this.** A blow lands when it always did, so a swift knight's arm is drawn faster than that arm could turn. From `v4` on fights take their times from the body.
 - **It does not look ahead.** The equations can work the path of the weight out backwards from steps that are known (`carry`). A live fight only knows the move that runs. So the drawing steers the weight towards the feet of that move, and the push point rests between the feet when nothing is planned. A knight does not lean before a step or a blow, as the equations say a body would.
 - **Moves of the rules are not pushes.** A rush of 5 m in 0.13 s is more than any leg can give. The weight is worked out beside the body that the rules move, and the hips may go at most 26 cm from where the pose had them, so the push of a rush itself is not felt.
 - **The trunk does not lean into the push of the feet.** It leans as the pose says.
@@ -243,13 +243,17 @@ How a sweep is shared out between hips, arm and blade is a guess (`SHARE` in `co
 
 ## Measured and guessed
 
+[The sources](sources.md) say what each study is, how far each could be checked, and where our numbers go beyond it.
+
 | Number | From |
 | --- | --- |
 | Weight, balance point and turning radius of each part | [de Leva, 1996](https://ebm.ufabc.edu.br/wp-content/uploads/2013/12/Leva-1996.pdf) |
-| How far hip, knee, ankle, shoulder and elbow bend | [CDC joint study, ages 20 to 44](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html) |
-| Strength of hip, knee, ankle, shoulder, elbow and wrist | [Study of adults under 30](https://scispace.com/pdf/maximal-isokinetic-and-isometric-muscle-strength-of-major-4p5ixgnfk2.pdf) |
-| Balance rule | [Hof, 2005](https://braceworks.ca/wp-content/uploads/2016/05/hof-condition-for-dynamic-stability.pdf) |
+| How far hip, knee and ankle bend, and shoulder and elbow forwards. The average for women, used for everybody | [CDC joint study, ages 20 to 44](https://archive.cdc.gov/www_cdc_gov/ncbddd/jointrom/index.html) |
+| Strength of hip, knee, ankle, shoulder, elbow and wrist. Not compared with the tables of the study | [Harbo, Brincks and Andersen, 2012](https://scispace.com/pdf/maximal-isokinetic-and-isometric-muscle-strength-of-major-4p5ixgnfk2.pdf) |
+| Balance rule, and the 1.2 legs in it | [Hof, Gazendam and Sinke, 2005](https://braceworks.ca/wp-content/uploads/2016/05/hof-condition-for-dynamic-stability.pdf) |
 | What real armour weighs, 20 to 25 kg | [The Met](https://www.metmuseum.org/essays/arms-and-armor-common-misconceptions-and-frequently-asked-questions) |
 | What real swords weigh, 0.9 to 2 kg | [ARMA](https://thearma.org/essays/weights.htm) |
 
-**Guessed:** every weight of a knight, its armour and its weapons, where the armour sits, strength 1.3 times an ordinary adult, the strength of the waist, how far waist and wrist turn, how much the floor holds back a spin, the quarter of the body behind a blow, how a sweep is shared out, and every number at the top of `view-3d/joined.js`. The armour and weapons of the two heavy knights are above what was worn in history.
+**Worked out:** everything in the tables above that is in seconds, metres or degrees and does not come from the rules. The equations are ordinary mechanics, but what goes into them is partly guessed, so the results are no measurements of anybody.
+
+**Guessed:** every weight of a knight, its armour and its weapons, where the armour sits, strength 1.3 times an ordinary adult, the strength of the waist, how far waist and wrist turn and the shoulder goes back, how long head, hand and foot are, how much of the strength of the legs goes into a jump, how much the floor holds back a spin, the quarter of the body behind a blow, how a sweep is shared out, and every number at the top of `view-3d/joined.js`. The armour and weapons of the two heavy knights are above what was worn in history.

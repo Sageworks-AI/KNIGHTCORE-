@@ -65,7 +65,7 @@ console.log(`The ${run.fight.over} win after ${Math.round(run.fight.time)} secon
 | `view-3d` | Fights and rooms in three.js |
 | `view-svg` | The dungeon and the elements from above |
 | `demos`, `examples` | Pages to look at, and a pack to copy |
-| `docs` | [Guide](docs/guide.md), [packs](docs/14-packs.md), [dungeon](docs/03-dungeon.md), [fighters and rules](docs/04-characters-and-combat.md), [decisions](docs/01-decisions.md), [roadmap](docs/roadmap.md) |
+| `docs` | [Guide](docs/guide.md), [packs](docs/14-packs.md), [dungeon](docs/03-dungeon.md), [fighters and rules](docs/04-characters-and-combat.md), [decisions](docs/01-decisions.md), [sources](docs/sources.md), [roadmap](docs/roadmap.md) |
 | `data` | The content as JSON, and the records that seeded fights and maps are checked against |
 | `tools` | Export the data, and count who wins over many fights |
 | `vendor` | Copies of three.js and the fonts, each with its licence |
@@ -77,6 +77,8 @@ With Node 22 or later:
 ```bash
 node --test
 ```
+
+It needs no network. [How to repeat it](docs/repeat.md) says what to expect.
 
 ## Licence
 
