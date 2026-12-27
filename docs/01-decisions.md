@@ -115,6 +115,12 @@
 | The map draws a corridor in the shape of its passage, where a dungeon has a plan | Guess |
 | You are a visitor: nobody sees you, fights you or is stopped by you | Guess |
 | Stairs keep their rule for you too: only while open | Guess, from the rule for floors |
+| Every room that has been cleared can be teleported to again | Yours |
+| A room is cleared when a fight in it ends and the knights stand, whoever they are, and it stays so | Guess |
+| You can travel from anywhere, also out of a passage or while a stair takes you | Guess |
+| The mark on the floor: the polygon of the room, its sides running on past the corners so that the outside angle shows | Guess. Turned by its outside angle, a regular polygon covers itself |
+| Key T and a list by floor. On foot, tapping a cleared room on the map travels, and tapping any other still puts you in it at once | Guess |
+| A quarter of a second of light on leaving, half a second on arriving, none with reduced motion | Guess |
 
 ## The room
 | | |

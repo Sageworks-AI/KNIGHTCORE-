@@ -273,7 +273,15 @@ html, body {
 #stack-svg { display: none; flex: 1 1 0; min-width: 0; min-height: 0; } #panel-exterior.stack:not(.looks) #stack-svg { display: block; } #panel-exterior.stack #exterior-svg, #panel-exterior.stack #distortion-bar, #panel-exterior.stack .panel-label { display: none; }
 #chaos-dial { display: inline-flex; align-items: center; gap: 8px; } #chaos-dial input { width: 90px; accent-color: #e04030; } #chaos-dial output { min-width: 4ch; }
 #dark { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; background: #020104; color: var(--gold2); font-family: 'Cinzel', serif; font-size: 1.1rem; opacity: 0; pointer-events: none; }
-#step { position: absolute; right: 12px; bottom: 12px; z-index: 11; min-height: 44px; min-width: 140px; background: #1c1508e8; border: 1px solid var(--gold); color: var(--gold2); font-family: var(--mono); font-size: 0.9rem; cursor: pointer; }
+#light { position: absolute; inset: 0; z-index: 10; opacity: 0; pointer-events: none; background: radial-gradient(circle at 50% 62%, #f4fffb 0, #c9f2e6 38%, #5f8f86 100%); }
+#step, #btn-ways { position: absolute; right: 12px; bottom: 12px; z-index: 11; min-height: 44px; min-width: 140px; background: #1c1508e8; border: 1px solid var(--gold); color: var(--gold2); font-family: var(--mono); font-size: 0.9rem; cursor: pointer; }
+#btn-ways { bottom: 62px; padding: 0 10px; background: #0b1a17e8; border-color: #6fae9f; color: #c9f2e6; } #stage.fp #btn-ways { bottom: 158px; } #btn-ways[hidden] { display: none; }
+#ways { position: absolute; top: 10px; right: 10px; bottom: 10px; width: min(380px, calc(100% - 20px)); z-index: 12; display: flex; flex-direction: column; background: #0a0810f2; border: 1px solid #6fae9f; cursor: default; touch-action: auto; } #ways[hidden] { display: none; }
+#ways .head { display: flex; align-items: center; justify-content: space-between; padding: 6px 8px 6px 14px; border-bottom: 1px solid #2a2038; } #ways .head b { font: 600 1rem 'Cinzel', serif; color: #c9f2e6; }
+#ways-list { overflow-y: auto; padding: 4px 8px 10px; scrollbar-width: thin; scrollbar-color: #3a3058 transparent; } #ways p { padding: 12px 6px; line-height: 1.45; } #ways h3 { font: 600 0.85rem 'Cinzel', serif; color: var(--gold); padding: 10px 6px 5px; }
+#ways button { min-height: 44px; background: #110e1a; border: 1px solid #3a3058; color: var(--vellum); font-family: var(--mono); font-size: 0.85rem; padding: 6px 12px; cursor: pointer; } #ways button:hover { border-color: #6fae9f; }
+#ways-list button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; width: 100%; margin-bottom: 4px; text-align: left; align-items: center; } #ways-list b { font: 1.05rem 'IM Fell English', serif; } #ways-list span { color: #b6abd0; } #ways-list small { flex: 0 0 100%; font-size: 0.8rem; color: #ffb59e; } #ways-list small:empty { display: none; }
+#stage.fp:has(#ways:not([hidden])) #view-hint:not(:empty) { display: none; }
 #stage #say { right: 160px; } #stage.fp #view-hint:not(:empty) { display: block; z-index: 9; } #stage.fp:has(#view-hint:not(:empty)) #say { display: none; }
 #pad { position: absolute; right: 12px; bottom: 60px; display: none; grid-template-columns: repeat(3,44px); gap: 4px; z-index: 11; }
 #stage.fp #pad { display: grid; }
@@ -351,6 +359,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
     <div id="inside" hidden><canvas id="gl"></canvas><div id="lines" aria-hidden="true"></div><div id="tags"></div><div id="cap"></div><div id="say"></div></div>
     <div id="dark" aria-live="polite"></div>
     <button id="step">Step inside</button>
+    <button id="btn-ways" hidden></button>
+    <div id="ways" role="dialog" aria-label="Cleared rooms" hidden><div class="head"><b>Cleared rooms</b><button id="ways-shut">Close</button></div><div id="ways-list"></div></div>
+    <div id="light" aria-hidden="true"></div>
     <div id="later" hidden></div>
     <div id="stats-overlay">
       <div>ROOM <span class="val" id="s-room">—</span></div>
@@ -398,6 +409,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
 <script type="module">
 import { createWalk } from '../core/walk.js';
+import { createWaypoints } from '../core/waypoints.js';
 import { FLOORS, lookOn } from '../core/floors.js';
 import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
@@ -411,7 +423,7 @@ import { createPassage } from '../view-3d/passage.js';
 import { createRoomView } from '../view-3d/room.js';
 import { colourOf, nameOf, stackView, stairsView } from '../view-svg/floors.js';
 import { lifeView, token, youView } from '../view-svg/life.js';
-import { SIDES, whereIs } from '../core/growth.js';
+import { FAR, SIDES, whereIs } from '../core/growth.js';
 import { drawMap, markMap, moveMap } from '../view-svg/map.js';
 import { roomSvg } from '../view-svg/room.js';
 
@@ -419,13 +431,14 @@ const HINTS = {
   orbit:'Drag to turn, scroll or pinch to zoom',
   top:  'From above. Drag to rotate, scroll or pinch to zoom',
   all:  'The whole map. Tap a room to go inside it',
-  fp:   'W A S D, arrows or the pad to walk, drag to look. Walk into a door to go through it',
+  fp:   'W A S D, arrows or the pad to walk, drag to look. Walk into a door to go through it. T opens the cleared rooms',
 };
 
 const $ = id => document.getElementById(id), asked = new URLSearchParams(location.search);
-const model = { seed:43, field:null, active:0, chaos:0, metrics:METRICS, heightOf:r => life?.scenes[r.id]?.height ?? r.height, torch:METRICS.rooms.torch, door:METRICS.rooms.door };      // field is the page on show (core/growth.js), active the id of a room
+const model = { seed:43, field:null, active:0, chaos:0, metrics:METRICS, heightOf:r => life?.scenes[r.id]?.height ?? r.height, torch:METRICS.rooms.torch, door:METRICS.rooms.door, cleared:id => !!ways?.has(id) };      // field is the page on show (core/growth.js), active the id of a room
 let dungeon, stacked = false, steps, stack;                               // every floor, whether they are all shown at once, and the two drawings of them
 let plan = 'ten';                                                         // which dungeon: ten floors after the plan, or three plain ones
+let ways;                                                                 // the cleared rooms (core/waypoints.js)
 let life, people, inside = false, first = 0, from = 0;   // who lives here, their tokens, whether we look in on them, and the room and the second to open at
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
 const lines = { angles:false, vectors:false, distort:false };   // the helper lines on the map
@@ -442,13 +455,13 @@ for (const t of ['pointerdown','pointermove','wheel']) $('inside').addEventListe
 
 /** Go to a room. If somebody is in it, look in on them. */
 function open(i, enter) {
-  if (walking) { you.enter(i); return; }
+  if (walking) { if (ways.has(i)) travelTo(i); else { you.enter(i); heed(); } return; }          // a cleared room is travelled to, any other is only opened
   model.active = i; updateActiveRoom();
   if (life.scenes[i].units.length) setView('inside'); else if (inside || enter) setView('orbit');
 }
 
 function setView(v) {
-  const was = inside; walking = v==='fp'; inside = walking || v==='inside'; keys.clear(); stage.view = walking ? 'walk' : 'side';
+  const was = inside; if (v!=='fp') { listWays(false); glow = null; $('light').style.opacity = 0; } walking = v==='fp'; inside = walking || v==='inside'; keys.clear(); stage.view = walking ? 'walk' : 'side';
   if (inside) { $('inside').hidden = false; watching ??= watch.start(); if (watching) watch.follow(life.scenes[model.active]); else { $('inside').hidden = true; inside = walking = false; v = 'orbit'; } }
   room.sleep(inside); $('panel-interior').classList.toggle('inside', inside);
   if (!inside) { $('inside').hidden = true; watch.follow(null); if (was) room.build(); room.setView(v); }
@@ -456,7 +469,7 @@ function setView(v) {
   if (walking && you.room!==model.active) { you.enter(model.active); you.events.length = 0; }
   if (walking) $('stage').focus({ preventScroll:true });
   $('stage').classList.toggle('fp', walking); $('step').textContent = walking ? 'Step out' : 'Step inside'; $('dark').style.opacity = 0; mark?.draw(walking && you);
-  $('view-hint').textContent = HINTS[v] || '';
+  $('view-hint').textContent = HINTS[v] || ''; tellWays();
   paintDock();
 }
 
@@ -464,8 +477,8 @@ function setView(v) {
 function paintMap() {
   $('distortion-bar').hidden = !lines.angles && !lines.distort;          // the colours it explains
   const { anchors, rooms, corridors } = model.field;
-  drawMap($('exterior-svg'), model.field, { ...lines, plan:dungeon.plan, active:model.active, onPick:id => open(id), onMove:moveTip, onLeave:hideTip,
-    onHover:(nd, e) => showTip(e, `<b>${nd.name}</b><br/>${nd.sides}-gon<br/>int: ${nd.interior.toFixed(1)}°<br/>ext: ${nd.exterior.toFixed(1)}°<br/>${nd.feels}${who(nd.id)}`) });
+  drawMap($('exterior-svg'), model.field, { ...lines, plan:dungeon.plan, active:model.active, cleared:model.cleared, onPick:id => open(id), onMove:moveTip, onLeave:hideTip,
+    onHover:(nd, e) => showTip(e, `<b>${nd.name}</b><br/>${nd.sides}-gon<br/>int: ${nd.interior.toFixed(1)}°<br/>ext: ${nd.exterior.toFixed(1)}°<br/>${nd.feels}${ways.has(nd.id) ? `<br/>Cleared${walking ? '. Tap to travel there' : ''}` : ''}${who(nd.id)}`) });
   $('f-anchors').textContent = anchors.length;
   $('f-rays').textContent = anchors.reduce((s,a)=>s+a.n,0);
   $('f-nodes').textContent = rooms.length;
@@ -515,7 +528,7 @@ function tellPeople() {
     put(b.querySelector('small'), fell ? 'fallen' : a.stairs ? `on the stair to floor ${R[a.to].floor+1}` : a.room===null ? `on the way to ${at(a.to)}` : `${busy ? 'fights' : 'is'} in ${at(a.room)}`);
   });
   $('people').firstChild.disabled = !fights().length;
-  document.querySelectorAll('.room-btn').forEach((b, i) => { const r = model.field.rooms[i]; put(b, `${r.sides}∠ ${r.name}${r.stair ? r.stair.down ? ' ▼' : ' ▲' : ''}${life.fighting(r.id) ? ' ⚔' : ''}`); });
+  document.querySelectorAll('.room-btn').forEach((b, i) => { const r = model.field.rooms[i]; if (r) put(b, `${r.sides}∠ ${r.name}${r.stair ? r.stair.down ? ' ▼' : ' ▲' : ''}${life.fighting(r.id) ? ' ⚔' : ''}`); });
   const s = activeRoom().stair, soon = s && dungeon.stairs[s.link].soon; $('stair-line').hidden = !s;
   if (s) put($('s-stair'), `${s.down ? 'down' : 'up'} to floor ${dungeon.rooms[s.to].floor+1}, ${s.open ? 'open' : `opens in about ${Math.max(5, Math.round(soon/5)*5)} s`}`);
 }
@@ -592,26 +605,73 @@ document.querySelectorAll('#pad button').forEach(b => {
   for (const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t, () => keys.delete(b.dataset.k));
 });
 const KEYS = ['w','a','s','d','q','e','arrowup','arrowdown','arrowleft','arrowright'];
-addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (!walking || !KEYS.includes(k) || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input')) return; e.preventDefault(); keys.add(k); });
+addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (!walking || listing() || !KEYS.includes(k) || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input')) return; e.preventDefault(); keys.add(k); });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 $('step').onclick = () => setView(walking ? 'orbit' : 'fp');
 
 // ── On foot ──
 stage.sign = id => { const r = dungeon.rooms[id], s = activeRoom().stair, up = s?.to===id; return `${up ? `${s.down ? '▼' : '▲'} floor ${r.floor+1}, ${s.open ? 'open' : moving ? 'shut' : 'shut until Life is on'}` : r.name}${life.fighting(id) ? ' ⚔' : you.been.has(id) ? ' ✓' : ''}`; };
-stage.sceneOf = id => life.scenes[id]; stage.roadIn = p => thoseIn(life, p);
+stage.cleared = model.cleared; stage.sceneOf = id => life.scenes[id]; stage.roadIn = p => thoseIn(life, p);
 function walkOn(dt) {
-  const on = (...k) => k.some(q => keys.has(q)) ? 1 : 0;
+  const on = (...k) => !glow && k.some(q => keys.has(q)) ? 1 : 0;
   you.step(dt, { ahead:on('w','arrowup')-on('s','arrowdown'), side:on('d')-on('a'), turn:on('q','arrowleft')-on('e','arrowright') }, life.scenes[you.room].units);
-  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type==='trap') { if (e.room===null || moving && life.trip(e.room, e.n)) $('view-hint').textContent = `You have set off ${METRICS.traps.kinds[e.kind].says}. It does not hurt you.`; continue; } if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
-  jobs.shift()?.();
+  heed(); jobs.shift()?.();
   if (you.going) $('dark').textContent = dungeon.rooms[you.going.to].name; $('dark').style.opacity = you.dark; mark.draw(you);
 }
+/** What has happened to you. After you.enter this is wanted at once, or a frame would be drawn with you in one room and the view in another. */
+function heed() {
+  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type==='trap') { if (e.room===null || moving && life.trip(e.room, e.n)) $('view-hint').textContent = `You have set off ${METRICS.traps.kinds[e.kind].says}. It does not hurt you.`; continue; } if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
+}
+
+// ── Cleared rooms: a list to travel by, on foot ──
+let glow = null;                                                         // the light of a way there: { to, from:the time it began, there }
+const RISE = 260, FALL = 480;                                            // milliseconds until you leave, and until you see again
+/** Go to a cleared room at once. With reduced motion there is no light. */
+function travelTo(id) {
+  if (glow || !ways.can(id).yes) return; listWays(false); keys.clear(); if (still) { goThere(id); return; } glow = { to:id, from:performance.now(), there:false };
+}
+function goThere(id) {
+  ways.travel(you, id); if (walking) { heed(); return; }
+  you.events.length = 0; hear(); model.active = id; updateActiveRoom(); setView('fp');
+}
+function shine(now) {
+  if (!glow) return; const t = now - glow.from; if (!glow.there) { $('light').style.opacity = Math.min(1, t / RISE); if (t >= RISE) { goThere(glow.to); glow.there = true; glow.from = performance.now(); } return; }
+  $('light').style.opacity = Math.max(0, 1 - t / FALL); if (t >= FALL) glow = null;
+}
+const listing = () => !$('ways').hidden;
+/** Open or close the list. */
+function listWays(on = !listing()) {
+  if (on===listing() || on && (!walking || glow)) return; $('ways').hidden = !on; $('btn-ways').setAttribute('aria-expanded', on); keys.clear();
+  if (on) { drawWays(); ($('ways').querySelector('[data-way]') || $('ways-shut')).focus(); } else if (walking) $('stage').focus({ preventScroll:true });
+}
+let drawn = null;                                                        // how many rooms the list on show has, and of which dungeon
+function drawWays() {
+  const box = $('ways-list'), had = document.activeElement?.dataset?.way, by = new Map(); for (const c of ways.cleared) by.set(c.floor, [...(by.get(c.floor) || []), c.id]); drawn = ways.cleared.length;
+  box.innerHTML = [...by].sort((a, b) => a[0]-b[0]).map(([k, L]) => `<section aria-labelledby="ways-${k}"><h3 id="ways-${k}">${floorName(k)}</h3>${L.map(id => `<button data-way="${id}"><b>${dungeon.rooms[id].name}</b><span>${dungeon.rooms[id].sides} sides</span><small></small></button>`).join('')}</section>`).join('') || '<p>No room has been cleared yet. A room is cleared when a fight in it ends and the knights still stand.</p>';
+  tellList(); if (had) box.querySelector(`[data-way="${had}"]`)?.focus({ preventScroll:true });
+}
+function tellList() { for (const b of $('ways-list').querySelectorAll('button')) { const id = +b.dataset.way, t = [life.fighting(id) && '⚔ a fight is going on', id===you.room && !you.passage && 'you are here'].filter(Boolean).join(', '), s = b.lastChild; if (s.textContent!==t) s.textContent = t; } }
+/** The button: the list while you are on foot, and otherwise the way into the room on show if it is cleared. */
+function tellWays() {
+  const b = $('btn-ways'), t = walking ? `Cleared rooms: ${ways.cleared.length} (T)` : 'Travel here'; b.hidden = !walking && !ways.has(model.active); if (b.textContent!==t) b.textContent = t;
+  if (walking) { b.setAttribute('aria-controls', 'ways'); b.setAttribute('aria-expanded', listing()); } else for (const k of ['aria-controls', 'aria-expanded']) b.removeAttribute(k);
+  if (listing()) { if (drawn!==ways.cleared.length) drawWays(); else tellList(); }
+}
+$('btn-ways').onclick = () => { if (walking) listWays(); else travelTo(model.active); };
+$('ways-shut').onclick = () => listWays(false);
+$('ways-list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) travelTo(+b.dataset.way); });
+$('ways').addEventListener('keydown', e => {                               // arrows go from room to room, as Tab does
+  if (e.key==='Escape') { e.preventDefault(); listWays(false); return; } const step = { ArrowDown:1, ArrowUp:-1 }[e.key]; if (!step) return; e.preventDefault();
+  const L = [...$('ways-list').querySelectorAll('button')], i = L.indexOf(document.activeElement); L[Math.max(0, Math.min(L.length-1, i+step))]?.focus();
+});
+for (const t of ['pointerdown','pointermove','wheel']) $('ways').addEventListener(t, e => e.stopPropagation());
+addEventListener('keydown', e => { if (e.key.toLowerCase()!=='t' || e.repeat || !walking || e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input')) return; e.preventDefault(); listWays(); });
 
 /** In another room on foot: all that updateActiveRoom does, but one part in a frame, so that no step of yours is held up. The map is drawn again only if this is another page. */
-let jobs = [];
+let jobs = [], stale = false;                                              // stale: the map and the list of rooms are still those of another page
 function arrive() {
-  tellRoom(); jobs = [paintDock, () => { const page = dungeon.pages[activeRoom().page]; if (page===model.field) { markMap($('exterior-svg'), model.active); pickRoom(); tellPeople(); return; } model.field = page; jobs.push(buildRoomSelector, () => { pickRoom(); paintMap(); }, drawFloor, tellPeople); }];
+  tellRoom(); jobs = [paintDock, () => { const page = dungeon.pages[activeRoom().page]; if (page===model.field && !stale) { markMap($('exterior-svg'), model.active); pickRoom(); tellPeople(); return; } model.field = page; stale = true; jobs.push(buildRoomSelector, () => { pickRoom(); paintMap(); stale = false; }, drawFloor, tellPeople); }];
 }
 const pickRoom = () => document.querySelectorAll('.room-btn').forEach((b,j)=>b.classList.toggle('active',model.field.rooms[j].id===model.active));
 
@@ -620,8 +680,8 @@ function updateActiveRoom() {
   if (!model.field) return;
   const nd = activeRoom();
   if (!nd) return;
-  jobs = []; if (dungeon.pages[nd.page]!==model.field) { model.field = dungeon.pages[nd.page]; buildRoomSelector(); }
-  tellRoom(); paintDock(); pickRoom();
+  jobs = []; if (stale || dungeon.pages[nd.page]!==model.field) { stale = false; model.field = dungeon.pages[nd.page]; buildRoomSelector(); }
+  tellRoom(); paintDock(); pickRoom(); tellWays();
   paintMap(); // re-render to highlight active
   if (people) { drawFloor(); tellPeople(); }
 }
@@ -656,7 +716,7 @@ function buildRoomSelector() {
 // ── Main generate ──────────────────────────────────────────────
 function generate(seed) {
   $('seed-display').textContent = seed; $('btn-plan').lastChild.textContent = plan==='ten' ? 'TEN FLOORS' : 'THREE PLAIN FLOORS';
-  dungeon = plan==='ten' ? buildDungeon(seed, FLOORS) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { metrics:METRICS }); model.field = dungeon.floors[0]; late = from; from = 0;
+  dungeon = plan==='ten' ? buildDungeon(seed, FLOORS) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { metrics:METRICS }); jobs = []; stale = false; ways = createWaypoints(life); glow = null; $('light').style.opacity = 0; listWays(false); model.field = dungeon.floors[0]; late = from; from = 0;
   model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
   you = stage.walker = createWalk(dungeon, model.active, { dark:still });
   paintMap();
@@ -713,7 +773,7 @@ function moveOn(dt) {
   life.step(dt); for (const p of life.awake) for (const r of p.rooms) { const s = life.scenes[r.id]; if (s!==watch.fight || !inside) s.events.length = 0; }
   const turned = hear();
   if ($('main').classList.contains('map')) moveDrawings();
-  if ((told += dt) > 0.5) { told = 0; listPeople(); tellWhere(); }
+  if ((told += dt) > 0.5) { told = 0; listPeople(); tellWhere(); tellWays(); }
   stage.circles = life.fighting(model.active);
   if (inside) return;
   if (room.view!=='all') { if (turned.includes(model.active)) room.build(); } else if (turned.some(i => dungeon.rooms[i].page===model.field.index)) room.build(); else room.move();
@@ -730,7 +790,7 @@ function catchUp() {
   updateActiveRoom(); listPeople(); moveDrawings(); if (room.view==='all') room.move(); if (!walking && asked.has('room') && life.scenes[model.active].units.length) setView('inside');
 }
 let last = 0;
-requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.1, (now-last)/1000); last = now; if (late > 0) catchUp(); else { if (moving && dt > 0) moveOn(dt); if (walking) walkOn(dt); } });
+requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); const dt = Math.min(0.1, (now-last)/1000); last = now; if (late > 0) catchUp(); else { if (moving && dt > 0) moveOn(dt); if (walking) walkOn(dt); shine(now); } });
 
 // ── Tooltip ───────────────────────────────────────────────────
 const tipEl = $('tooltip');
@@ -745,7 +805,7 @@ const num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
 if (asked.get('plan')==='three') plan = 'three';                                           // ?plan=three is the plain dungeon
 first = num('room'); from = Math.min(3600, num('time'));                                  // ?seed=43&room=5 opens on that room, &time=60 after a minute of drifting
 model.seed = num('seed') || model.seed; $('chaos').value = Math.min(100, num('chaos')); dial();
-{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < (plan==='ten' ? FLOORS.length : 3) && Math.abs(t[1])+Math.abs(t[2]) <= 40 && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
+{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < (plan==='ten' ? FLOORS.length : 3) && Math.abs(t[1])+Math.abs(t[2]) <= FAR && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
 generate(model.seed); address(false); paintDrift(); setSide('map');
 setView(asked.get('view')==='fp' ? 'fp' : asked.has('room') ? 'orbit' : 'all'); room.settle();
 </script>

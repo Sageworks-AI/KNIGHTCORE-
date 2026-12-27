@@ -1,6 +1,6 @@
 # Dungeon
 
-Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), `core/room.js` (the room record), `core/looks.js` (materials and looks), `core/roofs.js` and `core/objects.js` (a roof and a few objects for a room), `core/floors.js` (the plan of floors), `view-svg/map.js` (the map), `view-svg/room.js` (one room on it), `view-3d/room.js` (the rooms) and `demos/dungeon.html` (the page).
+Source: `core/geometry.js` (the angle maths), `core/dungeon.js` (`buildField`), `core/room.js` (the room record), `core/looks.js` (materials and looks), `core/roofs.js` and `core/objects.js` (a roof and a few objects for a room), `core/floors.js` (the plan of floors), `core/waypoints.js` (cleared rooms), `view-svg/map.js` (the map), `view-svg/room.js` (one room on it), `view-3d/room.js` (the rooms) and `demos/dungeon.html` (the page).
 
 **How a map is made** (`buildField(seed)`). Four to seven anchors are placed, each a polygon of three to eight sides. Rays leave every anchor at its polygon's angles. Where rays from two anchors cross there is a room, and crossings that nearly touch are merged. Rooms on the same ray are joined by a corridor, and each room is also joined to near neighbours. A room takes its number of sides from its anchor.
 
@@ -147,6 +147,17 @@ In one hour the plain dungeon 43 grows from 50 rooms to 886. A minute costs no m
 - *Kept apart.* Traps have random numbers of their own and are chosen last, so `data/golden-floors.json` holds without a change. A room without traps gives the fight it always gave.
 
 **On foot** (`core/walk.js`). **Step inside** puts you in the room on show, in first person. Walk through a door, along the passage and out at the other door. You may turn round anywhere. In the plain dungeon, and with reduced motion, a door leads straight to the next room through a moment of dark. So does a stair while it is open, and it holds you back while it is shut. You have to face a door or stair to use it, so walking past one does nothing. A sign over each door names the room behind it, with ✓ if you have been there and ⚔ if there is a fight. An arrow on the map shows where you are. Nobody in the dungeon sees you, and all you change is that new pages appear and wake where you go. So a link with a time does not bring back a dungeon you have walked far in. `dungeon.html?seed=43&room=5&view=fp` opens on foot. The view is `view-3d/passage.js`, so whoever lives in the room is there too.
+
+**Waypoints** (`core/waypoints.js`). A room is cleared when a fight in it ends and the knights stand. It stays cleared, even if monsters wander back in, and you can travel to it from then on.
+
+![The mark on the map, and on the floor of a hexagon and of a triangle](pictures/waypoints.jpg)
+
+- *The list.* `createWaypoints(life)` hears of every fight through `life.listen` and keeps `cleared`, in the order the rooms were won. `can(id)` says yes, or why not. Start it before `life` moves on, as it cannot know what was won earlier.
+- *Travelling.* `travel(you, id)` puts you in the room, by the walk's own `enter`. It works from any room, on any floor, with every stair shut. Out of a passage it takes you at once, and it breaks off a way through a stair. A page that slept wakes, as it does when you walk there.
+- *Saving.* `save()` gives plain JSON: the seed, and for each room its floor, its tile and its place on that page. Room ids are not in it, because on pages that were found later they follow the order of discovery. `load(saved)` opens pages that are not there yet, and refuses a list from another dungeon. The page does not store it.
+- *Nothing changes.* Two runs of 15 minutes, one with the list kept, asked and saved and one without it, end the same in seeds 43, 5 and 3. Only travelling, and pages that `load` opens, change a dungeon.
+- *The mark.* The sides of the room, each running on past its corner. So the outside angle stands open at every corner, and the mark cannot be taken for the closed rings cut into some floors, or for the wedge of a trap. Both views draw the same lines, from `markOf(room)`.
+- *On the page.* On foot, **T** or the button **Cleared rooms** opens the list, by floor, with the number of sides and whether a fight is going on there. Arrow keys or Tab choose, Enter travels, Escape or T closes. On the map, tap a cleared room to travel there. If you are not on foot, tapping a room only shows it, as before, and **Travel here** takes you into a cleared one. There is a short light on leaving and arriving, and none with reduced motion.
 
 **Five views:** the whole map (one page of a floor), one room, from above, first person with walking, and who is inside.
 

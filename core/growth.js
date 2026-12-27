@@ -18,6 +18,7 @@ import { layTraps } from './traps.js';
 export const SIDES = [{ name:'N', dx:0, dy:-1 }, { name:'E', dx:1, dy:0 }, { name:'S', dx:0, dy:1 }, { name:'W', dx:-1, dy:0 }];
 const LEAST = 8, MOST = 40;       // rooms on a new page
 const key = (floor, px, py) => `${floor}.${px}.${py}`;
+export const FAR = 40;             // as many tiles from home a link or a saved place may lead, as every page on the way is made
 export const pageAt = (dungeon, floor, px, py) => dungeon.places.get(key(floor, px, py)) || null;
 /** Where a tile is: 'N2 E1', or nothing at home. */
 export const whereIs = ({ px, py }) => [py && (py < 0 ? 'N' : 'S') + Math.abs(py), px && (px < 0 ? 'W' : 'E') + Math.abs(px)].filter(Boolean).join(' ');

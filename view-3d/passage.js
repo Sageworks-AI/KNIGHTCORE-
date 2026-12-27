@@ -9,6 +9,7 @@
  * and state.chaos how far the ceiling is bent. Dragging turns the walker's head.
  * Where the dungeon has passages (core/passages.js) their first metres are drawn behind a door before you reach it, and in one you see the room at the end you face: state.sceneOf(id) gives its battle,
  * and state.roadIn(passage) those who are on the way in it. way.js draws the passage. No more than one passage or room is built in one frame.
+ * state.cleared(id) says whether a room has the mark of a cleared one on its floor (waymark.js). Without it no room has.
  * look names one of PASSAGE_LOOKS, or 'own' for the look the room itself has.
  * A fight moves in steps of 1/60 whatever the screen does, and bodies are drawn between their last two places, so seen(u) is a unit where it is drawn.
  * onStep(dt) runs after each step of the battle, so the page can start another. onTechnique(u) runs when one opens.
@@ -33,6 +34,7 @@ import { stand } from './objects.js';
 import { lay } from './traps.js';
 import { createMarks } from './marks.js';
 import { stairwell } from './stairs.js';
+import { inlay } from './waymark.js';
 import { buildWay } from './way.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -110,7 +112,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     });
     if (M) { upper = raise({ room, M, spec:W, sides, walls, doors:ways, rng, glow }); lids = [upper.vault, ...(room.long || room.roof && isObtuse(room.sides) ? [] : ceiling(W, H).slice(1))]; rise(0); } else if (!room.long) lids = ceiling(W); for (const l of lids) hall.add(l);
     things = room.objects ? stand({ room, M, look:L, lamp:mixed ? new THREE.Color(MIX[0]) : lamp, glow }) : null; if (things) { hall.add(things.root); flames.push(...things.flames); walls.push(...things.onWalls); lids.push(...things.hung); rise(0); }
-    snares = room.traps?.length ? lay({ traps:room.traps, top:topOf(room, M) }) : null; if (snares) hall.add(snares.root);
+    snares = room.traps?.length ? lay({ traps:room.traps, top:topOf(room, M) }) : null; if (snares) hall.add(snares.root); markCleared();
     const at = room; lit = () => { const room = at;
     const far = room.radius + 2; Object.assign(sun.shadow.camera, room.long ? { left:-15, right:15, top:8, bottom:-6, far:30 } : { left:-far, right:far, top:far, bottom:-far, far:40 }); sun.shadow.camera.updateProjectionMatrix();
     const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; l.base = l.intensity; l.at = l.position.x; });
@@ -119,6 +121,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     };
   }
 
+  /** The mark of a cleared room, once it is one. */
+  function markCleared() { if (!hall.userData.cleared && state.cleared?.(room.id)) { hall.userData.cleared = true; hall.add(inlay(room)); } }
   const topOf = (room, M) => (x, z, H) => M ? ceilingAt(M, room, H, x, z) : H;
   /** The room as tall as the fight says it is now. When another fight starts here the walls travel there from where they stand, at the speed of the room. */
   function rise(sec = 99) { const M = fight && fight.M; tall = !M ? room.height : calm || !tall ? fight.height : riseTo(M, tall, fight.height, sec); const bent = (room.scale - 1) * 0.5 * (state.chaos || 0); if (upper) upper.set(tall, bent); if (things) things.set(tall * (1 + bent)); }
@@ -189,7 +193,8 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   /** Before every frame on foot. At most one thing is built, and what is no longer needed goes. */
   function afoot(real) {
     const y = state.walker, near = state.sceneOf && follows ? y.near : [], p = y.passage; for (const [q, w] of ways) if (!near.includes(q)) { w.end(); ways.delete(q); }
-    const down = !p && y.going && y.going.t < 0.5 && follows && state.sceneOf ? y.going.to : undefined, ends = p ? [p.a, p.b] : [room.id, down];      // down: where a stair leads, built while it gets dark for (const id of [...spare.keys()]) if (!ends.includes(id) || id === room.id) forget(id);
+    const down = !p && y.going && y.going.t < 0.5 && follows && state.sceneOf ? y.going.to : undefined, ends = p ? [p.a, p.b] : [room.id, down];      // down: where a stair leads, built while it gets dark
+    for (const id of [...spare.keys()]) if (!ends.includes(id) || id === room.id) forget(id);
     if (p && y.seen !== room.id && ends.includes(y.seen)) { const next = state.sceneOf(y.seen); if (fresh(spare.get(y.seen), next)) turnTo(next); }
     let built = false; const other = p ? ends.find(id => id !== room.id) : down, order = p ? [p] : near; for (const q of order) if (!built && !ways.has(q)) { const w = buildWay({ rooms:y.rooms, p:q, M:metric }); w.shown = 0; scene.add(w.root); ways.set(q, w); built = true; }
     if (!built && other !== undefined && other !== room.id && !fresh(spare.get(other), state.sceneOf(other))) { forget(other); prepare(state.sceneOf(other)); }
@@ -480,7 +485,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   function catchUp(real) {
     const dt = clamp(fight.time - hung.time, 0, 0.1); hung.time = fight.time; clock += dt;
     if (hung.doors !== room.doors || hung.look !== room.look) rebuild();
-    well?.draw();
+    well?.draw(); markCleared();
     if (state.view === 'walk') afoot(real); else if (ways.size || spare.size) { letGo(); for (const v of veils) shade(v.m, 1); }
     for (const u of [...figs.keys()]) if (!fight.units.includes(u) && !road.has(u)) drop(u);
     for (const u of fight.units) { if (!figs.has(u)) bring(u); landing(u); } for (const u of road.keys()) if (!figs.has(u)) bring(u);

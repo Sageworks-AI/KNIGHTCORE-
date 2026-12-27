@@ -3,12 +3,14 @@
  * Rooms that drift are followed by moveMap(svg), which is cheap enough for every frame.
  * With a plan (floors.js) a corridor has the shape of its passage (passages.js), the same as on foot. Without one it is a curve from door to door.
  * markMap(svg, id) moves the frame round the active room, and draws nothing else again.
+ * cleared(id) says which rooms are cleared (core/waypoints.js). They have the mark on their floor, and moveMap adds it when a room is won.
  * angles, vectors and distort switch the helper lines. Without them it is the finished picture. Calling it again draws the whole map afresh.
  */
 import { D2R, polyVerts } from '../core/geometry.js';
 import { mkRng } from '../core/rng.js';
 import { onMapOf, passageOf } from '../core/passages.js';
-import { cornersOf, wayBetween } from '../core/room.js';
+import { FLOOR, cornersOf, wayBetween } from '../core/room.js';
+import { markOf } from '../core/waypoints.js';
 import { roomSvg } from './room.js';
 
 const EDGE = 44;                   // room around the page for rooms that stand at its edge
@@ -34,7 +36,7 @@ const FILTERS = `
     <feGaussianBlur stdDeviation="2"/>
   </filter>`;
 
-export function drawMap(svg, field, { angles = false, vectors = false, distort = false, plan = null, active = -1, onPick, onHover, onMove, onLeave } = {}) {
+export function drawMap(svg, field, { angles = false, vectors = false, distort = false, plan = null, cleared = null, active = -1, onPick, onHover, onMove, onLeave } = {}) {
   const { anchors, rooms, corridors, W, H, ox:X = 0, oy:Y = 0 } = field;
   // a field may be one page of many (core/growth.js): then its corridors name rooms by their place in field.all
   if (!svg.querySelector('.map-root')) svg.innerHTML = `<defs>${FILTERS}</defs><g class="map-root"></g>`;
@@ -157,7 +159,7 @@ export function drawMap(svg, field, { angles = false, vectors = false, distort =
         fill:anch.distColor,opacity:'0.08',filter:'url(#fx-glow-b)'},g);
     }
   }
-  shown.set(svg, { rooms:field.all || rooms, plan, ways, places }); markMap(svg, active); moveMap(svg);
+  shown.set(svg, { rooms:field.all || rooms, plan, cleared, ways, places }); markMap(svg, active); moveMap(svg);
 }
 
 const shown = new WeakMap();
@@ -166,12 +168,18 @@ export function markMap(svg, active) {
   const m = shown.get(svg); if (!m) return; m.ring?.remove(); m.ring = null; const at = m.places.find(p => p.room.id === active); if (!at) return;
   const nd = at.room, k = nd.outer / nd.radius * 1.2; m.ring = document.createElementNS('http://www.w3.org/2000/svg', 'polygon'); for (const [k1, v1] of Object.entries({ points:cornersOf(nd, k).map(v => `${v.x.toFixed(1)},${v.z.toFixed(1)}`).join(' '), fill:'none', stroke:'#f0c840', 'stroke-width':'1.4', 'stroke-linejoin':'round', filter:'url(#fx-glow-a)' })) m.ring.setAttribute(k1, v1); at.g.append(m.ring);
 }
+/** The mark of a cleared room, over its floor: light on dark, with the sides running on past their corners. */
+function waymark(p) {
+  const { room } = p, k = room.outer * FLOOR / room.radius, d = markOf(room).map(l => 'M' + l.map(([x, z]) => `${(x * k).toFixed(2)} ${(z * k).toFixed(2)}`).join('L')).join(''), g = p.mark = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'cleared'); g.setAttribute('pointer-events', 'none');
+  g.innerHTML = `<path d="${d}" fill="none" stroke="#07060c" stroke-width="2.3" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#c9f2e6" stroke-width="1.1" stroke-linecap="round"/>`; p.inner.after(g);
+}
 /** Put the rooms of a drawn map where they are now, and stretch the corridors to follow. Nothing is drawn afresh but a room whose doors have moved. */
 export function moveMap(svg) {
-  const { rooms, plan, ways, places } = shown.get(svg);
+  const { rooms, plan, cleared, ways, places } = shown.get(svg);
   for (const p of places) {
     p.g.setAttribute('transform', `translate(${p.room.x.toFixed(2)} ${p.room.y.toFixed(2)})`);
     if (p.doors !== p.room.doors) { p.doors = p.room.doors; p.inner.innerHTML = picture(p.room); }
+    if (!p.mark && cleared?.(p.room.id)) waymark(p);
   }
   if (plan) for (const w of ways) {
     const a = rooms[w.c.from], b = rooms[w.c.to], at = [a.x, a.y, b.x, b.y].map(v => Math.round(v * 20)).join(); if (w.at === at && w.a === a.doors && w.b === b.doors) continue;                              // nobody has moved

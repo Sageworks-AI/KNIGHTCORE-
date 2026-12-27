@@ -2,7 +2,7 @@
  *
  *   const you = createWalk(dungeon, id);                                    // createWalk(dungeon, id, { dark:true }): no passages, but a moment of dark at every door
  *   you.step(dt, { ahead:1, side:0, turn:0 }, scenes[you.room].units);    // each from -1 to 1; the bodies in the room are walked around
- *   you.turn(dx, dy);  you.enter(id);                                       // look around; stand in another room at once
+ *   you.turn(dx, dy);  you.enter(id);                                       // look around; stand in another room at once. waypoints.js does that for rooms that are cleared
  *   you.room                the room you are in, or the last one while you are in a passage
  *   you.passage             the passage you are in (passages.js), or null. you.s, off, side: how many metres along it and across, and which way round a ring, as in spotAt
  *   you.x, y, z, look, tilt    where you stand and which way you face: ahead is (-sin look, -cos look). In a passage it is in the measure of the passage

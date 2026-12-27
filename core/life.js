@@ -5,6 +5,7 @@
  *                  between two rooms, and then from, to and t say where, and stairs whether the way is a stair. cast is the element in use, or null.
  *   life.scenes    one for each room, by id: a battle that waits. Its units are whoever is in the room, its marks stay on the floor.
  *   life.fighting(id), life.air (seeds and marks of the elements, on the map), life.events.splice(0)
+ *   life.listen(fn)   hears every event as it happens, also once events is full or emptied by somebody else. fn must not change the dungeon
  * events: doors, stairs, meet, join, won, fell, back, cast, grew.
  *
  * MONSTERS  roam by the rule in their own entry: drift wanders, chase goes where a knight is near, orbit circles, keep never leaves.
@@ -79,10 +80,10 @@ export function crowdFor(field) {
 const newcomers = (field, floor) => { if (field.plan) { const own = packsOf(field.plan[floor]); return own.filter(p => p.every(id => MONSTERS.find(d => d.id === id).roam !== 'keep')); } const last = field.floors.length - 1, all = MONSTERS.filter(d => !d.boss), own = all.filter(d => Math.round((SETS[d.set].depth ?? 0) * last) === floor); return (own.length ? own : all).map(d => [d.id]); };
 
 export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field), metrics = null } = {}) {
-  const { rooms } = field, layers = createLayers(field), rng = mkRng(field.seed * 71 + 5), events = [];
+  const { rooms } = field, layers = createLayers(field), rng = mkRng(field.seed * 71 + 5), events = [], ears = [];
   const scenes = rooms.map(room => battle({ room, seed:room.seed, metrics })), nursery = battle({ seed:field.seed + 1, metrics }), air = new Air({ w:field.W, h:field.H, chaos:0, seed:field.seed + 2 });
   const defs = Object.fromEntries([...KNIGHTS, ...MONSTERS].map(d => [d.id, d])), pick = a => a[Math.floor(rng() * a.length)];
-  const say = (type, o) => { if (events.length < 200) events.push({ type, at:time, ...o }); };
+  const say = (type, o) => { const e = { type, at:time, ...o }; for (const f of ears) f(e); if (events.length < 200) events.push(e); };
   let time = 0, owed = 0; field.chaos ??= 0;
 
   const start = 0, last = field.floors ? field.floors.length - 1 : 0, floorOf = def => Math.round((SETS[def.set].depth ?? 0) * last), deepest = lairOf(rooms.filter(r => r.floor === last));
@@ -292,6 +293,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   for (const a of actors) place(a);
   return {
     field, actors, scenes, air, events, lair, fighting, get time() { return time; }, get up() { return up; }, get awake() { return awake; },
+    listen(fn) { ears.push(fn); },
     visit(id) { if (id === visitor) return; visitor = id; if (id !== null) reach(id); stir(); },
     /** A visitor has stepped into trap n of a room. Whether it goes off: not while it rests. */
     trip(id, n) { const s = trapsOn(scenes[id])[n]; if (!s || !setOff(s)) return false; scenes[id].say('trap', null, { trap:s.trap }); return true; },

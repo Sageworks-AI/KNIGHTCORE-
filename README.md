@@ -14,7 +14,7 @@ python3 -m http.server 8000
 ```
 
 - **Elements**: eight elements roaming a field, each with its own code effect and its own way of growing.
-- **Dungeon**: ten floors made from crossing angles, each with its own shapes, looks, roofs and monsters, and every room from inside. A switch goes back to three plain floors.
+- **Dungeon**: ten floors made from crossing angles, each with its own shapes, looks, roofs and monsters, and every room from inside. On foot, **T** opens the rooms that have been cleared, to travel back to. A switch goes back to three plain floors.
 - **Passage**: six knights against seven monsters and a dragon, with a sheet for every character. Monsters come in sizes, strike with their own limbs, go into a frenzy, hunt the weakest and can end a life. One switch picks the version of the rules, and a copied link plays the same fight again.
 
 The demos load three.js r128 and two fonts from the internet.
@@ -44,6 +44,19 @@ const dungeon = buildDungeon(43, FLOORS), life = createLife(dungeon);
 // FLOORS is a list of ten entries. Write your own, of 1 to 20. Without it there are three plain floors
 life.step(1 / 60);
 life.actors; dungeon.rooms;  // state to draw
+```
+
+Walk through it, and travel back to rooms that the knights have cleared:
+
+```js
+import { createWalk } from './core/walk.js';
+import { createWaypoints } from './core/waypoints.js';
+
+const you = createWalk(dungeon), ways = createWaypoints(life);      // before life moves on
+you.step(1 / 60, { ahead:1 });
+ways.cleared;                // [{ id, floor, at }], in the order they were won
+ways.travel(you, 5);         // { yes:true }, or { yes:false, why }
+ways.save();                 // plain JSON. ways.load(saved) takes it back in a fresh dungeon of the same seed
 ```
 
 ### What is where
