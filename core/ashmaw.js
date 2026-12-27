@@ -150,7 +150,7 @@ export function burning(b) {
 
   // ── what the knights make of it ──
   const reads = (v, what) => b.rand() < A.sees[what][heft(v)] * (v.tech ? A.sees.busy : 1), free = v => !soft(v) && !(v.root > 0) && !(v.web && v.web.held);
-  const go = (v, x, z, till) => { const far = Math.hypot(x - v.x, z - v.z); if (v.tech) b.stopTechnique(v, 'end'); Object.assign(v, { act:null, combo:0, riposte:null, hop:null, y:0, load:null, charge:null, face:null, planted:0, wall:null }); v.heed = { x, z, till }; if (far > 0.05) { const a = Math.atan2(z - v.z, x - v.x), over = Math.max(0.12, stepTime(v.def.id, far)); v.slide = { x:(x - v.x) / over, z:(z - v.z) / over, t:over, over, a, fast:true }; b.say('rush', v, { a, d:far, over }); } if (far > 0.05) b.say('answer', v, { how:'clear' }); };
+  const go = (v, x, z, till) => { const far = Math.hypot(x - v.x, z - v.z); if (v.tech) b.stopTechnique(v, 'end'); Object.assign(v, { act:null, combo:0, riposte:null, hop:null, y:0, load:null, charge:null, face:null, planted:0, wall:null }); v.heed = { x, z, till }; if (far > 0.05) { const a = Math.atan2(z - v.z, x - v.x), over = Math.max(0.12, stepTime(v.def, far)); v.slide = { x:(x - v.x) / over, z:(z - v.z) / over, t:over, over, a, fast:true }; b.say('rush', v, { a, d:far, over }); } if (far > 0.05) b.say('answer', v, { how:'clear' }); };
   /** Out of the fire, or behind a shield if one is nearer. */
   const aside = (u, v, C) => {
     const c = Math.cos(C.a), s = Math.sin(C.a), x = v.x - C.x, z = v.z - C.z, on = Math.max(0, x * c + z * s), off = z * c - x * s, wide = C.mouth + Math.tan(C.half) * (on + 0.3) + v.r + 0.25; let best = null; const T = [1, -1].map(k => ({ x:C.x + c * on - s * wide * k, z:C.z + s * on + c * wide * k, k:Math.abs(off - wide * k) }));
@@ -163,7 +163,7 @@ export function burning(b) {
   const fall = (R, dt) => {
     R.t -= dt; if (R.t < 1.2 && (R.wave === 0 || !b.rings.some(o => o.by === R.by && o.wave < R.wave))) for (const v of knights(R.by)) {
       if (!R.told.has(v)) { R.told.add(v); if (reads(v, 'crown')) R.minds.add(v); } if (!R.minds.has(v) || !free(v) || v.wall && !own(v) || v.heed && v.slide || R.t < 0.08) continue; const w = wayOut(b, v, R);
-      if (w && R.t < stepTime(v.def.id, w.far) + 0.3) go(v, w.x, w.z, b.time + R.t); else if (!w && !v.heed && R.t < 0.5) go(v, v.x, v.z, b.time + R.t); }          // who stands safe stays there until it has fallen
+      if (w && R.t < stepTime(v.def, w.far) + 0.3) go(v, w.x, w.z, b.time + R.t); else if (!w && !v.heed && R.t < 0.5) go(v, v.x, v.z, b.time + R.t); }          // who stands safe stays there until it has fallen
     if (R.t > 0) return; R.over = true; b.say('ringfall', R.by, { ring:R }); const u = R.by;
     for (const q of R.rings) { const n = Math.max(5, Math.round(q * 2.6)); for (let i = 0; i < n; i++) { const a = i / n * TAU + R.wave, x = R.x + Math.cos(a) * q, z = R.z + Math.sin(a) * q; if (b.walls.every(w => fromWall(w, x, z) > 0.2)) b.mark('fire', x, z, 0.62, { by:u, ...(R.wave ? {} : { hot:0 }) }); } }
     for (const v of knights(u)) if (burnt(R, v.x, v.z) && !own(v)) { b.say('scorched', v, { by:u }); if (v.burn <= 0) b.say('ignite', v); v.burn = 1.5; v.burnBy = u; b.wound(u, v, v.max * A.crown.harm * u.force / 1.64 * (v.guard > 0 ? v.guardX : 1) * (1 - (v.stats.armour || 0) / 2), 'fire'); }

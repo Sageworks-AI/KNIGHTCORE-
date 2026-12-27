@@ -7,6 +7,8 @@
  * twist    degrees the ribs turn on their way up           tiers   rings, each steeper than the last
  * open     null, or a hole with light coming in: { side:-1, wide } round the top, { side, wide } where the roof over that wall has fallen
  *
+ * of, says  only for a roof out of a pack (packs.js): its name there, and its words. It may climb by a rule of its own
+ *
  *   roofOf(room, { vault:['ribs', 'steps'], open:0.5 })    a wish narrows a part: a list for vault, [least, most] for a number, a chance for open
  *   hole:'top' or 'side' says where it is open, and tall:1.5 makes the room rise half as steeply again as its angles would. tall is in the roof only if it was asked for
  *
@@ -17,6 +19,7 @@ import { METRICS } from './metrics.js';
 import { extAngle, intAngle } from './geometry.js';
 import { between, mkRng } from './rng.js';
 import { areaOf, cornersOf, innerRadius } from './room.js';
+import { shelfOf } from './shelf.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mod = (v, n) => (v % n + n) % n, smooth = v => { const k = clamp(v, 0, 1); return k * k * (3 - 2 * k); }, round = (v, k) => Math.round(v * k) / k;
 /** The wall over which a broken roof has come down: the one its top leans away from. */
@@ -29,7 +32,7 @@ export function roofOf(room, wish = {}, R = METRICS.roofs) {
   const some = wish.vault ? all.filter(k => wish.vault.includes(k)) : [own, ...all], list = some.length ? some : all, vault = list[Math.floor(q * list.length)], V = R.vaults[vault];     // the shape its angles always had comes up twice as often
   const most = innerRadius(room) * R.lean * (180 - intAngle(n)) / 120, tiers = 1 + R.tiers.filter(m => areaOf(room) > m).length, toward = Math.floor(corner * n), side = (wish.hole ? wish.hole === 'top' : where >= 0.5) ? -1 : vault === 'broken' ? downAt({ toward }, n) : Math.floor(where * 2 % 1 * n), [a, b] = side < 0 ? R.hole : R.gap;
   return { vault, pitch:within(half, wish.pitch), lean:round(within(most * (0.25 + far * 0.75), wish.lean), 100), toward, twist:round(within(half * (0.2 + turn * 0.8), wish.twist), 10) * (way < 0.5 ? -1 : 1),
-    tiers:V.rings ? Math.round(within(tiers, wish.tiers)) : 1, open:hole < (wish.open ?? R.open) ? { side, wide:round(a + wide * (b - a), 100) } : null, ...(wish.tall ? { tall:wish.tall } : {}) };
+    tiers:V.rings ? Math.round(within(tiers, wish.tiers)) : 1, open:hole < (wish.open ?? R.open) ? { side, wide:round(a + wide * (b - a), 100) } : null, ...(wish.tall ? { tall:wish.tall } : {}), ...(wish.of ? { of:wish.of, says:wish.says } : {}) };
 }
 
 // ── where a point is under its roof ──
@@ -40,7 +43,7 @@ function frame(room) {
   const C = cornersOf(room), n = C.length, c = C[roof.toward % n], l = Math.hypot(c.x, c.z), top = { x:c.x / l * roof.lean, z:c.z / l * roof.lean };
   const W = C.map((a, i) => { const b = C[(i + 1) % n], L = Math.hypot(b.x - a.x, b.z - a.z), ex = (b.x - a.x) / L, ez = (b.z - a.z) / L, w = { a, b, L, ex, ez, nx:-ez, nz:ex }; w.far = w.nx * (top.x - a.x) + w.nz * (top.z - a.z); return w; });
   const axis = W[roof.toward % n], px = axis.ex, pz = axis.ez, reach = way => Math.max(...C.map(v => ((v.x - top.x) * px + (v.z - top.z) * pz) * way));   // a barrel runs in from this wall
-  F = { turn:room.turn, radius:room.radius, C, W, n, top, px, pz, dx:-pz, dz:px, left:reach(-1), right:reach(1), k:roof.twist / extAngle(n) }; frames.set(roof, F); return F;
+  F = { turn:room.turn, radius:room.radius, C, W, n, top, px, pz, dx:-pz, dz:px, left:reach(-1), right:reach(1), k:roof.twist / extAngle(n), climb:shelfOf(room).roofs[roof.of]?.climb || CLIMB[roof.vault] }; frames.set(roof, F); return F;
 }
 export const topOfRoof = room => frame(room).top;
 /** v: the wall and how far along it, in one number that goes round the room. */
@@ -83,7 +86,7 @@ const footOf = (F, roof, v, s) => mod(TURNS[roof.vault] ? v - F.k * (1 - s) : v,
 const fallen = (F, roof, v) => { const d = Math.abs(mod(v - downAt(roof, F.n) - 0.5 + F.n / 2, F.n) - F.n / 2); return smooth(1.35 - d) * (0.86 + 0.14 * Math.abs(mod(v * 4, 2) - 1)); };
 function shareAt(F, roof, v, s) {
   const foot = footOf(F, roof, v, s), [i, u] = split(F, foot); if (roof.vault === 'fold') return facet(F, u, s);
-  const q = clamp(1 - s * (FALL[roof.vault] ? FALL[roof.vault](F, i, u) : 1), 0, 1), up = ringed(q, roof.tiers, CLIMB[roof.vault]);
+  const q = clamp(1 - s * (FALL[roof.vault] ? FALL[roof.vault](F, i, u) : 1), 0, 1), up = ringed(q, roof.tiers, F.climb);
   return roof.vault === 'beams' ? 0.5 + up / 2 : roof.vault === 'broken' ? up * (1 - 0.5 * fallen(F, roof, foot) * smooth(s / 0.4)) : up;
 }
 /** How far up the climb the roof is over a point of the floor, 0 to 1. Where it is open, this is where the stone would be. */
@@ -146,7 +149,7 @@ export function beamsOf(room) {
 
 /** What a roof is made of, in words. */
 export function tellRoof(room) {
-  const { vault, pitch, lean, twist, tiers, open } = room.roof, what = { beams:'beams lie', barrel:'arches lie', fold:'facets lean', steps:'rings turn' }[vault] || 'ribs turn';
-  return `${METRICS.roofs.vaults[vault].says} It climbs at ${Math.round(pitch)}°${tiers > 1 ? ` in ${tiers === 2 ? 'two' : 'three'} rings, each steeper than the last` : ''}. Its top leans ${lean.toFixed(1)} m toward a corner, and the ${what} ${Math.round(Math.abs(twist))}° to the ${twist > 0 ? 'right' : 'left'}.`
+  const { vault, pitch, lean, twist, tiers, open, says } = room.roof, what = { beams:'beams lie', barrel:'arches lie', fold:'facets lean', steps:'rings turn' }[vault] || 'ribs turn';
+  return `${says ?? METRICS.roofs.vaults[vault].says} It climbs at ${Math.round(pitch)}°${tiers > 1 ? ` in ${tiers === 2 ? 'two' : 'three'} rings, each steeper than the last` : ''}. Its top leans ${lean.toFixed(1)} m toward a corner, and the ${what} ${Math.round(Math.abs(twist))}° to the ${twist > 0 ? 'right' : 'left'}.`
     + (open ? open.side < 0 ? ' It is open at the top, and light comes in.' : ' One side has fallen, and light comes in.' : '');
 }

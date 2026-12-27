@@ -19,12 +19,12 @@
  */
 import { createDrift, TICK } from './drift.js';
 import { RIM } from './dungeon.js';
-import { checkPlan, packsOf } from './floors.js';
+import { packsOf } from './floors.js';
 import { addPage, fieldFor, gatesOf } from './growth.js';
 import { furnish } from './objects.js';
+import { castOf, packsIn, planWith } from './packs.js';
 import { between, mkRng } from './rng.js';
 import { areaOf, innerRadius, lairOf } from './room.js';
-import { byId } from './roster.js';
 import { layTraps } from './traps.js';
 
 const LINKS = 4, ENOUGH = 3, // stairs between two floors, where there are rooms for them, and the least there should be with a plan
@@ -42,9 +42,9 @@ export function seenFrom(dungeon, floor, room) {
 const reachOf = (a, b) => (a.outer + b.outer) * REACH;
 const apart = (dungeon, a, b) => { const p = seenFrom(dungeon, b.floor, a); return Math.hypot(p.x - b.x, p.y - b.y); };
 
-/** floors: how many, or a plan. */
-export function buildDungeon(seed, floorsOr = 3) {
-  const plan = typeof floorsOr === 'number' ? null : checkPlan(floorsOr), count = plan ? plan.length : floorsOr, dungeon = { seed, floors:[], pages:[], places:new Map(), rooms:[], corridors:[], stairs:[], chaos:0 }, { floors } = dungeon; if (plan) dungeon.plan = plan;
+/** floors: how many, or a plan. packs: those whose monsters, looks, roofs, objects and traps the plan names (packs.js). The floors of a pack itself bring their own. */
+export function buildDungeon(seed, floorsOr = 3, { packs = [] } = {}) {
+  const plan = typeof floorsOr === 'number' ? null : planWith(floorsOr, packs), count = plan ? plan.length : floorsOr, dungeon = { seed, floors:[], pages:[], places:new Map(), rooms:[], corridors:[], stairs:[], chaos:0 }, { floors } = dungeon; if (plan) dungeon.plan = plan; const from = plan ? packsIn(plan, packs) : packs, { ids } = castOf(from); if (from.length) dungeon.packs = from;
   for (let k = 0; k < count; k++) floors.push(addPage(dungeon, fieldFor(dungeon, k, seed + k * 7919, ...(plan ? HOME : [0, Infinity])), k));
   const { W, H } = floors[0], rng = mkRng(seed * 29 + 11), turns = floors.map(() => rng() * 6.283), first = rng() < 0.5 ? 1 : -1, spins = floors.map((f, k) => first * (k % 2 ? -1 : 1) * between(rng, 0.55, 0.95) * Math.PI / 180);
   Object.assign(dungeon, { W, H, turns, spins });
@@ -61,7 +61,7 @@ export function buildDungeon(seed, floorsOr = 3) {
   else {                                                                  // one for each two floors in turn, so that no floor uses up the rooms of the next
     const ways = floors.slice(1).map((_, k) => ({ all:waysDown(k), n:0 }));
     for (const [most, upTo] of [[0.3, LINKS], [0.5, ENOUGH], [0.7, ENOUGH], [Infinity, 1]]) for (let n = 0; n < upTo; n++) for (const w of ways) { const hit = w.n < upTo && (most < 1 ? nearest(w.all, most) : any(w.all)); if (hit) { join(hit); w.n++; } }
-    for (const r of dungeon.rooms) furnish(r); floors.forEach((f, k) => layTraps(f, plan[k], packsOf(plan[k]).flat().some(id => byId[id].roam === 'keep') ? lairOf(f.rooms)?.id : -1));
+    for (const r of dungeon.rooms) furnish(r); floors.forEach((f, k) => layTraps(f, plan[k], packsOf(plan[k]).flat().some(id => ids[id].roam === 'keep') ? lairOf(f.rooms)?.id : -1));
   }
   for (const f of floors) f.gates = gatesOf(f); look(dungeon); return dungeon;
 }

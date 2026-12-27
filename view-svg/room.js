@@ -3,7 +3,7 @@
  * A furnished room shows its objects, its traps with a sign for each kind, and light on the floor where its roof is open. The roof itself is not drawn, as it would hide the room.
  * Looking down into a room its walls lean outward, so each one shows its inner face as a band around the floor.
  */
-import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
+import { MIX, groundIn, lightHex, wallsIn } from '../core/looks.js';
 import { TAU } from '../core/geometry.js';
 import { blocksOf, paintOf } from '../core/objects.js';
 import { mkRng } from '../core/rng.js';
@@ -72,7 +72,7 @@ let ids = 0;
 const pool = (x, y, r, color, k) => { const id = 'pool' + ++ids; return `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${n(k)}"/><stop offset=".35" stop-color="${color}" stop-opacity="${n(k * 0.45)}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${id})"/>`; };
 
 export function roomSvg(room, look = room.look) {
-  const wall = WALLS[look.walls], ground = GROUNDS[look.ground], rng = mkRng(room.seed), size = room.outer, floor = size * FLOOR, k = floor / room.radius, bright = 0.42 + look.bright * 0.62;
+  const wall = wallsIn(look), ground = groundIn(look), rng = mkRng(room.seed), size = room.outer, floor = size * FLOOR, k = floor / room.radius, bright = 0.42 + look.bright * 0.62;
   const lampHex = lightHex(look.light), lamps = lampHex ? [lampHex] : MIX, lampOf = i => rgb(lamps[i % lamps.length]), white = [235, 228, 240], under = lampHex ? rgb(lampHex) : white;
   const walls = wallsOf(room, k), out = [pool(0, 0, size * 1.9, lampHex || '#b9a8d8', 0.34 * Math.min(1.4, look.bright))];
   const ring = r => cornersOf(room, r / room.radius).map(v => [v.x, v.z]);

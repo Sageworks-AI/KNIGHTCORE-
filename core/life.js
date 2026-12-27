@@ -41,6 +41,7 @@ import { createLayers } from './layers.js';
 import { furnish } from './objects.js';
 import { between, mkRng } from './rng.js';
 import { doorAt, doorTo, innerRadius, lairOf, onMap, onWay, wayBetween } from './room.js';
+import { castOf } from './packs.js';
 import { KNIGHTS, MONSTERS, SETS } from './roster.js';
 import { badSpot, bear, pastTraps, setOff, springs, trapsOn } from './traps.js';
 import { World } from './world.js';
@@ -71,9 +72,9 @@ class Air extends World {
 
 /** Every monster once, and more of each but the boss where there is more dungeon: about one for every five rooms, up to 24.
  *  With a plan each floor has its own: every pack once, and more where there are rooms for them, one monster for every eight, up to its limit. Then it is a list of { floor, pack }. */
-export function crowdFor(field) {
+export function crowdFor(field, { ids } = castOf(field.packs)) {
   if (field.plan) return field.plan.flatMap((F, floor) => {
-    const own = packsOf(F), out = [...own], more = own.filter(p => !p.some(id => MONSTERS.find(d => d.id === id).roam === 'keep')), most = Math.min(F.crowd ?? CROWD, field.floors[floor].rooms.length / SPARSE); let n = own.flat().length;
+    const own = packsOf(F), out = [...own], more = own.filter(p => !p.some(id => ids[id].roam === 'keep')), most = Math.min(F.crowd ?? CROWD, field.floors[floor].rooms.length / SPARSE); let n = own.flat().length;
     for (let i = 0; more.length; i++) { const p = more[i % more.length]; if (n + p.length / 2 > most) break; out.push(p); n += p.length; } return out.map(pack => ({ floor, pack }));
   });
   const all = MONSTERS.map(d => d.id), more = field.floors ? MONSTERS.filter(d => !d.boss).map(d => d.id) : [];
@@ -81,13 +82,14 @@ export function crowdFor(field) {
 }
 
 /** Who may live on a new page of a floor, as packs. */
-const newcomers = (field, floor) => { if (field.plan) { const own = packsOf(field.plan[floor]); return own.filter(p => p.every(id => MONSTERS.find(d => d.id === id).roam !== 'keep')); } const last = field.floors.length - 1, all = MONSTERS.filter(d => !d.boss), own = all.filter(d => Math.round((SETS[d.set].depth ?? 0) * last) === floor); return (own.length ? own : all).map(d => [d.id]); };
+const newcomers = (field, floor, { ids }) => { if (field.plan) { const own = packsOf(field.plan[floor]); return own.filter(p => p.every(id => ids[id].roam !== 'keep')); } const last = field.floors.length - 1, all = MONSTERS.filter(d => !d.boss), own = all.filter(d => Math.round((SETS[d.set].depth ?? 0) * last) === floor); return (own.length ? own : all).map(d => [d.id]); };
 
-export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field), metrics = null, version } = {}) {
-  if (version && metrics) throw new Error('Give a dungeon a version or metrics, not both: the version decides which rules it has.'); const rules = version ? { version } : { metrics };
+export function createLife(field, { packs = field.packs || [], knights = KNIGHTS.map(d => d.id), monsters = crowdFor(field, castOf(packs)), metrics = null, version } = {}) {
+  if (version && metrics) throw new Error('Give a dungeon a version or metrics, not both: the version decides which rules it has.'); const rules = { ...(version ? { version } : { metrics }), packs }, cast = castOf(packs), defs = cast.ids;
+  for (const id of [...knights, ...monsters.flatMap(m => m.pack || [m])]) if (!Object.hasOwn(defs, id)) throw new Error(`Nobody called "${id}" can live here. ${String(id).includes(':') ? 'Hand in the pack it is from, as packs:[...]. ' : ''}${packs.some(p => Object.hasOwn(defs, `${p.id}:${id}`)) ? `Do you mean ${packs.map(p => `${p.id}:${id}`).filter(k => Object.hasOwn(defs, k)).join(' or ')}? ` : ''}Known are ${Object.keys(defs).join(', ')}.`);
   const { rooms } = field, layers = createLayers(field), rng = mkRng(field.seed * 71 + 5), events = [], ears = [];
   const scenes = rooms.map(room => battle({ room, seed:room.seed, ...rules })), nursery = battle({ seed:field.seed + 1, ...rules }), air = new Air({ w:field.W, h:field.H, chaos:0, seed:field.seed + 2 });
-  const defs = Object.fromEntries([...KNIGHTS, ...MONSTERS].map(d => [d.id, d])), pick = a => a[Math.floor(rng() * a.length)];
+  const pick = a => a[Math.floor(rng() * a.length)];
   const say = (type, o) => { const e = { type, at:time, ...o }; for (const f of ears) f(e); if (events.length < 200) events.push(e); };
   let time = 0, owed = 0; field.chaos ??= 0;
 
@@ -117,7 +119,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   /** The page on that side, with somebody in it. */
   function open(p, side) {
     if (p.next[side]) return p.next[side]; const { page, hung } = grow(field, p, side);
-    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed, ...rules })); const kinds = newcomers(field, page.floor), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
+    for (const r of page.rooms) scenes.push(battle({ room:r, seed:r.seed, ...rules })); const kinds = newcomers(field, page.floor, cast), quiet = page.rooms.filter(r => !page.gates.includes(r.id));
     for (let n = Math.max(1, Math.round(page.rooms.length / SPARSE)); kinds.length && n > 0;) { let lead = null; for (const id of pick(kinds)) { const a = enlist(id, quiet.length ? quiet : page.rooms, lead); lead ??= a; wake(a, a.home); place(a); n--; } }
     say('grew', { page:page.index }); for (const room of hung) say('doors', { room }); return page;
   }

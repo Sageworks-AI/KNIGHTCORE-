@@ -65,7 +65,9 @@ export const GROUPS = {
   power:{ watched:1.2, storm:1.3, brood:1.4, shoal:1.25, river:1.17, pack:1.35 }
 };
 const { ills:I, chains:C, webs:W, bands:B, latch:H } = GROUPS;
-const heft = u => u.stats.weight || 2;
+/** The three blows of a monster, and what else is its own. Out of a pack (packs.js) it brings them along. weaves: throws strings and hangs whoever is caught. latches: the third blow holds on. */
+export const trioOf = d => d.kit ? d.kit.trio : C[d.id], weaves = d => d.kit ? !!d.kit.weaves : d.id === 'loom', latches = d => d.kit ? !!d.kit.latches : d.id === 'leech';
+const illsOf = d => d.kit ? d.kit.ills : I.own[d.id], heft = u => u.stats.weight || 2;
 
 /** The group these monsters make, by their ids, or null. The first in the list that fits. */
 export const groupOf = ids => GROUPS.list.find(g => ids.includes(g.lead) && ids.every(i => i === g.lead || i === g.rest) && ids.length >= g.least && (g.lead === g.rest || ids.filter(i => i === g.lead).length === 1)) || null;
@@ -75,7 +77,7 @@ export const kin = (p, q) => Math.max(0, ...GROUPS.list.filter(g => p === q ? g.
 export function nearness(b, u, v, R) { const d = Math.max(0, apart(u, v) - u.r - v.r), far = R - u.r; return far <= 0 || d >= far ? 0 : (1 - d / far) ** 2; }
 /** The field of a monster ends where its close reach does. */
 const fieldOf = u => u.bands ? u.bands.close : 2.4;
-export const chainOf = (b, u) => isBeast(b, u) && !u.def.boss && C[u.def.id] || null;
+export const chainOf = (b, u) => isBeast(b, u) && !u.def.boss && trioOf(u.def) || null;
 
 // ── what an aura does to a body ──
 /** From now on the elements of the monsters are debuffs, by distance. It stands under the codex, so whatever the codex wards off never comes here. */
@@ -83,8 +85,8 @@ export function ailing(b) {
   if (b.ails) return b; b.ails = true; const was = b.element.bind(b);
   b.element = (u, v, e, n, sk, x) => {
     if (!v.def.cls || !isBeast(b, u) || u.def.boss || b.demo) return was(u, v, e, n, sk, x);
-    if (sk.string) return sk.string(); const kind = sk.ill || I.own[u.def.id]?.[e] || I.of[e], aura = sk.field || sk.touch; if (!aura && (e === 'wind' || e === 'water' || e === 'void' || e === 'lightning')) was(u, v, e, n, sk, x);      // the push, the leap and what the void clears stay
-    if (e === 'nature' && !aura) { b.heal(u, n * 0.2); if (u.def.id !== 'loom' && !v.tech && !(v.hung > 0)) { v.root = 1; v.hung = 1 + W.hung; } }                              // a spider has its strings for that
+    if (sk.string) return sk.string(); const kind = sk.ill || illsOf(u.def)?.[e] || I.of[e], aura = sk.field || sk.touch; if (!aura && (e === 'wind' || e === 'water' || e === 'void' || e === 'lightning')) was(u, v, e, n, sk, x);      // the push, the leap and what the void clears stay
+    if (e === 'nature' && !aura) { b.heal(u, n * 0.2); if (!weaves(u.def) && !v.tech && !(v.hung > 0)) { v.root = 1; v.hung = 1 + W.hung; } }                              // a spider has its strings for that
     if (kind) ail(b, u, v, kind, sk.k ?? nearness(b, u, v, fieldOf(u) * (sk.open ?? 1)), !!sk.field);
   };
   return b;
@@ -170,18 +172,18 @@ export function grouping(b) {
   };
   /** The body turns until the limb that strikes points at the foe. */
   const face = (u, foe, at, dt) => { const e = wrap(dirTo(u, foe) - at * RAD - u.dir), most = C.turn * RAD * dt; u.dir += clamp(e, -most, most); };
-  const begin = (u, foe) => { u.chain = { i:-1, t:0, open:0, lost:0, foe, act:null }; u.chainCool = C.again[0] + b.rand() * (C.again[1] - C.again[0]); b.use(u, { id:'rise', name:C[u.def.id].name, kind:'active', plain:true, shape:'self', move:'rise', cost:0, cool:0, el:0, range:[0, field(u)], power:0, force:0, wind:C.rise, time:C.rise }, true); u.chain.act = u.act; b.say('chain', u, { name:C[u.def.id].name, ill:C[u.def.id].ill }); };
+  const begin = (u, foe) => { u.chain = { i:-1, t:0, open:0, lost:0, foe, act:null }; u.chainCool = C.again[0] + b.rand() * (C.again[1] - C.again[0]); b.use(u, { id:'rise', name:trioOf(u.def).name, kind:'active', plain:true, shape:'self', move:'rise', cost:0, cool:0, el:0, range:[0, field(u)], power:0, force:0, wind:C.rise, time:C.rise }, true); u.chain.act = u.act; b.say('chain', u, { name:trioOf(u.def).name, ill:trioOf(u.def).ill }); };
   const end = (u, why) => { const q = u.chain; u.chain = null; if (why) { u.opened = Math.max(u.opened, 0.9); u.rest = Math.max(u.rest, 0.9); if (u.act === q.act) u.act = null; b.say('chainbroken', u, { i:q.i }); } else { u.opened = Math.max(u.opened, C.empty); u.rest = Math.max(u.rest, C.empty); b.say('chainend', u, {}); } };
   const chained = (u, dt) => {
-    const q = u.chain, S = C[u.def.id]; q.t += dt; q.open = Math.min(1, q.t / C.rise); if (!q.foe.alive || soft(u) || u.spent > 0 || u.frenzy && q.i < 0) return end(u, true);
+    const q = u.chain, S = trioOf(u.def); q.t += dt; q.open = Math.min(1, q.t / C.rise); if (!q.foe.alive || soft(u) || u.spent > 0 || u.frenzy && q.i < 0) return end(u, true);
     if (u.act === q.act) { if (q.i >= 0 && !u.act.done) { if (u.act.t < u.act.sk.wind * 0.8) face(u, q.foe, S.blows[q.i][0] === 'strings' ? 0 : S.blows[q.i][1], dt); } return; }
     if (!q.act.done) return end(u, true); if (++q.i > 2) return end(u, false); u.rest = 0;
-    const blow = S.blows[q.i], sk = link(u, blow, { quick:q.i < 2, chain:q.i, does:u.def.id === 'leech' && q.i === 2 ? 'latch' : undefined, ill:blow[2] || S.ill }), over = b.gap(u, q.foe) - sk.range[1] * 0.8; if (over > 0 && !sk.volley && !b.high(q.foe)) was.push(u, dirTo(u, q.foe), Math.min(C.step, over), 0.22, true);
+    const blow = S.blows[q.i], sk = link(u, blow, { quick:q.i < 2, chain:q.i, does:latches(u.def) && q.i === 2 ? 'latch' : undefined, ill:blow[2] || S.ill }), over = b.gap(u, q.foe) - sk.range[1] * 0.8; if (over > 0 && !sk.volley && !b.high(q.foe)) was.push(u, dirTo(u, q.foe), Math.min(C.step, over), 0.22, true);
     b.use(u, sk, true); q.act = u.act; b.say('link', u, { i:q.i, sk });
   };
   /** Whoever stands in an open field feels it, a few times a second. */
   const radiate = (u, dt) => {
-    if ((u.tick -= dt) > 0) return; u.tick = I.every; const q = u.chain, S = C[u.def.id], sk = { field:true, open:q.open, ill:q.i === 2 && S.blows[2][2] || S.ill };
+    if ((u.tick -= dt) > 0) return; u.tick = I.every; const q = u.chain, S = trioOf(u.def), sk = { field:true, open:q.open, ill:q.i === 2 && S.blows[2][2] || S.ill };
     for (const v of b.foes(u)) if (v.def.cls && !(v.warded > b.time)) { v.felt = -1; b.element(u, v, I[sk.ill].el, 0, sk, 0); if (v.felt < 0) v.warded = b.time + 1; }
   };
   const latched = (u, dt) => { const L = u.latch, v = L.on; L.left -= dt; if (L.left <= 0 || !v.alive || soft(u) || apart(u, v) > field(u) + v.r + 1) { u.latch = null; b.say('unlatched', v, { by:u }); return; } v.root = Math.max(v.root, 0.12); };
@@ -249,8 +251,8 @@ export function grouping(b) {
     if (!beast(u)) return was.think(u); if (u.scatter > 0) { u.want = t; return; } const d = b.gap(u, t), G = u.band, R = G && G.round;
     if (R ? R.order.indexOf(u) >= R.i : G && G.call) { u.want = R ? R.on : t; return; } if (t.web) u.endCool = Math.max(u.endCool, 0.4);
     const calm = !u.frenzy && !(u.spent > 0) && !(u.hunt && !u.hunt.go), mine = turnOf(u); if (!mine) { u.want = t; return; } u.wait = 0;
-    if (calm && u.def.id === 'loom' && u.weaveCool <= 0 && d > 0.6 && d < 6 && catchable(u, t)) { const more = !!t.web; u.weaveCool = more ? W.volley.again : W.volley.cool; if (more || b.rand() < W.volley.chance) { if (!more) u.weaveCool = W.volley.again; u.dir = dirTo(u, t); return b.use(u, threads(u), true); } }
-    if (calm && C[u.def.id] && u.chainCool <= 0 && d < u.bands.close * C.near && !(t.web && t.web.held && u.def.id === 'loom') && !b.high(t)) return begin(u, t);
+    if (calm && weaves(u.def) && u.weaveCool <= 0 && d > 0.6 && d < 6 && catchable(u, t)) { const more = !!t.web; u.weaveCool = more ? W.volley.again : W.volley.cool; if (more || b.rand() < W.volley.chance) { if (!more) u.weaveCool = W.volley.again; u.dir = dirTo(u, t); return b.use(u, threads(u), true); } }
+    if (calm && trioOf(u.def) && u.chainCool <= 0 && d < u.bands.close * C.near && !(t.web && t.web.held && weaves(u.def)) && !b.high(t)) return begin(u, t);
     was.think(u);
   };
   b.use = (u, sk, still) => { was.use(u, sk, still); if (!u.def.cls) { u.last = b.time; } };

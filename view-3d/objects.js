@@ -5,7 +5,7 @@
  * No lamp is added. Without metrics (M) a room has no roof to hang from and low walls, so only what stands or lies is there.
  */
 import * as THREE from 'three';
-import { WALLS } from '../core/looks.js';
+import { wallsIn } from '../core/looks.js';
 import { ceilingAt } from '../core/measure.js';
 import { blocksOf, fireOf, paintOf } from '../core/objects.js';
 import { mkRng } from '../core/rng.js';
@@ -20,7 +20,7 @@ function placed(room, o, look, up) {
     return { x:M4.elements[12], y:M4.elements[13], z:M4.elements[14], w:b.w, h:b.h, d:b.d, rx:E.x, ry:E.y, rz:E.z, tint:b.tint, shape:b.shape, color:paintOf(room, look, b.paint) }; });
 }
 export function stand({ room, M, look, lamp, glow = {}, shadows = false }) {
-  const root = new THREE.Group(), wall = WALLS[look.walls], flames = [], hung = [], rng = mkRng(room.seed + 77);
+  const root = new THREE.Group(), wall = wallsIn(look), flames = [], hung = [], rng = mkRng(room.seed + 77);
   const mesh = (parts, into) => { for (const shape of ['box', 'column']) { const some = parts.filter(p => p.shape === shape); if (!some.length) continue; const m = blocks(some, { shape, color:wall.color }, matter({ rough:wall.rough ?? 0.9, shape:shape === 'column' ? shape : '' }, glow), rng); m.castShadow = shadows; into.add(m); } };
   const fire = (o, into, y, x, z) => { const up = fireOf(o); if (up === null) return; const c = lamp.clone(), k = o.on === 'roof' ? 0.58 : o.size;
     const f = new THREE.Mesh(new THREE.ConeGeometry(k * 0.3, k * 0.95, 7), new THREE.MeshBasicMaterial({ color:c.clone().lerp(new THREE.Color('#fff'), 0.4), toneMapped:false })); f.position.set(x, y + up + k * 0.3, z);

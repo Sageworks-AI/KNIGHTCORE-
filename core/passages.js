@@ -62,7 +62,7 @@ export function passageOf({ plan, rooms }, corridor) {
     if (lengthOf(L.line) > M.long[1]) bad += 99;                                                            // nor longer than is pleasant
     if (bad < least1) { least1 = bad; Object.assign(P, L); } if (!bad) break;
   }
-  finish(P, K, turn, rng, share); if (corridor.trap) P.traps = trapOnWay(P, corridor.trap, spotAt, A.sides); return P;
+  finish(P, K, turn, rng, share); if (corridor.trap) P.traps = trapOnWay(P, corridor.trap, spotAt, A.sides, plan[A.floor]); return P;
 }
 
 // ── the way it runs ──

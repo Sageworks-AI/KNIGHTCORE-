@@ -19,11 +19,11 @@
  * All of its numbers are in MOVEMENT. What it keeps on a fighter is put down by fight.forget(u), as with the codex.
  * New events: place, taunt, turned, charge, letgo, chargebroken, slam, kick, pinned, stone, far, slab, bounce, cross, spread.
  */
-import { fighter, forceOf } from './aura.js';
+import { carrierOf, fighter, forceOf } from './aura.js';
 import { isBeast, strikePace } from './beasts.js';
-import { BODIES, clocksOf, cutClock, leapOf } from './knight-bodies.js';
+import { bodyFor, clocksOf, cutClock, leapOf } from './knight-bodies.js';
 import { fromWall } from './room.js';
-import { BASICS, FEEL, STYLE, basicOf, cutsOf } from './roster.js';
+import { BASICS, FEEL, basicOf, cutsOf, feelOf, styleOf } from './roster.js';
 
 const RAD = Math.PI / 180, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -54,20 +54,22 @@ export const MOVEMENT = {
   balance:{ shallow:1.4, deep:1.24, grave:1.58, boss:1.4 }
 };
 const M = MOVEMENT, guardOf = id => BASICS[id].from;
+/** The blow of a knight that travels, if it has one. */
+export const farOf = d => d.kit ? d.kit.far : M.far[d.id];
 
 // ── what the joints allow ──
-const known = new Map(), bodyOf = id => { if (!known.has(id)) { const C = clocksOf(id), P = BODIES[id]; known.set(id, { C, leap:leapOf(id), steel:P.bones.upper + P.bones.fore + P.held[0].length, turn:a => C.hips(Math.abs(a)), rate:Math.PI / 2 / C.hips(Math.PI / 2) }); } return known.get(id); };
+const known = new WeakMap(), bodyOf = who => { const P = bodyFor(who); if (!known.has(P)) { const C = clocksOf(who); known.set(P, { C, leap:leapOf(who), steel:P.bones.upper + P.bones.fore + P.held[0].length, turn:a => C.hips(Math.abs(a)), rate:Math.PI / 2 / C.hips(Math.PI / 2) }); } return known.get(P); };
 /** Seconds these legs need for a step or a run of so many metres. */
-export const stepTime = (id, far) => { const S = M.body.stride, one = bodyOf(id).C.foot(Math.min(far, S)); return one * (1 + Math.max(0, far - S) / S / 2); };
+export const stepTime = (who, far) => { const S = M.body.stride, one = bodyOf(who).C.foot(Math.min(far, S)); return one * (1 + Math.max(0, far - S) / S / 2); };
 /** An attack in the time the body needs. A cut takes just that. What it does each second stays what it was: a cut that takes longer lands harder, and one that is over sooner is followed by a pause (settle).
  *  A blow with more to it than a cut is only made slower, never faster. An answer starts with the blade already back. */
-export function timed(id, sk) {
-  const cuts = sk.cuts || []; if (!cuts.length || sk.shape === 'far') return sk; const T = cutClock(id, cuts[0]), ready = sk.riposte ? T.ready : 0, lands = T.lands - ready, whole = T.whole - ready;
+export function timed(who, sk) {
+  const cuts = sk.cuts || []; if (!cuts.length || sk.shape === 'far') return sk; const T = cutClock(who, cuts[0]), ready = sk.riposte ? T.ready : 0, lands = T.lands - ready, whole = T.whole - ready;
   if (sk.move !== 'strike') return sk.wind >= lands && sk.time >= whole ? sk : { ...sk, wind:Math.max(sk.wind, lands), time:Math.max(sk.time, Math.max(sk.wind, lands) + whole - lands) };
   if (!sk.leap && Math.abs(whole / sk.time - 1) <= M.body.agree) return sk;
   let wind = lands, time = whole, leap = sk.leap;
-  if (leap) { const J = bodyOf(id).leap, h = Math.min(leap.h, J.high), air = J.air * Math.sqrt(h / J.high), at = (sk.wind - leap.from) / (leap.to - leap.from); wind = Math.max(lands, leap.from + at * air); leap = { ...leap, h, from:wind - at * air, to:wind - at * air + air }; time = Math.max(wind + whole - lands, leap.to + 0.1); }
-  const gap = FEEL[id].gap, was = sk.time + gap, now = time + gap; return { ...sk, wind, time, leap, power:sk.power * Math.max(1, now / was), settle:Math.max(0, was - now) };
+  if (leap) { const J = bodyOf(who).leap, h = Math.min(leap.h, J.high), air = J.air * Math.sqrt(h / J.high), at = (sk.wind - leap.from) / (leap.to - leap.from); wind = Math.max(lands, leap.from + at * air); leap = { ...leap, h, from:wind - at * air, to:wind - at * air + air }; time = Math.max(wind + whole - lands, leap.to + 0.1); }
+  const { gap } = typeof who === 'string' ? FEEL[who] : feelOf(who), was = sk.time + gap, now = time + gap; return { ...sk, wind, time, leap, power:sk.power * Math.max(1, now / was), settle:Math.max(0, was - now) };
 }
 
 // ── places ──
@@ -85,7 +87,7 @@ function spotAt(b, u, foe, deg) { const R = foe.r + (u.hold[0] + u.hold[1]) / 2 
 // ── steel and stone ──
 /** A cut goes from one angle to another. This walks along it with the length of the arm and the weapon, and finds the wall it meets. The point of a thrust is let off, and so is a blade that is still behind the body. */
 export function stoneAt(b, u, cut) {
-  if (cut.thrust || !u.def.cls) return null; const L = bodyOf(u.def.id).steel, roll = Math.cos(cut.roll * RAD), n = Math.ceil(Math.abs(cut.to - cut.from) / 5), foe = b.foe(u), to = foe ? wrap(Math.atan2(foe.z - u.z, foe.x - u.x) - u.dir) : 0, wide = foe ? Math.asin(clamp(foe.r / Math.max(foe.r, Math.hypot(foe.x - u.x, foe.z - u.z)))) : 0;
+  if (cut.thrust || !u.def.cls) return null; const L = bodyOf(u.def).steel, roll = Math.cos(cut.roll * RAD), n = Math.ceil(Math.abs(cut.to - cut.from) / 5), foe = b.foe(u), to = foe ? wrap(Math.atan2(foe.z - u.z, foe.x - u.x) - u.dir) : 0, wide = foe ? Math.asin(clamp(foe.r / Math.max(foe.r, Math.hypot(foe.x - u.x, foe.z - u.z)))) : 0;
   let free = false, met = false;
   for (let i = 0; i <= n; i++) {
     const deg = cut.from + (cut.to - cut.from) * i / n, x = Math.cos(deg * RAD) * L, z = Math.sin(deg * RAD) * roll * L, px = u.x + x * Math.cos(u.dir) - z * Math.sin(u.dir), pz = u.z + x * Math.sin(u.dir) + z * Math.cos(u.dir), wall = b.walls.find(w => fromWall(w, px, pz) < 0);
@@ -108,11 +110,11 @@ export function moving(b) {
   // ── the joints ──
   b.use = (u, sk, still) => {
     if (b.demo) return was.use(u, sk, still); const before = u.dir;
-    if (u.def.cls) sk = timed(u.def.id, sk.cuts ? sk : { ...sk, cuts:cutsOf(u.def, sk) });
+    if (u.def.cls) sk = timed(u.def, sk.cuts ? sk : { ...sk, cuts:cutsOf(u.def, sk) });
     const C = M.charge, holds = isBeast(b, u) && !sk.plain && !sk.execute && ['arc', 'line', 'ring'].includes(sk.shape) && !u.frenzy && u.chargeCool <= 0 && b.rand() < C.often.beast;
     if (holds || sk.held) sk = { ...sk, wind:Math.max(sk.wind, C.draw + C.let) , time:Math.max(sk.time, sk.time - sk.wind + C.draw + C.let) };
     was.use(u, sk, still);
-    if (u.def.cls && sk.shape !== 'self') { const a = wrap(u.dir - before), T = bodyOf(u.def.id).turn(a); if (Math.abs(a) > 0.15) { const slow = Math.max(0, T - sk.wind * 0.5); u.face = { act:u.act, to:u.dir, v:Math.abs(a) / T }; u.dir = before; if (slow > 0) u.act.sk = { ...sk, wind:sk.wind + slow, time:sk.time + slow }; } }
+    if (u.def.cls && sk.shape !== 'self') { const a = wrap(u.dir - before), T = bodyOf(u.def).turn(a); if (Math.abs(a) > 0.15) { const slow = Math.max(0, T - sk.wind * 0.5); u.face = { act:u.act, to:u.dir, v:Math.abs(a) / T }; u.dir = before; if (slow > 0) u.act.sk = { ...sk, wind:sk.wind + slow, time:sk.time + slow }; } }
     if (holds || sk.held) { const s = u.act.sk; u.charge = { act:u.act, deg:0, t:0, still:0, lost:0, stage:'gather', at:s.wind - (s.shape === 'far' ? C.letFar : C.let), foe:b.foe(u) }; u.chargeCool = C.again; u.waits = 0; b.say('charge', u, { sk:s }); }
   };
   b.slid = u => {
@@ -124,7 +126,7 @@ export function moving(b) {
       const s = Math.sign(Math.cos(S.a) * w.wall.ex + Math.sin(S.a) * w.wall.ez) || u.side2 || 1, side = [s, -s].map(k => Math.atan2(w.wall.ez * k, w.wall.ex * k)).find(a => !wallNear(u, a, 0.6)); if (!(u.toldWall > b.time)) { u.toldWall = b.time + 1.5; b.say('pinned', u, { x:u.x, z:u.z }); }
       if (side === undefined) { u.slide = null; return; } S.a = side; far = Math.min(far, 1.4);
     }
-    const over = Math.max(S.over, stepTime(u.def.id, far)); Object.assign(S, { x:Math.cos(S.a) * far / over, z:Math.sin(S.a) * far / over, t:over, over });
+    const over = Math.max(S.over, stepTime(u.def, far)); Object.assign(S, { x:Math.cos(S.a) * far / over, z:Math.sin(S.a) * far / over, t:over, over });
   };
 
   // ── where to stand ──
@@ -144,9 +146,9 @@ export function moving(b) {
   b.think = u => {
     if (b.demo || !u.def.cls || u.riposte) return was.think(u); const t = b.foe(u); if (!t) return; const d = b.gap(u, t), up = b.high(t);
     if (u.planted <= 0 && heft(u) === 3 && u.tauntCool <= 0 && callsFor(u)) return b.use(u, { id:'taunt', name:'Taunt', shape:'self', move:'taunt', range:u.strike.range, wind:M.taunt.wind, time:M.taunt.time, power:0, cost:0, cuts:[M.taunt.cut] });
-    const F = M.far[u.def.id], eye = t.lock && t.lock !== u && t.lock.alive, calm = !b.foes(u).some(v => aimed(v, u) || v.lock === u && b.gap(v, u) < v.hold[1] + 0.8);
+    const F = farOf(u.def), eye = t.lock && t.lock !== u && t.lock.alive, calm = !b.foes(u).some(v => aimed(v, u) || v.lock === u && b.gap(v, u) < v.hold[1] + 0.8);
     if (F && u.farCool <= 0 && u.stain <= 0 && u.aura >= F.cost + M.far.aura && d >= F.range[0] && d < F.range[1] && (!up || F.id === 'bolts') && calm && u.planted <= 0) { u.farCool = M.far.again; if (b.rand() < M.far.chance) return b.use(u, held({ id:F.id, name:F.name, says:F.says, shape:'far', move:'far', range:u.strike.range, el:0, wind:M.charge.draw + M.charge.letFar, time:M.charge.draw + M.charge.letFar + 0.55, power:F.power, cost:F.cost, cool:0, cuts:[F.cut] })); u.farCool = 2; }
-    if (!up && d < u.strike.range[1] * 0.85 && u.chargeCool <= 0 && !u.combo && (eye && calm || t.spent > M.charge.climb)) { u.chargeCool = M.charge.wait * (0.7 + b.rand() * 0.6); if (b.rand() < M.charge.often.knight) { const L = STYLE[u.def.id].basics.map(id => basicOf(u.def, id)).filter(sk => !sk.cuts[0].thrust && !stoneAt(b, u, sk.cuts[0])).sort((p, q) => q.power - p.power); if (L.length) { u.guardAt = guardOf(L[0].basic); return b.use(u, held(L[0])); } } }
+    if (!up && d < u.strike.range[1] * 0.85 && u.chargeCool <= 0 && !u.combo && (eye && calm || t.spent > M.charge.climb)) { u.chargeCool = M.charge.wait * (0.7 + b.rand() * 0.6); if (b.rand() < M.charge.often.knight) { const L = styleOf(u.def).basics.map(id => basicOf(u.def, id)).filter(sk => !sk.cuts[0].thrust && !stoneAt(b, u, sk.cuts[0])).sort((p, q) => q.power - p.power); if (L.length) { u.guardAt = guardOf(L[0].basic); return b.use(u, held(L[0])); } } }
     if (!up && u.combo <= 0) {
       if (holdOff(u, t) && u.waits < M.places.patience) { u.want = t; return; }
       const p = u.walks < M.places.walk && !(t.opened > 0) && placeOf(b, u, t); if (p) { const at = Math.abs(off(u, t)); if (at < p.from - 25 || at > p.to + 25) { u.want = t; return; } }
@@ -164,7 +166,7 @@ export function moving(b) {
   b.pair = () => { was.pair(); for (const m of b.units) if (m.taunted && m.alive && m.taunted.on.alive && m.lock !== m.taunted.on) m.lock = m.taunted.on; };
   // a knight who sees that a cut has no room takes another one
   b.swing = (u, up) => {
-    if (b.demo || up || u.combo > 0 || b.rand() > M.walls.sees) return was.swing(u, up); const S = STYLE[u.def.id], can = S.basics.map(id => basicOf(u.def, id)), stuck = can.filter(sk => guardOf(sk.basic) === u.guardAt && stoneAt(b, u, sk.cuts[0])?.early); if (!stuck.length) return was.swing(u, up);
+    if (b.demo || up || u.combo > 0 || b.rand() > M.walls.sees) return was.swing(u, up); const S = styleOf(u.def), can = S.basics.map(id => basicOf(u.def, id)), stuck = can.filter(sk => guardOf(sk.basic) === u.guardAt && stoneAt(b, u, sk.cuts[0])?.early); if (!stuck.length) return was.swing(u, up);
     const d = b.gap(u, b.foe(u)), free = can.filter(sk => d < sk.range[1] && !stoneAt(b, u, sk.cuts[0])?.early); if (!free.length) return was.swing(u, up); const sk = free[Math.floor(b.rand() * free.length)]; u.guardAt = guardOf(sk.basic); u.lastCut = sk.basic; u.count++; b.use(u, sk);
   };
 
@@ -186,7 +188,7 @@ export function moving(b) {
 
   // ── blows that travel ──
   function launch(u, sk) {
-    const F = M.far[u.def.id], t = b.foe(u), x = sk.power * 0.33 * u.stats.power * (u.surge > 0 ? u.surgeX : 1), f = { id:++b.look, kind:F.id, by:u, F, sk, el:F.el, x:u.x, z:u.z, from:[u.x, u.z], dir:u.dir, t:0, gone:0, power:x, hurt:new Set(), left:0, over:false };
+    const F = farOf(u.def), t = b.foe(u), x = sk.power * 0.33 * u.stats.power * (u.surge > 0 ? u.surgeX : 1), f = { id:++b.look, kind:F.id, by:u, F, sk, el:F.el, x:u.x, z:u.z, from:[u.x, u.z], dir:u.dir, t:0, gone:0, power:x, hurt:new Set(), left:0, over:false };
     if (F.id === 'stones') f.slabs = Array.from({ length:F.slabs }, (_, i) => { const last = i === F.slabs - 1, d = F.first + i * F.gap; return { x:u.x + Math.cos(u.dir) * d, z:u.z + Math.sin(u.dir) * d, r:F.r * (last ? 1.5 : 0.8 + i * 0.08), at:i * F.every, last, up:false }; });
     if (F.id === 'bolts') { const p = t ? ahead(u, t, 0.5) : { x:u.x + Math.cos(u.dir) * 6, z:u.z + Math.sin(u.dir) * 6 }, D = Math.max(1.5, Math.hypot(p.x - u.x, p.z - u.z)), a = u.dir, to = { x:u.x + Math.cos(a) * D, z:u.z + Math.sin(a) * D }; f.to = to; f.over_ = Math.max(0.3, D * 1.15 / F.speed);
       f.bolts = [1, -1].map(s => { const nx = -Math.sin(a) * s, nz = Math.cos(a) * s; return { a:[u.x + nx * 0.6, u.z + nz * 0.6], c:[(u.x + to.x) / 2 + nx * D * F.bow * 1.6, (u.z + to.z) / 2 + nz * D * F.bow * 1.6], x:u.x, z:u.z, out:false }; }); f.high = t && b.high(t); }
@@ -218,8 +220,8 @@ export function moving(b) {
     if (u.frozen > 0 || u.stagger > 0 || u.stop > 0) return; const t = C.foe && C.foe.alive ? C.foe : b.foe(u), d = t ? b.gap(u, t) : 99;
     C.t += dt; C.deg = Math.min(90, C.t / K.climb * 90); C.stage = C.deg < K.gather ? 'gather' : C.deg < 90 ? 'climb' : 'closed'; if (C.stage === 'closed') C.still += dt;
     const far = a.sk.shape === 'far', late = C.deg >= K.gather && (!t || (u.def.cls ? (far ? d < u.hold[0] : d > a.sk.range[1]) || b.foes(u).some(v => aimed(v, u) && (v.act.sk.wind - v.act.t) / (isBeast(b, v) ? strikePace(v) : 1) < 0.4) : d > a.sk.range[1] && !a.sk.dash));
-    if (C.stage !== 'closed' && t) { const p = far ? ahead(u, t, Math.min(1, d / 9)) : t, e = wrap(dirTo(u, p) - u.dir), most = (u.def.cls ? bodyOf(u.def.id).rate : 2.2) * dt; u.dir += clamp(e, -most, most); const c = far ? 0 : d > u.hold[0] ? K.creep * dt : 0; u.x += Math.cos(u.dir) * c; u.z += Math.sin(u.dir) * c; }
-    if (C.still >= K.closed || late) { C.stage = 'out'; const k = C.deg / 90, force = u.def.cls ? forceOf(C.deg, fighter(u.def.id, { aura:u.aura }).waste) : 1 + K.more * k; a.sk = { ...a.sk, power:a.sk.power * force }; b.say('letgo', u, { deg:C.deg, force, sk:a.sk }); return; }
+    if (C.stage !== 'closed' && t) { const p = far ? ahead(u, t, Math.min(1, d / 9)) : t, e = wrap(dirTo(u, p) - u.dir), most = (u.def.cls ? bodyOf(u.def).rate : 2.2) * dt; u.dir += clamp(e, -most, most); const c = far ? 0 : d > u.hold[0] ? K.creep * dt : 0; u.x += Math.cos(u.dir) * c; u.z += Math.sin(u.dir) * c; }
+    if (C.still >= K.closed || late) { C.stage = 'out'; const k = C.deg / 90, force = u.def.cls ? forceOf(C.deg, fighter(carrierOf(u.def), { aura:u.aura }).waste) : 1 + K.more * k; a.sk = { ...a.sk, power:a.sk.power * force }; b.say('letgo', u, { deg:C.deg, force, sk:a.sk }); return; }
     a.t = Math.min(a.t, C.at - dt * 3);                                // the blade stays where the draw ended
     if (C.stage === 'gather') return; const R = boss(u) ? K.field.boss : K.field[heft(u)];                                                    // what pushes others out grows with the angle
     for (const v of b.foes(u)) { if (boss(v) || b.high(v) || v.wall || v.planted > 0) continue; const g = b.gap(u, v) - u.r; if (g > R) continue; const s = K.push[heft(v)] * (C.deg / 90) * (1 - Math.max(0, g) / R) * dt, q = dirTo(u, v); v.x += Math.cos(q) * s; v.z += Math.sin(q) * s; }
@@ -247,13 +249,13 @@ export function moving(b) {
       if (u.charge) hold(u, dt); if (u.act && !u.act.done && u.lock) { u.answered = b.time; if (heft(u.lock) !== 3 && u.lock.def.cls) u.answered = -9; }
       if (u.def.cls && u.want && !u.act && u.lock) { if (holdOff(u, u.lock)) u.waits += dt; else u.walks += dt; }
       const F = u.face; if (F) { if (F.act !== u.act || F.act.done || u.charge) u.face = null; else { const e = wrap(F.to - u.dir), most = F.v * dt; u.dir += clamp(e, -most, most); if (Math.abs(e) <= most) u.face = null; } }
-      if (u.def.cls === 'light' && u.hopCool <= 0 && !u.hop && !u.act && !u.tech && !u.wall && !soft(u) && u.planted <= 0) for (const v of b.foes(u)) { const a = v.act, J = bodyOf(u.def.id).leap; if (a && !a.done && a.sk.shape === 'ring' && !(v.charge && v.charge.stage !== 'out') && (a.sk.wind - a.t) / (isBeast(b, v) ? strikePace(v) : 1) < J.air / 2 + 0.1 && b.inside(v, a.sk, u)) { u.hop = { t:0, air:J.air, high:J.high }; u.hopCool = 3; b.say('jump', u, { h:J.high, over:v }); break; } }
+      if (u.def.cls === 'light' && u.hopCool <= 0 && !u.hop && !u.act && !u.tech && !u.wall && !soft(u) && u.planted <= 0) for (const v of b.foes(u)) { const a = v.act, J = bodyOf(u.def).leap; if (a && !a.done && a.sk.shape === 'ring' && !(v.charge && v.charge.stage !== 'out') && (a.sk.wind - a.t) / (isBeast(b, v) ? strikePace(v) : 1) < J.air / 2 + 0.1 && b.inside(v, a.sk, u)) { u.hop = { t:0, air:J.air, high:J.high }; u.hopCool = 3; b.say('jump', u, { h:J.high, over:v }); break; } }
     }
     for (const f of b.flights) fly(f, dt); b.flights = b.flights.filter(f => !f.over);
     was.step(dt);
     before.forEach((u, i) => {
       if (!u.alive) return; const a = acts[i]; if (a && u.act !== a && a.t >= a.sk.time && u.def.cls && a.sk.settle) u.rest += a.sk.settle; if (u.settling && u.act !== u.settling.act) { u.rest = Math.max(u.rest, u.settling.sec); u.settling = null; }
-      if (u.def.cls && !u.act && !u.wall && !u.tech) { const most = bodyOf(u.def.id).rate * dt, e = wrap(u.dir - dirs[i]); if (Math.abs(e) > most) u.dir = dirs[i] + Math.sign(e) * most; }
+      if (u.def.cls && !u.act && !u.wall && !u.tech) { const most = bodyOf(u.def).rate * dt, e = wrap(u.dir - dirs[i]); if (Math.abs(e) > most) u.dir = dirs[i] + Math.sign(e) * most; }
       meets(u);
     });
     for (const w of waves) if (w.gone < w.reach && !b.waves.includes(w)) { const q = beyond(w.x, w.z, 0.01); if (q) spread({ by:w.by, el:w.els[0] }, q, w.x, w.z); }

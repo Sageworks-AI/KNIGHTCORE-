@@ -102,7 +102,7 @@ export function createWalk(dungeon, id = 0, { dark = false } = {}) {
   function tread(dt) {
     for (const q of you.near) if (q.traps.length) for (const s of you.trapsOf(q)) pass(s, dt);
     const p = you.passage, L = (p ? p.traps : here().traps) || [], now = L.filter(t => inTrap(t, you.x, you.z)); if (p) L.forEach((t, n) => { if (inTrap(t, you.x, you.z, BRUSH)) setOff(you.trapsOf(p)[n]); });      // in a passage it goes off when you brush past
-    for (const t of now) if (!trod.includes(t)) you.events.push({ type:'trap', room:p ? null : you.room, ...(p ? { to:you.toward } : {}), kind:t.kind, n:L.indexOf(t) }); trod = now;
+    for (const t of now) if (!trod.includes(t)) you.events.push({ type:'trap', room:p ? null : you.room, ...(p ? { to:you.toward } : {}), kind:t.kind, ...(t.says ? { says:t.says } : {}), n:L.indexOf(t) }); trod = now;
   }
   function step(dt, input = {}, bodies = []) { const n = Math.max(1, Math.ceil(dt / STEP - 1e-9)), was = you.room; for (let i = 0; i < n; i++) one(dt / n, input, you.room === was ? bodies : []); look(); tread(dt); }
 

@@ -6,6 +6,8 @@ description: Use when adding or changing a wall, ground, light colour, room pres
 
 A look is `{ light, bright, walls, ground }`. Nothing else decides how a room appears.
 
+**For a project of your own: a pack** (`docs/14-packs.md`). Looks, materials, roofs, objects, traps and floors are entries in it, and `core/` stays as it is. See `examples/first-pack/pack.js`. Steps 1 to 3 and 8 hold there too. Look at it with `demos/dungeon.html?packs=<name>&plan=<name>`. The steps below add to what the repo itself has. Read a material with `wallsIn(look)` or `groundIn(look)`, never out of the tables.
+
 1. **Light:** one named colour. Check that fighters and element colours still read against it.
 2. **Wall:** `build(rng, length, height)` returns blocks in wall space: x along the wall, y up, z into the room. Use the `rng` it is given, never `Math.random`, so a seed always draws the same wall.
 3. **Ground:** `build(rng, size)` returns blocks in room space with their tops near 0, or feet will sink.

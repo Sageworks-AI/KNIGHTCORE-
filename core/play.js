@@ -7,6 +7,8 @@
  *   const saved = JSON.stringify(run.record());
  *   replay(JSON.parse(saved)).fight;  // the same fight, at the same moment
  *
+ * With packs (packs.js): play({ packs:[mine], knights:['mine:rowan'], ... }). A record names each pack and its version, never what is in it, so hand them in again: replay(record, { packs:[mine] }).
+ *
  * after() runs after every step, to react to events or to start another fight. When it returns false no more steps are taken in this call.
  * A record holds the setup and the number of steps, never the fighters. It is exact as long as only these steps touch the fight.
  * A room is recorded whole. A seed and a time bring a room of a dungeon back only if nobody moved the dial or opened new pages on the way.
@@ -28,16 +30,18 @@ export function fixed(fight) {
 }
 
 export function play(setup = {}) {
-  const odd = Object.keys(setup).find(k => !Object.hasOwn(SETUP, k)); if (odd) throw new Error(`A recorded fight cannot be made with "${odd}". It takes ${Object.keys(SETUP).join(', ')}.`);
-  const kept = JSON.parse(JSON.stringify({ ...SETUP, ...setup })), { room, ...rest } = kept;                         // a copy: the room in the dungeon drifts on
-  const run = fixed(battle(room ? { ...rest, room:JSON.parse(JSON.stringify(room)) } : rest));
+  const { packs = [], ...plain } = setup, odd = Object.keys(plain).find(k => !Object.hasOwn(SETUP, k)); if (odd) throw new Error(`A recorded fight cannot be made with "${odd}". It takes ${Object.keys(SETUP).join(', ')}, packs.`);
+  const kept = JSON.parse(JSON.stringify({ ...SETUP, ...plain })), { room, ...rest } = kept;                         // a copy: the room in the dungeon drifts on
+  const run = fixed(battle({ ...rest, ...(room ? { room:JSON.parse(JSON.stringify(room)) } : {}), ...(packs.length ? { packs } : {}) }));
   /** Everything needed to play this fight again, up to now. */
-  run.record = () => ({ engine:ENGINE, setup:JSON.parse(JSON.stringify(kept)), steps:run.steps });
+  run.record = () => ({ engine:ENGINE, setup:JSON.parse(JSON.stringify(kept)), steps:run.steps, ...(packs.length ? { packs:packs.map(({ id, version }) => ({ id, version })) } : {}) });
   return run;
 }
 
 /** The fight of a record, at the moment it was recorded, ready to go on. What happened before that is not told again. */
-export function replay(record) {
+export function replay(record, { packs = [] } = {}) {
   if (!record || typeof record.setup !== 'object' || !record.setup || !Number.isInteger(record.steps) || record.steps < 0) throw new Error('This is not a recorded fight. A record holds a setup and a whole number of steps.');
-  const run = play(record.setup); for (let i = 0; i < record.steps; i++) { run.step(); run.fight.events.length = 0; } return run;
+  const wrong = [], used = (Array.isArray(record.packs) ? record.packs : []).map(({ id, version }) => { const p = packs.find(p => p.id === id); if (!p) wrong.push(`the pack "${id}" ${version}, which was not handed in`); else if (p.version !== version) wrong.push(`the pack "${id}" ${version}, but the one handed in is ${p.version}`); return p; });
+  if (wrong.length) throw new Error(`This fight was recorded with ${wrong.join(', and ')}. Give replay the same packs: replay(record, { packs:[...] }).`);
+  const run = play({ ...record.setup, ...(used.length ? { packs:used } : {}) }); for (let i = 0; i < record.steps; i++) { run.step(); run.fight.events.length = 0; } return run;
 }

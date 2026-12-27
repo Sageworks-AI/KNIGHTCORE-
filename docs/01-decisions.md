@@ -224,3 +224,15 @@
 | Traps hurt monsters as well. Monsters know those of their floor, knights learn them by seeing one go off, and nobody minds them in a fight | Guess |
 | A visitor sets traps off and is not hurt | Guess |
 | Fire and roots hurt or hold, ice slows, the rest only show | Guess. See `data/combat.json` |
+
+## Packs
+| | |
+|---|---|
+| Content from outside is a pack: one object, checked when it is defined, and passed in. Ours is one too | Guess |
+| Outside its pack a thing is called by the id of the pack and its own: `mine:rowan` | Guess |
+| A record and a link name the packs and their versions, and never what is in them. Another version is refused by `replay`, and a page plays on and says so | Guess |
+| A link can only name a pack in `examples/`, so that it brings no code from elsewhere | Guess |
+| A knight who says nothing about skills gets three plain ones of its class, and passives that do nothing | Guess |
+| Reach is checked: 2 m for swift knights, 5.5 m for the others, and with a dash 5.5 m for all | Guess. The numbers are those of the roster |
+| Everybody in a pack who names no set walks together as one | Guess |
+| The example: Wenna the ferry keeper, the Quern, and the two floors of the Drowned Mill | Guess |

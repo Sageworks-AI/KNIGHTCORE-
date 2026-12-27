@@ -411,6 +411,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--gold2); out
 import { createWalk } from '../core/walk.js';
 import { createWaypoints } from '../core/waypoints.js';
 import { FLOORS, lookOn } from '../core/floors.js';
+import { packsIn } from './packs.js';
+import { KNIGHTS } from '../core/roster.js';
+import { shelfOf } from '../core/shelf.js';
 import { buildDungeon } from '../core/layers.js';
 import { createLife } from '../core/life.js';
 import { thoseIn } from '../core/passages.js';
@@ -438,7 +441,8 @@ const HINTS = {
 const $ = id => document.getElementById(id), asked = new URLSearchParams(location.search);
 const model = { seed:43, field:null, active:0, chaos:0, metrics:METRICS, heightOf:r => life?.scenes[r.id]?.height ?? r.height, torch:METRICS.rooms.torch, door:METRICS.rooms.door, cleared:id => !!ways?.has(id) };      // field is the page on show (core/growth.js), active the id of a room
 let dungeon, stacked = false, steps, stack;                               // every floor, whether they are all shown at once, and the two drawings of them
-let plan = 'ten';                                                         // which dungeon: ten floors after the plan, or three plain ones
+let plan = 'ten';                                                         // which dungeon: ten floors after the plan, three plain ones, or those of a pack by its id
+const handed = await packsIn(asked), PLANS = { ten:FLOORS, three:null, ...Object.fromEntries(handed.packs.filter(p => p.floors.length).map(p => [p.id, p.floors])) };      // ?packs=first-pack&plan=first-pack
 let ways;                                                                 // the cleared rooms (core/waypoints.js)
 let life, people, inside = false, first = 0, from = 0;   // who lives here, their tokens, whether we look in on them, and the room and the second to open at
 let lookAll = null;           // one look for every room, if asked for. A room's own look is in its record
@@ -574,8 +578,8 @@ function paintDock() {
   if (custom) ci.value = look.light;
   ci.parentNode.style.borderColor = custom ? 'var(--gold)' : '';
   $('bright').value = look.bright;
-  set('o-walls', opts('walls',WALLS,look.walls));
-  set('o-ground', opts('ground',GROUNDS,look.ground));
+  set('o-walls', opts('walls',{ ...WALLS, ...shelfOf(look).walls },look.walls));
+  set('o-ground', opts('ground',{ ...GROUNDS, ...shelfOf(look).grounds },look.ground));
 }
 /** A room beyond the home pages is named in a link by its tile as well, as its id depends on who found it first. */
 const tileOf = r => { const p = dungeon.pages[r.page]; return p.px || p.py ? { tile:[p.floor, p.px, p.py, r.id-p.rooms[0].id].join('.') } : {}; };
@@ -593,7 +597,7 @@ $('dock').addEventListener('click', e => {
   else if (b.id==='cutaway') { room.cutaway(!room.cut); paintDock(); }
   else if (b.id==='look-all') { lookAll = activeRoom().look; dress(); if (room.view==='all') room.build(); paintDock(); paintMap(); }
   else if (b.id==='look-mix') { lookAll = null; dress(); updateActiveRoom(); }
-  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ dungeon:model.seed, plan, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, ...tileOf(activeRoom()), light, bright, walls, ground }); }
+  else if (b.id==='fight') { const { light, bright, walls, ground } = activeRoom().look; location.href = 'passage.html?' + new URLSearchParams({ ...(handed.query && { packs:handed.query }), dungeon:model.seed, plan, room:model.active, time:Math.round(life.time), chaos:$('chaos').value, ...tileOf(activeRoom()), light, bright, walls, ground }); }
   if (key) document.querySelector(`#dock [data-${key}="${d[key]}"]`)?.focus();
 });
 $('custom-light').addEventListener('input', e => changeLook({ light:e.target.value }));
@@ -622,7 +626,7 @@ function walkOn(dt) {
 }
 /** What has happened to you. After you.enter this is wanted at once, or a frame would be drawn with you in one room and the view in another. */
 function heed() {
-  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type==='trap') { if (e.room===null || moving && life.trip(e.room, e.n)) $('view-hint').textContent = `You have set off ${METRICS.traps.kinds[e.kind].says}. It does not hurt you.`; continue; } if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
+  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type==='trap') { if (e.room===null || moving && life.trip(e.room, e.n)) $('view-hint').textContent = `You have set off ${e.says ?? METRICS.traps.kinds[e.kind].says}. It does not hurt you.`; continue; } if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
 }
 
 // ── Cleared rooms: a list to travel by, on foot ──
@@ -716,8 +720,8 @@ function buildRoomSelector() {
 
 // ── Main generate ──────────────────────────────────────────────
 function generate(seed) {
-  $('seed-display').textContent = seed; $('btn-plan').lastChild.textContent = plan==='ten' ? 'TEN FLOORS' : 'THREE PLAIN FLOORS';
-  dungeon = plan==='ten' ? buildDungeon(seed, FLOORS) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { version:VERSIONS.at(-1).id }); jobs = []; stale = false; ways = createWaypoints(life); glow = null; $('light').style.opacity = 0; listWays(false); model.field = dungeon.floors[0]; late = from; from = 0;
+  $('seed-display').textContent = seed; $('btn-plan').lastChild.textContent = plan==='ten' ? 'TEN FLOORS' : plan==='three' ? 'THREE PLAIN FLOORS' : handed.packs.find(p => p.id===plan).name.toUpperCase();
+  model.guests = (handed.packs.find(p => p.id===plan)?.knights || []).map(d => d.id); dungeon = PLANS[plan] ? buildDungeon(seed, PLANS[plan]) : buildDungeon(seed); dungeon.chaos = model.chaos; people = null; dungeon.rooms.forEach(r => furnish(r)); life = createLife(dungeon, { version:VERSIONS.at(-1).id, packs:handed.packs, ...(model.guests.length && { knights:[...KNIGHTS.map(d => d.id), ...model.guests] }) }); jobs = []; stale = false; ways = createWaypoints(life); glow = null; $('light').style.opacity = 0; listWays(false); model.field = dungeon.floors[0]; late = from; from = 0;
   model.active = Math.min(first, dungeon.rooms.length-1); first = 0; if (lookAll) dress();
   you = stage.walker = createWalk(dungeon, model.active, { dark:still });
   paintMap();
@@ -734,7 +738,7 @@ $('btn-regen').onclick = () => {
 };
 /** The link in the address bar names the dungeon on show: its plan and its seed. A place or a time in it is only for the dungeon it was made for. */
 function address(fresh = true) { if (fresh) for (const k of ['room', 'time', 'tile', 'view']) asked.delete(k); asked.set('plan', plan); asked.set('seed', model.seed); history.replaceState(null, '', '?' + asked); }
-$('btn-plan').onclick = () => { plan = plan==='ten' ? 'three' : 'ten'; generate(model.seed); address(); };
+$('btn-plan').onclick = () => { { const all = Object.keys(PLANS); plan = all[(all.indexOf(plan)+1) % all.length]; } generate(model.seed); address(); };
 
 $('btn-debug').onclick = function() {
   lines.angles = !lines.angles;
@@ -803,12 +807,12 @@ function hideTip()  { tipEl.style.opacity='0'; }
 // ── Start ──
 if (!room.start()) $('no-gl').style.display = 'grid';
 const num = k => Math.max(0, Math.floor(+asked.get(k)) || 0);
-if (asked.get('plan')==='three') plan = 'three';                                           // ?plan=three is the plain dungeon
+if (Object.hasOwn(PLANS, asked.get('plan') ?? '')) plan = asked.get('plan');               // ?plan=three is the plain dungeon
 first = num('room'); from = Math.min(3600, num('time'));                                  // ?seed=43&room=5 opens on that room, &time=60 after a minute of drifting
 model.seed = num('seed') || model.seed; $('chaos').value = Math.min(100, num('chaos')); dial();
-{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < (plan==='ten' ? FLOORS.length : 3) && Math.abs(t[1])+Math.abs(t[2]) <= FAR && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
+{ const t = (asked.get('tile') || '').split('.').map(Number); if (t.length===4 && t.every(Number.isInteger) && t[0] >= 0 && t[0] < (PLANS[plan]?.length ?? 3) && Math.abs(t[1])+Math.abs(t[2]) <= FAR && t[3] >= 0) { tile = t; from = Math.max(0.5, from); } }
 generate(model.seed); address(false); paintDrift(); setSide('map');
-setView(asked.get('view')==='fp' ? 'fp' : asked.has('room') ? 'orbit' : 'all'); room.settle();
+setView(asked.get('view')==='fp' ? 'fp' : asked.has('room') ? 'orbit' : 'all'); room.settle(); if (handed.said) $('view-hint').textContent = handed.said;
 </script>
 </body>
 </html>

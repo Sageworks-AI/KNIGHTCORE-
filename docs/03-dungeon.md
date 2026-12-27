@@ -139,7 +139,7 @@ In one hour the plain dungeon 43 grows from 50 rooms to 886. A minute costs no m
 
 ![Each kind while it warns, in a dark room and in a bright one](pictures/traps.jpg)
 
-- *Few.* At most one room in five on a page, and one passage in ten. One trap in a room, two at most on the last three floors. Never in the first room, in a room with a stair or in the lair, and none on floor 1.
+- *Few.* At most one room in five on a page, and one passage in ten. One trap in a room, two where the plan has `trapsInRoom:2`. Never in the first room, in a room with a stair or in the lair. In the plan of ten floors, floor 1 has none and the last three may have two in a room. That is the plan, not a rule: a floor of yours may have traps at the top.
 - *Fair.* Every trap warns for 0.9 to 1.2 seconds. The outline of what it will hit is drawn on the floor, pale on dark, and fills until it strikes. Then it rests for 7 to 10 seconds. There is a way round from every door to every other, which is checked again when doors are hung afresh. If no place fits, there is no trap.
 - *For everybody.* Whoever stands in it sets it off, and whoever is in it when it strikes is hurt, wherever a push came from. It never takes the last tenth of a life. Monsters know the traps of their floor and walk round them. A knight does once it has been in the room when one went off. In a fight nobody looks out for them.
 - *On foot* you set a trap off and are not hurt. `walk.js` says `{ type:'trap', room, kind, n }`, and `life.trip(room, n)` sets it off for everybody in the room.

@@ -60,6 +60,23 @@ ways.travel(you, 5);         // { yes:true }, or { yes:false, why }
 ways.save();                 // plain JSON. ways.load(saved) takes it back in a fresh dungeon of the same seed
 ```
 
+### Add your own
+
+Knights, monsters, looks and floors of your own go into a pack, which is handed in. Nothing in `core` has to change:
+
+```js
+import { definePack } from './core/packs.js';
+
+const mine = definePack({ id:'mine', name:'Mine', version:'1.0.0',
+  knights:[{ id:'rowan', name:'Rowan', el:'nature', weapon:'Greatsword' }],
+  monsters:[{ id:'bell', name:'The Bell', like:'cairn' }] });
+play({ packs:[mine], knights:['mine:rowan'], monsters:['mine:bell'], seed:7, version:'v6' });
+```
+
+What is left out gets a sensible value, and a mistake is told in plain words. `examples/first-pack` is a whole one, with a page (`/examples/first-pack/`). `docs/14-packs.md` lists every word.
+
+![A knight and a monster from the example pack](docs/pictures/first-pack.jpg)
+
 ### What is where
 
 | Folder | What it holds |
@@ -69,6 +86,7 @@ ways.save();                 // plain JSON. ways.load(saved) takes it back in a 
 | `view-3d` | A window into one room, and the fighters, in three.js. |
 | `data` | The content as JSON, and the golden files, the records that seeded fights, maps and floors are checked against. |
 | `demos` | One page for each part. |
+| `examples` | A pack to copy: a knight, a monster and two floors, made without touching the engine. |
 | `docs` | What was decided, how the rules work, and the phases ahead. |
 | `tools` | Export the data, count who wins over many fights, and set the times of the rules beside those of a body. |
 

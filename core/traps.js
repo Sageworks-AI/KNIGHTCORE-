@@ -22,6 +22,7 @@ import { METRICS } from './metrics.js';
 import { between, mkRng } from './rng.js';
 import { clearSpot, cornersOf, doorAt, fromWall, innerRadius, wallsOf } from './room.js';
 import { openAt, ribAt, topOfRoof } from './roofs.js';
+import { shelfOf } from './shelf.js';
 
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), at2 = v => Math.round(v * 100) / 100;
 export const TRAPS = Object.keys(METRICS.traps.kinds), ON_THE_WAY = TRAPS.filter(k => METRICS.traps.kinds[k].passage);
@@ -75,12 +76,14 @@ const PUT = {
   fire(room, C, W, i, a, k) { const w = W[i], at = clearSpot(room, w, i), x = w.a.x + w.ex * at, z = w.a.z + w.ez * at, to = bearing(-x, -z); return at < 0.6 || at > w.L - 0.6 || room.doors.some(d => d.wall === i && Math.abs(d.at - at) < d.width / 2 + 0.3) ? null : round('fire', x, z, Math.hypot(x, z) * (k - 0.14), [to - 7, to + 7]); },
   gas(room, C, W, i, a, k) { const to = bearing(-C[i].x, -C[i].z), half = intAngle(room.sides) / 2; return round('gas', C[i].x, C[i].z, clamp(innerRadius(room) * 0.7, 2.6, 5.5) * k, [to - half, to + half]); }
 };
+/** A trap out of a pack (packs.js) goes off as one of ours does, with a name, words and numbers of its own. by: the room, or the floor of the plan. */
+const baseOf = (by, name) => shelfOf(by).traps[name]?.like || name, own = (by, t, name) => { const T = t && shelfOf(by).traps[name]; if (T) { const { warn, lasts, every, force, says } = T; Object.assign(t, { of:name, warn, lasts, every, force, says }); } };
 /** floor: { traps, trapsInRoom }, out of the entry in the plan. A room that was chosen keeps it as its wish. */
 export function trapsOf(room, floor = room.wish || {}) {
   const { traps:kinds = [], trapsInRoom:most = 1 } = floor, out = []; if (!kinds.length || room.long || room.stair) return out; const rng = mkRng(Math.imul(room.seed, 48271) + 5501), many = most > 1 && rng() < 0.5 ? most : 1, C = cornersOf(room), W = wallsOf(room), n = C.length, lies = (room.objects || []).filter(o => o.on === 'floor');
   for (let m = 0; m < many; m++) {
     const kind = kinds[Math.floor(rng() * kinds.length)], first = Math.floor(rng() * n), a = rng(); let got = null;
-    for (const [k, over] of [[1, false], [0.8, false], [0.65, false], [1, true], [0.65, true]]) for (let i = 0; i < n && !got; i++) { const t = PUT[kind](room, C, W, (first + i) % n, a, k); if (t && !(!over && lies.some(o => inTrap(t, o.x, o.z, o.size / 2))) && !out.some(o => o.x === t.x && o.z === t.z && o.kind !== 'blade') && !out.some(o => meets(o, t)) && wayRound(room, [...out, t])) got = t; }      // not on a slab or a ring if it can be helped
+    for (const [k, over] of [[1, false], [0.8, false], [0.65, false], [1, true], [0.65, true]]) for (let i = 0; i < n && !got; i++) { const t = PUT[baseOf(room, kind)](room, C, W, (first + i) % n, a, k); own(room, t, kind); if (t && !(!over && lies.some(o => inTrap(t, o.x, o.z, o.size / 2))) && !out.some(o => o.x === t.x && o.z === t.z && o.kind !== 'blade') && !out.some(o => meets(o, t)) && wayRound(room, [...out, t])) got = t; }      // not on a slab or a ring if it can be helped
     if (got) out.push(got);
   }
   return out;
@@ -94,15 +97,15 @@ export function refit(room) { if (!room.wish?.traps) return; const now = trapsOf
 export function layTraps(page, floor, lair = -1) {
   const kinds = floor?.traps || []; if (!kinds.length) return; const T = METRICS.traps, rng = mkRng(Math.imul(page.seed, 7717) + 62), mixed = L => L.map(v => ({ v, q:rng() })).sort((a, b) => a.q - b.q).map(p => p.v), some = (n, share) => Math.floor(n * share * between(rng, 0.6, 1.0001));
   let left = some(page.rooms.length, T.rooms); for (const r of mixed(page.rooms)) { if (left < 1) break; if (r.id === 0 || r.id === lair || r.stair) continue; const traps = trapsOf(r, floor); if (!traps.length) continue; r.wish = { ...r.wish, traps:kinds, trapsInRoom:floor.trapsInRoom || 1 }; r.traps = traps; left--; }
-  const ways = page.corridors.filter(c => !c.through && !c.out), fit = kinds.filter(k => ON_THE_WAY.includes(k)); if (!fit.length) return; for (const c of mixed(ways).slice(0, some(ways.length, T.ways))) c.trap = fit[Math.floor(rng() * fit.length)];
+  const ways = page.corridors.filter(c => !c.through && !c.out), fit = kinds.filter(k => ON_THE_WAY.includes(baseOf(floor, k))); if (!fit.length) return; for (const c of mixed(ways).slice(0, some(ways.length, T.ways))) c.trap = fit[Math.floor(rng() * fit.length)];
 }
-/** The trap of a passage (passages.js), at one wall and short of the middle, where one can walk past it at the other wall. None if there is no such place. spot: spotAt of that passage.
+/** The trap of a passage (passages.js), at one wall and short of the middle, where one can walk past it at the other wall. None if there is no such place. spot: spotAt of that passage. floor: its entry in the plan.
  *  It is in the measure of the passage, with y, how deep the floor is there. */
-export function trapOnWay(p, kind, spot, sides) {
-  const rng = mkRng(p.seed + 4441), first = rng() < 0.5 ? 1 : -1, half = p.wide / 2, reach = half - 0.25, open = kind === 'blade' ? extAngle(sides) / 2 : 90;
+export function trapOnWay(p, name, spot, sides, floor) {
+  const kind = baseOf(floor, name), rng = mkRng(p.seed + 4441), first = rng() < 0.5 ? 1 : -1, half = p.wide / 2, reach = half - 0.25, open = kind === 'blade' ? extAngle(sides) / 2 : 90;
   for (const f of [0.5, 0.38, 0.62, 0.28, 0.72, 0.2, 0.8]) for (const side of [first, -first]) {
     const at = p.long * f, q = spot(p, at, side * half), to = bearing(q.uz * side, -q.ux * side), t = { ...round(kind, q.x, q.z, reach, [to - open, to + open]), at:at2(at), side, y:q.y }; if (p.falls.some(o => Math.abs(o.at - at) < o.half + reach + 0.3)) continue;
-    let past = true; for (let s = -2.5; s <= 2.5 && past; s += 0.1) past = [half - 0.35, (half - 0.35) / 2, 0].every(off => { const v = spot(p, at + s, -side * off); return !inTrap(t, v.x, v.z, 0.12); }); if (past) return [t];
+    let past = true; for (let s = -2.5; s <= 2.5 && past; s += 0.1) past = [half - 0.35, (half - 0.35) / 2, 0].every(off => { const v = spot(p, at + s, -side * off); return !inTrap(t, v.x, v.z, 0.12); }); if (past) { own(floor, t, name); return [t]; }
   }
   return [];
 }
@@ -157,4 +160,4 @@ export function bear(u, dt) {
 export function smoulder(u, dt) { u.life = Math.max(Math.min(u.life, u.max * METRICS.traps.leave), u.life - 4 * dt); }
 
 /** What traps a room has, in words. */
-export const tellTraps = room => (room.traps || []).map(t => METRICS.traps.kinds[t.kind].says).join(' and ');
+export const tellTraps = room => (room.traps || []).map(t => t.says ?? METRICS.traps.kinds[t.kind].says).join(' and ');

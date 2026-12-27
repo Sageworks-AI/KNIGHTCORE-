@@ -11,7 +11,7 @@
  * It only draws, from the state and the events of the fight. With reduced motion nothing runs, sways or flickers.
  */
 import * as THREE from 'three';
-import { GROUPS } from '../core/groups.js';
+import { GROUPS, trioOf } from '../core/groups.js';
 import { GLOW } from './figures.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), WHITE = new THREE.Color('#ffffff'), pale = (el, k = 0.5) => '#' + new THREE.Color(GLOW[el] || '#ffffff').lerp(WHITE, k).getHexString(), TAU = Math.PI * 2;
@@ -61,7 +61,7 @@ export function createSigns({ scene, inside = () => [], flash, flatRing, burst, 
   // ── a chain of three ──
   function drawChains(fight, { clock, calm, seen, eye }) {
     const list = new Map(); for (const u of fight.units) if (u.alive && u.chain) list.set(u, u.chain);
-    keep(fields, list, u => { const el = GROUPS.ills[GROUPS.chains[u.def.id].ill].el, c = pale(el, 0.3), g = group(), floor = new THREE.Group(), R = u.bands.close, lines = [0, 0.18, 0.4, 0.7, 1].map((k, i) => mesh(floor, new THREE.RingGeometry(u.r + (R - u.r) * k, u.r + (R - u.r) * k + (i === 4 ? 0.07 : 0.045), 48).rotateX(-Math.PI / 2), glow(c, [1, 0.85, 0.6, 0.4, 0.8][i], { clippingPlanes:inside() }))); g.add(floor); const wash = mesh(floor, new THREE.RingGeometry(u.r, u.r + (R - u.r) * 0.5, 40).rotateX(-Math.PI / 2), glow(c, 0.22, { clippingPlanes:inside() })); const row = new THREE.Group(); g.add(row); const pips = [0, 1, 2].map(i => ({ rim:mesh(row, new THREE.RingGeometry(0.105, 0.15, 4), glow('#ffffff', 1), (i - 1) * 0.42), core:mesh(row, new THREE.CircleGeometry(0.115, 4), glow(c, 1), (i - 1) * 0.42) })); return { g, floor, lines, wash, row, pips }; },
+    keep(fields, list, u => { const el = GROUPS.ills[trioOf(u.def).ill].el, c = pale(el, 0.3), g = group(), floor = new THREE.Group(), R = u.bands.close, lines = [0, 0.18, 0.4, 0.7, 1].map((k, i) => mesh(floor, new THREE.RingGeometry(u.r + (R - u.r) * k, u.r + (R - u.r) * k + (i === 4 ? 0.07 : 0.045), 48).rotateX(-Math.PI / 2), glow(c, [1, 0.85, 0.6, 0.4, 0.8][i], { clippingPlanes:inside() }))); g.add(floor); const wash = mesh(floor, new THREE.RingGeometry(u.r, u.r + (R - u.r) * 0.5, 40).rotateX(-Math.PI / 2), glow(c, 0.22, { clippingPlanes:inside() })); const row = new THREE.Group(); g.add(row); const pips = [0, 1, 2].map(i => ({ rim:mesh(row, new THREE.RingGeometry(0.105, 0.15, 4), glow('#ffffff', 1), (i - 1) * 0.42), core:mesh(row, new THREE.CircleGeometry(0.115, 4), glow(c, 1), (i - 1) * 0.42) })); return { g, floor, lines, wash, row, pips }; },
       (v, u, q) => { const s = seen(u) || u; v.floor.position.set(s.x, 0.075, s.z); v.floor.scale.setScalar(Math.max(0.05, 0.35 + 0.65 * q.open)); at(u, seen, v.row.position, (u.top || 2) + (u.band && u.band.lead === u ? 1.5 : 0.95)); if (eye) v.row.quaternion.copy(eye.quaternion); v.pips.forEach((p, i) => { p.core.visible = q.i >= i; p.rim.scale.setScalar(q.i === i && !calm ? 1.25 + 0.2 * Math.sin(clock * 12) : 1); }); });
   }
 

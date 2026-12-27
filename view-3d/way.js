@@ -9,7 +9,7 @@
  * Its light is its own: a few torches, worked out in the material itself. So the lamps of the room next door do not have to move, and a passage costs four draws and a few flames.
  */
 import * as THREE from 'three';
-import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
+import { MIX, groundIn, lightHex, wallsIn } from '../core/looks.js';
 import { edge, nearest, spotAt, wallsOfPassage } from '../core/passages.js';
 import { mkRng } from '../core/rng.js';
 import { doorTo } from '../core/room.js';
@@ -47,7 +47,7 @@ export function buildWay({ rooms, p, M }) {
   const between = (s, a, b, f = 1) => c2.set(a).lerp(c.set(b), share(s)).multiplyScalar(f).clone(), up = y => high + Math.tan((p.peak[0] + (p.peak[1] - p.peak[0]) * y / long) * Math.PI / 180) * half;      // the middle of the roof
   // where two materials meet, a patch is all of one of them: more and more of them of the second
   const tallOnes = looks.some(l => ['wood', 'basalt'].includes(l.walls)), second = (s, i, j, k) => { const h = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + p.seed % 997) * 43758.5453; return h - Math.floor(h) < share(s); };
-  const backs = looks.map(l => WALLS[l.walls].back ?? WALLS[l.walls].color), stones = looks.map(l => WALLS[l.walls].color), nookY = high * 0.34;
+  const backs = looks.map(l => wallsIn(l).back ?? wallsIn(l).color), stones = looks.map(l => wallsIn(l).color), nookY = high * 0.34;
 
   // ── walls ──
   for (const w of W) {
@@ -56,7 +56,7 @@ export function buildWay({ rooms, p, M }) {
     const cuts = [0, w.L, ...w.windows.flatMap(o => [o.x - o.wide / 2, o.x + o.wide / 2]), ...torn.flatMap(f => Array.from({ length:9 }, (_, i) => f.x + f.half * (i / 4 - 1)))].filter(x => x >= 0 && x <= w.L).sort((a, b) => a - b);
     for (let i = 1; i < cuts.length; i++) { const a = cuts[i - 1], b = cuts[i]; if (b - a < 1e-4) continue; const mid = (a + b) / 2, tone = between(at(mid), backs[0], backs[1]), o = w.windows.find(o => Math.abs(mid - o.x) < o.wide / 2), panel = (y0, y1a, y1b) => face(spot(a, y0), spot(b, y0), spot(b, y1b), spot(a, y1a), tone); if (o) { panel(-0.1, o.low, o.low); panel(o.high, high + 0.02, high + 0.02); } else panel(-0.1, top(a) + 0.02, top(b) + 0.02); }
     for (const k of same('walls') ? [0] : [0, 1]) {
-      const spec = WALLS[looks[k].walls]; if (spec.flat) continue; const shape = spec.shape || 'box', thin = shape === 'shard' ? 0.55 : 1, glow = spec.glow || 0;
+      const spec = wallsIn(looks[k]); if (spec.flat) continue; const shape = spec.shape || 'box', thin = shape === 'shard' ? 0.55 : 1, glow = spec.glow || 0;
       for (const q of spec.build(rng, w.L, high)) {
         if (!same('walls') && second(at(q.x), Math.round(at(q.x) / 0.7), tallOnes ? 0 : Math.round(q.y / 0.6), w.side) !== !!k) continue; if (q.y > top(q.x) || shape === 'shard' && w.windows.some(o => Math.abs(q.x - o.x) < o.wide / 2 + 0.25 && q.y + 0.5 > o.low && q.y - 0.5 < o.high)) continue;
         let L = [{ ...q, w:q.w * thin, h:q.h * thin, d:q.d * (shape === 'box' ? FLAT : thin), z:q.z * FLAT }]; if (torn.length) { const t = top(q.x); L = L.map(b => b.y + b.h / 2 > t + 0.1 && shape !== 'shard' ? { ...b, h:t + 0.1 - b.y + b.h / 2, y:(t + 0.1 + b.y - b.h / 2) / 2 } : b); } for (const o of w.windows) L = L.flatMap(b => around(b, o, shape));
@@ -69,7 +69,7 @@ export function buildWay({ rooms, p, M }) {
   }
 
   // ── floor and roof, piece by piece along the line ──
-  const lines = p.twin ? [p.line, p.twin] : [p.line], grounds = looks.map(l => GROUNDS[l.ground]), under = grounds.map(F => F.bumpy || F.flat ? F.color : F.back), hollow = p.falls.find(f => f.of === 'roof');
+  const lines = p.twin ? [p.line, p.twin] : [p.line], grounds = looks.map(l => groundIn(l)), under = grounds.map(F => F.bumpy || F.flat ? F.color : F.back), hollow = p.falls.find(f => f.of === 'roof');
   for (const L of lines) {
     const E = [edge(L, -half - 0.02), L, edge(L, half + 0.02)]; let s = 0; for (let i = 1; i < L.length; i++) {
       const D = Math.hypot(L[i].x - L[i - 1].x, L[i].z - L[i - 1].z), n = Math.max(1, Math.round(D / 0.6)), at = (j, k) => { const a = E[j][i - 1], b = E[j][i], t = k / n; return [a.x + (b.x - a.x) * t, L[i - 1].y + (L[i].y - L[i - 1].y) * t, a.z + (b.z - a.z) * t]; }, lift = (v, y) => [v[0], v[1] + y, v[2]];
@@ -112,7 +112,7 @@ export function buildWay({ rooms, p, M }) {
 
   // ── its two ends: stone round the opening, and the dark while nothing is drawn behind it ──
   const veils = {}, planes = [], shut = []; for (const [id, to, s, k] of [[p.a, p.b, 0, 1], [p.b, p.a, long, 0]]) {
-    const door = doorTo(rooms[id], to), wide = Math.min(door?.width ?? 1.8, p.wide), tall = Math.min(M?.rooms.door ?? door?.height ?? 2.7, high), q = seat(s), in1 = k ? -1 : 1, W1 = Math.max(half, 0.95) + 0.25, H1 = Math.max(up(s), 2.8) + 0.3, spec = WALLS[looks[k ? 0 : 1].walls], tone = c2.set(spec.color).multiplyScalar(0.62).getHex(), z = in1 * 0.12;
+    const door = doorTo(rooms[id], to), wide = Math.min(door?.width ?? 1.8, p.wide), tall = Math.min(M?.rooms.door ?? door?.height ?? 2.7, high), q = seat(s), in1 = k ? -1 : 1, W1 = Math.max(half, 0.95) + 0.25, H1 = Math.max(up(s), 2.8) + 0.3, spec = wallsIn(looks[k ? 0 : 1]), tone = c2.set(spec.color).multiplyScalar(0.62).getHex(), z = in1 * 0.12;
     for (const d of [-1, 1]) put({ x:d * (wide / 2 + W1) / 2, y:H1 / 2, z, w:W1 - wide / 2, h:H1, d:0.2 }, tone, 0.05); put({ x:0, y:(tall + H1) / 2, z, w:wide + 0.02, h:H1 - tall, d:0.2 }, tone, 0.05);
     const v = new THREE.Mesh(new THREE.PlaneGeometry(wide + 0.1, tall + 0.1), new THREE.MeshBasicMaterial({ color:lampOf(looks[k ? 0 : 1], 0).multiplyScalar(0.05).add(c.set(0x030205)), side:THREE.DoubleSide, transparent:true })); v.position.set(q.x + q.ux * (k ? 0.01 : -0.01), tall / 2, q.z + q.uz * (k ? 0.01 : -0.01)); v.rotation.y = Math.atan2(q.ux, q.uz); v.renderOrder = 1; root.add(v); veils[id] = v; shut.push(v); planes.push(new THREE.Vector4(q.x, q.z, q.ux * (k ? 1 : -1), q.uz * (k ? 1 : -1)));
   }

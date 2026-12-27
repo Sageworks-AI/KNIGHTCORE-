@@ -1,6 +1,7 @@
 # Characters and combat
 
 - `core/roster.js`: who everyone is. `core/battle.js`: every rule. No drawing, both run in Node.
+- `core/packs.js`: fighters from outside, in a pack. See [14-packs.md](14-packs.md).
 - `core/metrics.js`: sizes, limbs, tempo, frenzy and the rest, for a battle given `metrics:METRICS`. The rules are in `core/measure.js` and `core/beasts.js`, and [07-metrics.md](07-metrics.md) explains them. The dungeon and the passage use them.
 - `core/movement.js`: places round a foe, the taunt, blows that are held or travel, and walls, for fights of `v4`. `view-3d/moves.js` draws them. See [11-movement.md](11-movement.md).
 - `core/groups.js`: debuffs by distance, three blows in a row, webs, and monsters in groups, for fights of `v5`. `view-3d/groups.js` draws them. See [12-groups.md](12-groups.md).

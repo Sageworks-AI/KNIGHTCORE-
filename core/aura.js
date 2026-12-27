@@ -8,7 +8,7 @@
  * Rules only: no drawing, no libraries, and nothing here ever changes a fight. Metres, degrees and seconds, aura 0 to 100,
  * as in roster.js. A cut is the engine's own { roll, from, to, thrust }.
  */
-import { FEEL } from './roster.js';
+import { feelOf } from './roster.js';
 
 const STEPS = 50;                                   // one path, fifty steps. A body has fifty angles too.
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -92,6 +92,8 @@ const CARRIERS = {
   sigrid: { nature:'life',   essence:'ice',       mastery:0.86 }, freya:  { nature:'divine', essence:'lightning', mastery:0.72 },
   kara:   { nature:'ki',     essence:'wind',      mastery:0.95 }, eira:   { nature:'ether', essence:'void',  mastery:0.88 }
 };
+/** What somebody carries: its own out of a pack (packs.js), or the table above. Nothing for a monster. */
+const carrierOf = d => d.kit ? d.cls && d.kit.aura || null : CARRIERS[d.id];
 function fighter(who, o = {}) {
   const c = typeof who === 'string' ? CARRIERS[who] : who; if (!c) throw new Error('No aura is written down for ' + who);
   const a = { nature:'ki', essence:'fire', mastery:0.5, aura:25, ...c, ...o };
@@ -178,11 +180,11 @@ const APART = 0.14;                                 // seconds from one cut of a
 // ── 9. reading a running fight ──────────────────────────────────────────────────────────────────────
 /** Describe a unit's aura at this moment. It looks and never touches. snap: seconds the blade takes (FEEL in roster.js). */
 function read(u, { snap } = {}) {
-  const id = u.def.id; if (!CARRIERS[id]) return null;
-  const a = fighter(id, { aura:u.aura, ...(u.mastery === undefined ? {} : { mastery:u.mastery }) }), act = u.act;
+  const own = carrierOf(u.def); if (!own) return null;
+  const a = fighter(own, { aura:u.aura, ...(u.mastery === undefined ? {} : { mastery:u.mastery }) }), act = u.act;
   a.phase = 'rest'; a.cut = null; a.path = null; a.rise = 0; const C = u.charge;           // a blow that is held back (movement.js) lights the shells by its own angle
   if (act && act.cuts && act.cuts.length) {
-    const w = act.sk.wind, over = snap || (FEEL[id]?.snap ?? 0.1), at = act.t - w + over / 2, i = clamp(Math.floor(at / APART), 0, act.cuts.length - 1), cut = act.cuts[i], k = (at - i * APART) / over;   // the blade of figures.js runs on this clock
+    const w = act.sk.wind, over = snap || (feelOf(u.def)?.snap ?? 0.1), at = act.t - w + over / 2, i = clamp(Math.floor(at / APART), 0, act.cuts.length - 1), cut = act.cuts[i], k = (at - i * APART) / over;   // the blade of figures.js runs on this clock
     a.cut = cut; a.pattern = patternOf(cut);
     if (at < 0) { a.phase = 'gear'; a.climb = clamp(act.t / w); a.rise = C ? C.deg : a.climb * 90 * (a.stage >= 3 ? 1 : 0); }
     else { a.phase = k <= 1 ? 'path' : 'through'; a.path = follow(a, cut, 1 - (1 - clamp(k)) ** 2); a.since = Math.max(0, k - 1) * over; }
@@ -190,4 +192,4 @@ function read(u, { snap } = {}) {
   return a;
 }
 
-export { STEPS, STAGES, MASTERY, ESSENCES, NATURES, CARRIERS, PATTERNS, stageOf, masteryOf, wasteOf, forceOf, masteryAt, fighter, layers, looseness, edge, bladeShell, follow, bodyAngles, patternOf, trail, spill, read, noise, hash };
+export { STEPS, STAGES, MASTERY, ESSENCES, NATURES, CARRIERS, carrierOf, PATTERNS, stageOf, masteryOf, wasteOf, forceOf, masteryAt, fighter, layers, looseness, edge, bladeShell, follow, bodyAngles, patternOf, trail, spill, read, noise, hash };

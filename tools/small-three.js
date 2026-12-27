@@ -70,7 +70,7 @@ export class Mesh extends Object3D { constructor(geometry, material) { super(); 
 
 // shapes and paint, with nothing in them
 export class BufferGeometry { constructor() { const none = { array:[], count:0 }; this.attributes = { position:none, normal:none }; } setAttribute() { return this; } translate() { return this; } rotateZ() { return this; } computeVertexNormals() {} clone() { return this; } applyMatrix4() { return this; } dispose() {} }
-export { BufferGeometry as ExtrudeGeometry, BufferGeometry as CylinderGeometry, BufferGeometry as ConeGeometry, BufferGeometry as IcosahedronGeometry, BufferGeometry as OctahedronGeometry, BufferGeometry as DodecahedronGeometry, BufferGeometry as SphereGeometry, BufferGeometry as TorusGeometry };
+export { BufferGeometry as BoxGeometry, BufferGeometry as ExtrudeGeometry, BufferGeometry as CylinderGeometry, BufferGeometry as ConeGeometry, BufferGeometry as IcosahedronGeometry, BufferGeometry as OctahedronGeometry, BufferGeometry as DodecahedronGeometry, BufferGeometry as SphereGeometry, BufferGeometry as TorusGeometry };
 export class Float32BufferAttribute {}
 export class Shape { moveTo() {} lineTo() {} }
 export class Color { lerp() { return this; } }

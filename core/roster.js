@@ -28,7 +28,7 @@ export const CLASSES = {
 
 // ── sword paths. d degrees: roll, from, to. hand R, L or both. thrust: straight ahead. step: metres carried ──
 const cut = (roll, from, to, o) => ({ roll, from, to, hand:'R', ...o });
-const PATHS = {
+export const PATHS = {
   cleave: [cut(26, 120, -125)], slam: [cut(88, 135, -40)], thrust: [cut(0, 0, 0, { thrust:true })],
   cross: [cut(40, 110, -80), cut(-40, -110, 80)], spin: [cut(16, 200, -210)], strike: [cut(24, 95, -95)], draw: []
 };
@@ -224,12 +224,14 @@ export const SETS = {
   grave:  { name:'The Grave Pack',    side:'monsters', depth:0.5, says:'Three of a kind. They only know how to attack.', pick:['leech', 'leech', 'leech'] },
   boss:   { name:'Ashmaw',            side:'monsters', depth:1, says:'The boss. Fire, and what fire leaves behind.', pick:['ashmaw'] }
 };
+// Whoever comes out of a pack (packs.js) has all of its data with it, in def.kit. The tables above are for a bare entry of this file.
+export const styleOf = d => d.kit ? d.kit.style : STYLE[d.id], feelOf = d => d.kit ? d.kit.feel : FEEL[d.id], beatsOf = d => d.kit ? d.kit.chain : CHAINS[d.id];
 export const byId = Object.fromEntries([...KNIGHTS, ...MONSTERS].map(d => [d.id, d]));
 export const activesOf = d => d.attacks || [...d.ether, ...d.element].filter(s => s.kind === 'active');
 export const statsOf = d => d.cls ? { ...CLASSES[d.cls], ...d.build } : { weight: d.armour > 0.2 ? 3 : 2, burst:[2.4, 0.24, 3.4], ...d };
 /** One beat of a knight's chain. The last beat is the heavy one. */
-export const strikeOf = (d, i = 0) => { const c = statsOf(d), more = d.element[0].reachPlus || 0, B = CHAINS[d.id].beats, b = B[i % B.length], t = c.swing * (b.slow || 1);
-  return A('strike', CHAINS[d.id].name, 'arc', [0, c.reach + more], { power:16 * (b.x || 1), wind:b.wind || t * 0.42, time:b.time || t, leap:b.leap, move:'strike', cool:0, cuts:[b.cut], step:b.step, beat:i % B.length, last:i % B.length === B.length - 1, says:'The weapon alone. Costs nothing and builds aura.' }); };
+export const strikeOf = (d, i = 0) => { const c = statsOf(d), more = d.element[0].reachPlus || 0, chain = beatsOf(d), B = chain.beats, b = B[i % B.length], t = c.swing * (b.slow || 1);
+  return A('strike', chain.name, 'arc', [0, c.reach + more], { power:16 * (b.x || 1), wind:b.wind || t * 0.42, time:b.time || t, leap:b.leap, move:'strike', cool:0, cuts:[b.cut], step:b.step, beat:i % B.length, last:i % B.length === B.length - 1, says:'The weapon alone. Costs nothing and builds aura.' }); };
 export const cutsOf = (d, sk) => !d.cls ? [] : sk.cuts || (PATHS[sk.move] || []).map(c => d.weapon === 'Dual blades' && !c.thrust && sk.move === 'spin' ? { ...c, hand:'both' } : c);
 /** One basic, ready to be used by this knight. The left blade takes the returning cuts of a knight with two. */
 export const basicOf = (d, id) => {
