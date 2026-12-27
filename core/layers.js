@@ -2,7 +2,7 @@
  *   const dungeon = buildDungeon(43);  const layers = createLayers(dungeon);  layers.step(dt);
  *   dungeon.rooms, .corridors   of every floor together. A room's id is its place in rooms, and room.floor says which floor it is on
  *   buildDungeon(43, 5)           five floors instead of three, all alike
- *   buildDungeon(43, FLOORS)      floors after a plan (floors.js), each with its own angles, looks, roofs, objects and beasts. It is kept as dungeon.plan
+ *   buildDungeon(43, FLOORS)      floors after a plan (floors.js), each with its own angles, looks, roofs, objects, traps and beasts. It is kept as dungeon.plan
  *   dungeon.floors              the home page of each floor, the top one first. It is a field, and floors grow by more pages beside it (growth.js)
  *   dungeon.turns               how far each floor has turned, in radians
  *   dungeon.stairs              [{ a, b, open, soon, shut }]. a is the room above, b the one below. soon: about how many seconds until they stand over
@@ -19,11 +19,13 @@
  */
 import { createDrift, TICK } from './drift.js';
 import { RIM } from './dungeon.js';
-import { checkPlan } from './floors.js';
+import { checkPlan, packsOf } from './floors.js';
 import { addPage, fieldFor, gatesOf } from './growth.js';
 import { furnish } from './objects.js';
 import { between, mkRng } from './rng.js';
-import { areaOf, innerRadius } from './room.js';
+import { areaOf, innerRadius, lairOf } from './room.js';
+import { byId } from './roster.js';
+import { layTraps } from './traps.js';
 
 const LINKS = 4, ENOUGH = 3, // stairs between two floors, where there are rooms for them, and the least there should be with a plan
   HOME = [14, 34],          // rooms on the first page of a floor with a plan
@@ -59,7 +61,7 @@ export function buildDungeon(seed, floorsOr = 3) {
   else {                                                                  // one for each two floors in turn, so that no floor uses up the rooms of the next
     const ways = floors.slice(1).map((_, k) => ({ all:waysDown(k), n:0 }));
     for (const [most, upTo] of [[0.3, LINKS], [0.5, ENOUGH], [0.7, ENOUGH], [Infinity, 1]]) for (let n = 0; n < upTo; n++) for (const w of ways) { const hit = w.n < upTo && (most < 1 ? nearest(w.all, most) : any(w.all)); if (hit) { join(hit); w.n++; } }
-    for (const r of dungeon.rooms) furnish(r);
+    for (const r of dungeon.rooms) furnish(r); floors.forEach((f, k) => layTraps(f, plan[k], packsOf(plan[k]).flat().some(id => byId[id].roam === 'keep') ? lairOf(f.rooms)?.id : -1));
   }
   for (const f of floors) f.gates = gatesOf(f); look(dungeon); return dungeon;
 }

@@ -12,23 +12,26 @@
  *   you.near                the passages that exist now, two at most: the one you are in, or those behind the doors that are nearest and before you
  *   you.dark                0 to 1, how dark it is while you go through a stair, or through a door that has no passage
  *   you.been                the rooms you have been in
- *   you.events.splice(0)    { type:'enter', room, from }, { type:'passage', to } on the way out of a room, and { type:'back', room } if you turned round and are in it again
+ *   you.events.splice(0)    { type:'enter', room, from }, { type:'passage', to } on the way out of a room, and { type:'back', room } if you turned round and are in it again.
+ *                           { type:'trap', room, kind, n } when you step into trap n of a room (traps.js), which life.trip(room, n) then sets off, and { type:'trap', room:null, to, kind, n } for one in a passage. That goes off by itself, also when you only brush past it
+ *   you.trapsOf(passage)    how the traps of a passage stand, as trapsOn does for a room
  *
- * Nobody sees you, and walking itself changes nothing. A dungeon that grows is told where you are by life.visit (life.js). A door leads to the room its record says, a stair only while it is open.
+ * Nobody sees you, no trap hurts you, and walking itself changes nothing. A dungeon that grows is told where you are by life.visit (life.js). A door leads to the room its record says, a stair only while it is open.
  * In a dungeon after a plan you walk the passage behind a door, and may turn round in it. In any other a door leads straight to the next room.
  */
 import { DOOR, corridorOf, keepPassage, passageOf, seatOf } from './passages.js';
 import { doorAt, doorTo, fromWall, keepIn, wallsOf } from './room.js';
+import { inTrap, pass, setOff, trapStates } from './traps.js';
 
 export const PACE = 2.6;                                  // metres a second
-const TURN = 1.9, AIR = 0.6, WELL = 1.6, PASS = 0.7,      // radians a second, metres kept from a wall and from the middle of a stair, seconds through a door
+const TURN = 1.9, AIR = 0.6, BRUSH = 0.35, WELL = 1.6, PASS = 0.7,      // radians a second, metres kept from a wall, from which a trap in a passage goes off, and kept from the middle of a stair, seconds through a door
   STEP = 1 / 30, ARMS = 0.8,                              // the longest step at once, metres kept from a body
   SILL = 0.02, SLIDE = 2, EXIST = 2,                      // how much nearer than AIR a door takes you, metres a second towards its middle, passages at once
   CLOSE = 1.5, CLEAR = [0.72, 0.84];                      // metres within which a door may be seen beside you, and how straight away from it you look when it is not: for it to come back, and for it to go
 
 export function createWalk(dungeon, id = 0, { dark = false } = {}) {
-  const { rooms } = dungeon, onFoot = !!dungeon.plan && !dark, made = new Map();      // made: the doors that a passage was made for
-  const you = { room:id, passage:null, s:0, off:0, side:0, toward:id, seen:id, near:[], rooms, seat:(p, id) => seatOf(rooms, p, id), x:0, y:0, z:0, look:0, tilt:0.04, dark:0, going:null, moving:false, been:new Set(), events:[], enter, turn, step };
+  const { rooms } = dungeon, onFoot = !!dungeon.plan && !dark, made = new Map(), snares = new WeakMap(); let trod = [];      // made: the doors that a passage was made for. trod: the traps you stand in
+  const you = { room:id, passage:null, s:0, off:0, side:0, toward:id, seen:id, near:[], rooms, seat:(p, id) => seatOf(rooms, p, id), x:0, y:0, z:0, look:0, tilt:0.04, dark:0, going:null, moving:false, been:new Set(), events:[], enter, turn, step, trapsOf:p => { if (!snares.has(p)) snares.set(p, trapStates(p.traps)); return snares.get(p); } };
   const here = () => rooms[you.room], face = (x, z) => { you.look = Math.atan2(-x, -z); you.tilt = 0.04; };
   const away = (x, z, d) => { const dx = you.x - x, dz = you.z - z, far = Math.hypot(dx, dz); if (far < d) { you.x = x + (far ? dx / far : 0) * d; you.z = z + (far ? dz / far : 1) * d; } };
   const inside = () => Object.assign(you, keepIn(here(), wallsOf(here()), you.x, you.z, AIR));
@@ -95,7 +98,13 @@ export function createWalk(dungeon, id = 0, { dark = false } = {}) {
     for (const u of bodies) if (u.alive) away(u.x, u.z, u.r + ARMS);
     if (here().stair) away(here().stair.x, here().stair.z, WELL); inside();
   }
-  function step(dt, input = {}, bodies = []) { const n = Math.max(1, Math.ceil(dt / STEP - 1e-9)), was = you.room; for (let i = 0; i < n; i++) one(dt / n, input, you.room === was ? bodies : []); look(); }
+  /** Traps you have stepped into, and those in passages, which nobody else moves on. */
+  function tread(dt) {
+    for (const q of you.near) if (q.traps.length) for (const s of you.trapsOf(q)) pass(s, dt);
+    const p = you.passage, L = (p ? p.traps : here().traps) || [], now = L.filter(t => inTrap(t, you.x, you.z)); if (p) L.forEach((t, n) => { if (inTrap(t, you.x, you.z, BRUSH)) setOff(you.trapsOf(p)[n]); });      // in a passage it goes off when you brush past
+    for (const t of now) if (!trod.includes(t)) you.events.push({ type:'trap', room:p ? null : you.room, ...(p ? { to:you.toward } : {}), kind:t.kind, n:L.indexOf(t) }); trod = now;
+  }
+  function step(dt, input = {}, bodies = []) { const n = Math.max(1, Math.ceil(dt / STEP - 1e-9)), was = you.room; for (let i = 0; i < n; i++) one(dt / n, input, you.room === was ? bodies : []); look(); tread(dt); }
 
   enter(id); you.events.length = 0; return you;
 }

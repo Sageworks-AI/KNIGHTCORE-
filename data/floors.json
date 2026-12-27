@@ -414,6 +414,7 @@
    "traps": [
     "falling"
    ],
+   "trapsInRoom": 2,
    "lives": [
     "watcher"
    ],
@@ -465,6 +466,7 @@
    "traps": [
     "blade"
    ],
+   "trapsInRoom": 2,
    "lives": [
     "silt",
     "coil"
@@ -525,6 +527,7 @@
    "traps": [
     "fire"
    ],
+   "trapsInRoom": 2,
    "lives": [
     "ashmaw",
     "coil",

@@ -12,11 +12,13 @@ import * as THREE from 'three';
 import { MAP_K } from '../core/dungeon.js';
 import { D2R, TAU, isAcute } from '../core/geometry.js';
 import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
+import { ceilingAt } from '../core/measure.js';
 import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, onWay, openFor, wallsOf, wayBetween } from '../core/room.js';
 import { blocks, doorway, glowTex, makeTextures, matter } from './blocks.js';
 import { overhead } from './hall.js';
 import { stand } from './objects.js';
+import { lay } from './traps.js';
 import { stairwell } from './stairs.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -346,6 +348,7 @@ export function createRoomView({ stage, canvas, model, onPick = () => {} }) {
       for (const q of things.flames) torches.push({ light:{}, flame:q.f, glow:q.h, phase:q.p, base:0 });
       if (M && roomData.roof) { const over = overhead({ room:roomData, M, spec:wallSpec, top:{ value:200 }, outside:true }); add(over.vault); over.set(wallH); roof = [over.vault, ...things.hung].map(o => ({ o, y:o.position.y })); }
     }
+    if (roomData.traps?.length) { const M = model.metrics, snares = lay({ traps:roomData.traps, top:(x, z) => M ? ceilingAt(M, roomData, wallH, x, z) : wallH }); snares.draw([], wallH); add(snares.root); }
     const centre = add(new THREE.PointLight(groundSpec.molten?0xff5a10:col, groundSpec.molten?0.9:0.35, floorR*2.4));
     centre.position.set(0,0.6,0);
     ambient.color.copy(lamp).lerp(new THREE.Color('#ffffff'),0.35);

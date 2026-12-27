@@ -2,6 +2,7 @@
  *   const way = buildWay({ rooms, p, M });  scene.add(way.root);      // in the measure of the passage. The page puts root where a room has it (seatOf)
  *   way.veil(id)     the dark in the doorway at the end where room id is, for as long as nothing behind it is drawn
  *   way.flames       its torches, { f, h, x, p }, to be moved as those of a room are
+ *   way.snares       its traps (traps.js), if it has any: way.snares.draw(states)
  *   way.end()        let go of all of it
  *
  * Walls, ground and light run over from the look of one room to the look of the other: more and more blocks are of the other kind.
@@ -13,6 +14,7 @@ import { edge, nearest, spotAt, wallsOfPassage } from '../core/passages.js';
 import { mkRng } from '../core/rng.js';
 import { doorTo } from '../core/room.js';
 import { glowTex, grainTex } from './blocks.js';
+import { lay } from './traps.js';
 
 const LAMPS = 5, EVERY = 4.2, REACH = 7.5, FLAT = 0.55,      // torches at most, metres from one to the next, how far one shines, how far blocks stand out next to those of a room
   DAY = 0xb9cdf2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), soft = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -119,8 +121,9 @@ export function buildWay({ rooms, p, M }) {
   const matter = new THREE.ShaderMaterial({ uniforms, vertexShader:VERTEX, fragmentShader:FRAGMENT, side:THREE.DoubleSide, extensions:{ derivatives:true } }), plain = matter.clone(); Object.assign(plain.uniforms, uniforms, { grained:{ value:0 } });
   for (const shape in parts) { const L = parts[shape]; if (!L.length) continue; const src = geoOf(shape), geo = new THREE.InstancedBufferGeometry(); geo.index = src.index; geo.attributes.position = src.attributes.position; geo.attributes.uv = src.attributes.uv; const T = new Float32Array(L.length * 4), m = new THREE.InstancedMesh(geo, matter, L.length); L.forEach((q, i) => { T.set(q.t, i * 4); m.setMatrixAt(i, q.m); }); geo.setAttribute('tone', new THREE.InstancedBufferAttribute(T, 4)); m.frustumCulled = false; root.add(m); }
   { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(FP, 3)); geo.setAttribute('tone', new THREE.Float32BufferAttribute(FT, 4)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(FU, 2)); const m = new THREE.Mesh(geo, plain); m.frustumCulled = false; root.add(m); }
-  return { p, root, flames, lift:up, veil:id => veils[id],
-    end() { root.parent?.remove(root); root.traverse(o => { if (o.isInstancedMesh) { o.geometry.index = null; o.geometry.deleteAttribute('position').deleteAttribute('uv'); o.dispose(); } if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material !== matter) o.material.dispose(); }); if (kept) { matter.dispose(); plain.dispose(); } else kept = [matter, plain]; } };
+  const snares = p.traps.length ? lay({ traps:p.traps, top:(x, z) => { const q = nearest(p, x, z); return q.y + high; } }) : null; if (snares) root.add(snares.root);
+  return { p, root, flames, snares, lift:up, veil:id => veils[id],
+    end() { root.parent?.remove(root); root.traverse(o => { if (o.isInstancedMesh && o.material === matter) { o.geometry.index = null; o.geometry.deleteAttribute('position').deleteAttribute('uv'); o.dispose(); } if (o.geometry && !o.isSprite) o.geometry.dispose(); if (o.material && o.material !== matter) o.material.dispose(); }); if (kept) { matter.dispose(); plain.dispose(); } else kept = [matter, plain]; } };
 }
 
 /** What is left of a block round an opening: { x, wide, low, high }. Only square ones can be cut from the side. */

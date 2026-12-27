@@ -121,6 +121,9 @@ Everyone locks onto one foe, and the heavy knight takes the biggest. Nearly kill
 ## Marks on the room
 Skills leave a patch for their element on the floor, and on the wall when they reach it: scorch, frost, cracks, burn lines, scour, stain, wet, roots. Plain cuts close to a wall leave a slash. At most 70 at once, or 110 with metrics, fading with time. With metrics limbs leave claw marks, dents and gouges, two marks that meet become a third (steam, live water, blaze, black ice, mud), and a spot that is struck again looks chipped, cracked, then broken. The boss's breath sweeps from wall to wall and scorches both.
 
+## Traps in the room
+A battle asks its room for traps (`room.traps`, see [the dungeon](03-dungeon.md)). They hurt both sides, and a knight can push a foe into one. Damage is a share of a whole life: spikes 12%, blade 14%, stone 15%, fire 8% and a short burn, gas 1.5% every half second, frost none. Stone and spikes stagger, but not a boss and not somebody inside a technique. In 200 fights in rooms with a trap, a set of three knights against what lives on that floor, the winning side changed in 5. With evenly matched sets it changed in 51, where another seed alone changes 80. A room without traps gives the same fight as before, so there is no new version of the rules.
+
 ## Balance
 100 seeded fights each. The numbers moved a little when the simulation went from 30 steps a second to the 60 that the game uses. The rules did not change.
 

@@ -13,6 +13,7 @@ import { RIM, buildField } from './dungeon.js';
 import { dress } from './floors.js';
 import { furnish } from './objects.js';
 import { areaOf, placeDoors } from './room.js';
+import { layTraps } from './traps.js';
 
 export const SIDES = [{ name:'N', dx:0, dy:-1 }, { name:'E', dx:1, dy:0 }, { name:'S', dx:0, dy:1 }, { name:'W', dx:-1, dy:0 }];
 const LEAST = 8, MOST = 40;       // rooms on a new page
@@ -48,7 +49,7 @@ export function grow(dungeon, page, side) {
     const c = { from:o.gates[back], to:made.gates[s], out:true }; dungeon.corridors.push(c); made.corridors.push(c); o.corridors.push(c);       // out: it leads off the page
     for (const [a, b] of [[c.from, c.to], [c.to, c.from]]) { const r = dungeon.rooms[a], way = (to, soft) => ({ to, dx:dungeon.rooms[to].x - r.x, dz:dungeon.rooms[to].y - r.y, soft }); r.doors = placeDoors(r, [...r.doors.map(d => way(d.to, d.soft)), way(b, false)]); hung.add(a); }
   });
-  if (dungeon.plan) for (const r of new Set([...made.rooms, ...[...hung].map(i => dungeon.rooms[i])])) furnish(r); return { page:made, hung:[...hung] };
+  if (dungeon.plan) for (const r of new Set([...made.rooms, ...[...hung].map(i => dungeon.rooms[i])])) furnish(r); layTraps(made, dungeon.plan?.[floor]); return { page:made, hung:[...hung] };
 }
 /** The page of a tile, with the pages on the way to it from home. open(page, side) makes one. */
 export function reachPage(dungeon, floor, px, py, open = (p, side) => grow(dungeon, p, side).page) {

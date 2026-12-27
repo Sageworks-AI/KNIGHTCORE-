@@ -16,7 +16,7 @@ const EDGE = 44;                   // room around the page for rooms that stand 
 // Pictures are kept until the room's look changes
 const kept = new WeakMap();
 function picture(room) {
-  const key = JSON.stringify([room.look, room.doors, room.outer, room.roof, room.objects]); let had = kept.get(room);
+  const key = JSON.stringify([room.look, room.doors, room.outer, room.roof, room.objects, room.traps]); let had = kept.get(room);
   if (!had || had.key !== key) kept.set(room, had = { key, svg:roomSvg(room) });
   return had.svg;
 }

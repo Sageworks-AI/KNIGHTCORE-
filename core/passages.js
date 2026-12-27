@@ -1,7 +1,7 @@
 /* The passages between two rooms, for whoever goes on foot. Only a dungeon after a plan (floors.js) has them.
  *   const p = passageOf(dungeon, corridor);      // null for a corridor without doors, and in a dungeon without a plan
  *
- *   { kind, a, b, line, wide, high, drop, seed, long, soft, peak, twin, ribs, windows, falls }
+ *   { kind, a, b, line, wide, high, drop, seed, long, soft, peak, twin, ribs, windows, falls, traps }
  *
  * a, b      the ids of the rooms it joins                   kind   one of PASSAGES, out of the entry of its floor
  * line      a few straight pieces, [{ x, y, z }] in metres, in the measure of room a: it starts in the middle of a's door and leaves it straight, and comes straight into b's door.
@@ -10,6 +10,7 @@
  * peak      how steeply its roof climbs from the walls to the middle, in degrees at a and at b
  * drop      how deep it goes, in metres                     long   metres along line
  * ribs, windows, falls   what stands at which metre: [at], [{ at, side, wide, low, high }], [{ at, half, side, out, of }]. side is 1 or -1, as in spotAt
+ * traps     none, or one as in a room (traps.js), with { at, side } as well. It ends short of the middle, so there is always a way past it
  *
  * ANGLES  a bent one turns by the outside angle of room a. The slope of a sloping one, and the pitch of every roof, is a quarter of it. The bays of a gallery are as long as its half makes them.
  *         A ring has a corner at every outside angle.
@@ -21,6 +22,7 @@ import { extAngle } from './geometry.js';
 import { METRICS } from './metrics.js';
 import { mkRng } from './rng.js';
 import { doorAt, doorTo, fromWall, onWay, wallsOf, wayBetween } from './room.js';
+import { trapOnWay } from './traps.js';
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), gap = (p, q) => Math.hypot(q.x - p.x, q.z - p.z);
 const UNIT = 0.16,           // metres to a unit of the map
@@ -41,7 +43,7 @@ export function passageOf({ plan, rooms }, corridor) {
   if (!plan || corridor.through) return null; const M = METRICS.passages, [a, b] = rooms[corridor.from].seed <= rooms[corridor.to].seed ? [corridor.from, corridor.to] : [corridor.to, corridor.from], A = rooms[a], B = rooms[b];
   const p = mouth(A, b), q = mouth(B, a); if (!p || !q) return null;
   const seed = (Math.imul(A.seed, 31) + B.seed) >>> 0, rng = mkRng(seed), soft = !!corridor.soft, { kind, wide:times } = kindOf(plan, A.floor, soft, rng), K = M.kinds[kind], wide = Math.round(K.wide * times * (soft ? M.soft : 1) * 100) / 100, half = wide / 2, turn = extAngle(A.sides);
-  const P = { kind, a, b, line:null, wide, high:K.high, drop:0, seed, long:0, soft, peak:[turn / 4, extAngle(B.sides) / 4], twin:null, ribs:NONE, windows:NONE, falls:NONE };
+  const P = { kind, a, b, line:null, wide, high:K.high, drop:0, seed, long:0, soft, peak:[turn / 4, extAngle(B.sides) / 4], twin:null, ribs:NONE, windows:NONE, falls:NONE, traps:NONE };
 
   // the way on the map, made as long as is pleasant on foot. All of it as seen from door a: x ahead, y to the side
   const way = wayBetween(A, B), dir = Math.atan2(-p.nz, -p.nx), T = wrap(Math.atan2(q.nz, q.nx) - dir), hand = rng() < 0.5 ? 1 : -1, share = rng();
@@ -60,7 +62,7 @@ export function passageOf({ plan, rooms }, corridor) {
     if (lengthOf(L.line) > M.long[1]) bad += 99;                                                            // nor longer than is pleasant
     if (bad < least1) { least1 = bad; Object.assign(P, L); } if (!bad) break;
   }
-  finish(P, K, turn, rng, share); return P;
+  finish(P, K, turn, rng, share); if (corridor.trap) P.traps = trapOnWay(P, corridor.trap, spotAt, A.sides); return P;
 }
 
 // ── the way it runs ──

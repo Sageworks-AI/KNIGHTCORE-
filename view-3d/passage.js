@@ -15,7 +15,8 @@
  */
 import * as THREE from 'three';
 import { sectorOf } from '../core/battle.js';
-import { headOf, riseTo } from '../core/measure.js';
+import { ceilingAt, headOf, riseTo } from '../core/measure.js';
+import { METRICS } from '../core/metrics.js';
 import { isAcute, isObtuse } from '../core/geometry.js';
 import { GROUNDS, MIX, PASSAGE_LOOKS, WALLS, lightHex } from '../core/looks.js';
 import { STEP, fixed } from '../core/play.js';
@@ -23,11 +24,13 @@ import { spotAt } from '../core/passages.js';
 import { mkRng } from '../core/rng.js';
 import { clearSpot, cornersOf, doorAt, fromWall, inDoor, keepIn, makePassage, openFor, sizeOf, stretches, wallsOf } from '../core/room.js';
 import { FEEL, statsOf } from '../core/roster.js';
+import { trapsOn } from '../core/traps.js';
 import { beastAura } from './aura.js';
 import { blocks, doorway, glowTex, makeTexture, makeTextures, matter } from './blocks.js';
 import { ETHER, GLOW, make, strikeAt } from './figures.js';
 import { bandOf, raise } from './hall.js';
 import { stand } from './objects.js';
+import { lay } from './traps.js';
 import { createMarks } from './marks.js';
 import { stairwell } from './stairs.js';
 import { buildWay } from './way.js';
@@ -69,7 +72,7 @@ const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
   let clock2 = 0, shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, signTex, duelText = '';
-  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, things = null, tall = 0, metric = null, bits, bitList = [], fx = [], run = null, late = 0, fight, figs = new Map(), live = true, follows = false, hung = null, well = null, veils = [], lit = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
+  let marks, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, things = null, snares = null, tall = 0, metric = null, bits, bitList = [], fx = [], run = null, late = 0, fight, figs = new Map(), live = true, follows = false, hung = null, well = null, veils = [], lit = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
   // ── the passage ──
@@ -107,6 +110,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     });
     if (M) { upper = raise({ room, M, spec:W, sides, walls, doors:ways, rng, glow }); lids = [upper.vault, ...(room.long || room.roof && isObtuse(room.sides) ? [] : ceiling(W, H).slice(1))]; rise(0); } else if (!room.long) lids = ceiling(W); for (const l of lids) hall.add(l);
     things = room.objects ? stand({ room, M, look:L, lamp:mixed ? new THREE.Color(MIX[0]) : lamp, glow }) : null; if (things) { hall.add(things.root); flames.push(...things.flames); walls.push(...things.onWalls); lids.push(...things.hung); rise(0); }
+    snares = room.traps?.length ? lay({ traps:room.traps, top:topOf(room, M) }) : null; if (snares) hall.add(snares.root);
     const at = room; lit = () => { const room = at;
     const far = room.radius + 2; Object.assign(sun.shadow.camera, room.long ? { left:-15, right:15, top:8, bottom:-6, far:30 } : { left:-far, right:far, top:far, bottom:-far, far:40 }); sun.shadow.camera.updateProjectionMatrix();
     const { long, wide } = sizeOf(room), kx = long / 26, kz = wide / 7.4; lamps.forEach((l, i) => { l.position.set(l.home.x * kx, Math.min(2.7, H * 0.8), l.home.z * kz); l.distance = 12 * Math.max(1, kz); l.intensity = L.bright * (room.long ? 1 : 0.75); if (mixed) l.tone = MIX[i]; else l.tone = null; l.base = l.intensity; l.at = l.position.x; });
@@ -115,6 +119,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     };
   }
 
+  const topOf = (room, M) => (x, z, H) => M ? ceilingAt(M, room, H, x, z) : H;
   /** The room as tall as the fight says it is now. When another fight starts here the walls travel there from where they stand, at the speed of the room. */
   function rise(sec = 99) { const M = fight && fight.M; tall = !M ? room.height : calm || !tall ? fight.height : riseTo(M, tall, fight.height, sec); const bent = (room.scale - 1) * 0.5 * (state.chaos || 0); if (upper) upper.set(tall, bent); if (things) things.set(tall * (1 + bent)); }
 
@@ -175,7 +180,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   // ── the passages behind the doors, for whoever walks ──
   const ways = new Map(), spare = new Map(); let seat = null, road = new Map();      // ways: what is drawn of each passage. spare: the hall at the other end of the one you are in. road: where somebody on the way is drawn
-  const pack = () => ({ hall, walls, flames, lids, veils, upper, things, well, lit, INSIDE, tall, room, metric, doors:room.doors, look:room.look }), unpack = h => { ({ hall, walls, flames, lids, veils, upper, things, well, lit, INSIDE, tall, room, metric } = h); };
+  const pack = () => ({ hall, walls, flames, lids, veils, upper, things, snares, well, lit, INSIDE, tall, room, metric, doors:room.doors, look:room.look }), unpack = h => { ({ hall, walls, flames, lids, veils, upper, things, snares, well, lit, INSIDE, tall, room, metric } = h); };
   const fresh = (h, next) => h && h.room === next.room && h.doors === next.room.doors && h.look === next.room.look && h.metric === next.M;
   function forget(id) { const h = spare.get(id); if (h) { drop3d(h.hall); spare.delete(id); } }
   function letGo() { for (const id of [...spare.keys()]) forget(id); for (const w of ways.values()) w.end(); ways.clear(); road.clear(); }
@@ -400,7 +405,15 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   function tell(html) { const s = log; s.insertAdjacentHTML('beforeend', `<div>${html}</div>`); while (s.children.length > 3) s.firstChild.remove(); }
 
   const WHY = { aura:'the aura ran out', stain:'the element core was stained', miss:'a strict technique ends on a miss' };
+  /** A trap goes off (trap), strikes (sprung), or has somebody in it (caught). */
+  function snapped({ type, u, trap }) {
+    const says = METRICS.traps.kinds[trap.kind].says, a = (trap.slice[0] + trap.slice[1]) / 2 * Math.PI / 180, half = trap.slice[1] - trap.slice[0] < 360 ? trap.reach * 0.6 : 0, x = trap.x + Math.cos(a) * half, z = trap.z + Math.sin(a) * half;
+    if (type === 'trap') { if (u) tell(`<b>${u.def.name}</b> sets off ${says}.`); return; }
+    if (type === 'sprung') { if (trap.kind === 'falling') { burst(x, 0.3, z, '#a89a86', 16, 3.2, 0.08); if (!calm) shake = Math.max(shake, 0.07); } else if (trap.kind === 'spikes') burst(x, 0.2, z, '#d8cdb4', 8, 2, 0.05); return; }
+    if (trap.kind !== 'gas') { const f = figs.get(u); if (f) { f.hurt = 1; burst(u.x, f.height * 0.5, u.z, '#ffd9b0', 6, 2.2, 0.05); } }
+  }
   function react(e) {
+    if (e.type === 'trap' || e.type === 'sprung' || e.type === 'caught') { if (gl) snapped(e); return; } if (!e.u) return;                        // marks can meet where nobody is
     const u = e.u, f = figs.get(u), n = u.def.name, y = f ? f.height * 0.55 : 1; if (!f || !gl && e.type !== 'technique') return;
     switch (e.type) {
       case 'contact': { const late = (FEEL[e.by.def.id] || {}).late || 0; if (late) fx.push({ t:0, life:late, step() {}, end() { if (fight.units.includes(u)) impact(e); } }); else impact(e); if (e.kill || e.last && e.weight > 1) bigHit(e); break; }
@@ -492,7 +505,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     }
     for (const f of figs.values()) { const u = f.seen; f.root.visible = true; if (f.onRoad) { if (f.aura) f.aura.m.visible = false; if (f.beast) f.beast.mesh.visible = false; if (f.zone) f.zone.g.visible = false; continue; } if (f.zone) f.zone.g.visible = true; drawCircle(u, f, dt); drawAura(u, f, dt); if (u.bands) drawKill(u, f); f.root.visible = !state.bare || !!u.def.cls; } drawPrey(real); drawGloom(real);
     for (const e of fx) { e.t += dt; e.step(Math.min(1, e.t / e.life)); } { const done = fx.filter(e => e.t >= e.life); fx = fx.filter(e => e.t < e.life); done.forEach(e => e.end()); }
-    drawWaves(); drawDrops(); marks.draw(fight, dt); drawBreath(dt);
+    drawWaves(); drawDrops(); marks.draw(fight, dt); if (snares && snares.traps === room.traps) snares.draw(trapsOn(fight), tall); for (const [q, w] of ways) w.snares?.draw(state.walker.trapsOf(q)); drawBreath(dt);
     const o = draw.o || (draw.o = new THREE.Object3D()); bitList = bitList.filter(b => (b.life -= dt) > 0);
     bitList.forEach((b, i) => { b.vy -= b.fall * dt; b.x += b.vx * dt; b.y = Math.max(0.03, b.y + b.vy * dt); b.z += b.vz * dt; o.position.set(b.x, b.y, b.z); o.rotation.set(b.life * 5, b.life * 7, 0); o.scale.setScalar(b.size * Math.min(1, b.life / b.full * 1.6)); o.updateMatrix(); bits.setMatrixAt(i, o.matrix); bits.setColorAt(i, b.c); });
     bits.count = bitList.length; bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true;

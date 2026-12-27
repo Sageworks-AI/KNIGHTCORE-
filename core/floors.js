@@ -1,23 +1,24 @@
 /* The plan of floors: what each floor of a dungeon is made of, and who lives there.
  *   const dungeon = buildDungeon(43, FLOORS);          // layers.js. Any list of 1 to 20 such entries will do, the top floor first
  *
- *   { id, name, says, colour, sides, looks, roof, objects, passages, traps, lives, stay, crowd }
+ *   { id, name, says, colour, sides, looks, roof, objects, passages, traps, trapsInRoom, lives, stay, crowd }
  *
  * colour    of the floor in a drawing, beside its number        sides     how many sides its rooms may have, 3 to 8
  * looks     { walls, ground, light, or:[{ light }, ...] }: what three rooms out of four wear. The fourth changes one part, as an entry of or says
  * roof      a wish for roofOf (roofs.js)                        objects   the kinds that may stand there (METRICS.objects)
  * passages  kinds of PASSAGES (passages.js), or { kind, wide } for one that is so many times as wide. With several, each corridor gets one by its seed
- * traps     kinds of TRAPS, not built yet
+ * traps     kinds of TRAPS (traps.js). A few of its rooms have one, and those of the kinds that fit a passage are in a few of those
+ * trapsInRoom   how many a room may have at most, 1 or 2. Without it 1
  * lives     ids of monsters. A list among them is a pack: it has one home and keeps together. One who never leaves its room (roam keep) lives on the last floor
  * stay      seconds until a knight has had enough of the floor  crowd     the most monsters on its home page. Below that there is one for every eight rooms, and every pack at least once
  *
- * checkPlan(plan) gives the plan back, or throws and says all that is wrong with it. stay, crowd, colour, roof, objects, passages and traps may be left out.
+ * checkPlan(plan) gives the plan back, or throws and says all that is wrong with it. stay, crowd, colour, roof, objects, passages, traps and trapsInRoom may be left out.
  */
 import { GROUNDS, LIGHTS, WALLS } from './looks.js';
 import { METRICS } from './metrics.js';
 import { MONSTERS } from './roster.js';
 
-export const PASSAGES = Object.keys(METRICS.passages.kinds), TRAPS = ['spikes', 'blade', 'falling', 'fire', 'frost', 'gas'];
+export const PASSAGES = Object.keys(METRICS.passages.kinds), TRAPS = Object.keys(METRICS.traps.kinds);
 export const STAY = 70, CROWD = 6;                                         // where an entry does not say
 
 export const FLOORS = [
@@ -44,13 +45,13 @@ export const FLOORS = [
     passages:['broken'], traps:['gas'], lives:['silt'], stay:30, crowd:2 },
   { id:'geode', name:'The Geode', says:'Sharp facets, three or eight.', colour:'#a98bff', sides:[3, 8],
     looks:{ walls:'crystal', ground:'earth', light:'arcane', or:[{ light:'ice' }, { ground:'tile' }] }, roof:{ vault:['fold'], pitch:[45, 60] }, objects:['rubble', 'slab', 'chain'],
-    passages:['bent'], traps:['falling'], lives:['watcher'], stay:30, crowd:3 },
+    passages:['bent'], traps:['falling'], trapsInRoom:2, lives:['watcher'], stay:30, crowd:3 },
   { id:'rings', name:'The Rings', says:'A dome in three rings over eight walls.', colour:'#35d3b4', sides:[8],
     looks:{ walls:'stone', ground:'tile', light:'mixed', or:[{ ground:'flag' }, { walls:'brick' }] }, roof:{ vault:['dome'], tiers:[3, 3], pitch:[40, 50] }, objects:['ring', 'bowl', 'chain'],
-    passages:['ring'], traps:['blade'], lives:['silt', 'coil'], stay:30, crowd:3 },
+    passages:['ring'], traps:['blade'], trapsInRoom:2, lives:['silt', 'coil'], stay:30, crowd:3 },
   { id:'furnace', name:'The Furnace', says:'The highest roof of all, and open.', colour:'#ff5236', sides:[6, 8],
     looks:{ walls:'basalt', ground:'lava', light:'blood', or:[{ light:'torch' }, { walls:'stone' }] }, roof:{ vault:['spire', 'tent'], pitch:[50, 60], tiers:[2, 3], open:1, hole:'top', tall:2.3 }, objects:['bowl', 'chain', 'pillar'],
-    passages:[{ kind:'straight', wide:1.6 }], traps:['fire'], lives:['ashmaw', 'coil', 'watcher'], stay:180, crowd:4 }
+    passages:[{ kind:'straight', wide:1.6 }], traps:['fire'], trapsInRoom:2, lives:['ashmaw', 'coil', 'watcher'], stay:180, crowd:4 }
 ];
 
 /** Those who live on a floor, as packs. Most are a pack of one. */
@@ -69,7 +70,7 @@ export function checkPlan(plan) {
     no(F.roof === undefined || F.roof && typeof F.roof === 'object', 'roof is a wish'); every(F.roof?.vault, v => has(vaults, v), `roof.vault is a list out of ${Object.keys(vaults).join(', ')}`);
     if (list(F.roof?.vault).length) for (const n of list(F.sides)) no(F.roof.vault.some(v => vaults[v]?.fits.includes(n)), `no roof in roof.vault goes with ${n} sides`);
     no(F.roof?.hole === undefined || ['top', 'side'].includes(F.roof.hole), 'roof.hole is top or side'); no(F.roof?.tall === undefined || F.roof.tall >= 0.7 && F.roof.tall <= 2.5, 'roof.tall is between 0.7 and 2.5');
-    every(F.objects, o => has(METRICS.objects.kinds, o), `objects are out of ${Object.keys(METRICS.objects.kinds).join(', ')}`, F.objects !== undefined); every(F.passages, p => PASSAGES.includes(p) || PASSAGES.includes(p?.kind) && (p.wide === undefined || p.wide > 0), `passages are out of ${PASSAGES.join(', ')}`); every(F.traps, t => TRAPS.includes(t), `traps are out of ${TRAPS.join(', ')}`);
+    every(F.objects, o => has(METRICS.objects.kinds, o), `objects are out of ${Object.keys(METRICS.objects.kinds).join(', ')}`, F.objects !== undefined); every(F.passages, p => PASSAGES.includes(p) || PASSAGES.includes(p?.kind) && (p.wide === undefined || p.wide > 0), `passages are out of ${PASSAGES.join(', ')}`); every(F.traps, t => TRAPS.includes(t), `traps are out of ${TRAPS.join(', ')}`); no(F.trapsInRoom === undefined || [1, 2].includes(F.trapsInRoom), 'trapsInRoom is 1 or 2');
     every(F.lives, p => [].concat(p).length > 0 && [].concat(p).length < 5 && [].concat(p).every(id => has(beasts, id)), `lives is a list of monsters, or of packs of up to four: ${Object.keys(beasts).join(', ')}`, true);
     const keeps = list(F.lives).flat().filter(id => beasts[id]?.roam === 'keep').length; no(!keeps || k === plan.length - 1 && keeps === 1 && list(F.lives).some(p => !Array.isArray(p) && beasts[p]?.roam === 'keep'), 'one who keeps a room lives on the last floor, once, and alone');
     no(F.stay === undefined || F.stay > 0, 'stay is in seconds'); no(F.crowd === undefined || Number.isInteger(F.crowd) && F.crowd > 0, 'crowd is a whole number'); no(F.colour === undefined || /^#[0-9a-f]{6}$/i.test(F.colour), 'colour is #rrggbb');

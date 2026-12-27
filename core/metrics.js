@@ -168,5 +168,15 @@ const passages = {
     ring:{ wide:1.9, high:2.6, least:10, core:0.9, says:'a passage that goes round' }
   }
 };
+/** Traps (traps.js). rooms, ways: at most this share of the rooms and of the passages has one. pass: metres kept clear of one by who knows it. leave: the share of a life that no trap touches.
+ *  kinds: warn, lasts and every in seconds: how long it can be seen coming, how long it strikes, and how long it rests. force: hundredths of a whole life, in gas at every half second. passage: whether it can be in one. says: in words. */
+const traps = {
+  rooms:0.2, ways:0.1, pass:0.5, leave:0.1,
+  kinds:{
+    spikes:{ warn:0.9, lasts:0.8, every:7, force:12, passage:true, says:'a plate with spikes under it' },   blade:{ warn:1.1, lasts:0.6, every:8, force:14, passage:true, says:'a blade that swings' },
+    falling:{ warn:1.2, lasts:0.4, every:10, force:15, passage:true, says:'a loose stone in the roof' },    fire:{ warn:1, lasts:1.2, every:9, force:8, says:'a spout of fire in the wall' },
+    frost:{ warn:0.9, lasts:5, every:8, force:0, says:'a floor that freezes' },                             gas:{ warn:1.2, lasts:5, every:10, force:1.5, says:'gas in one corner' }
+  }
+};
 
-export const METRICS = { bodies, growth, sizes, tempos, ranks, strides, moves, beasts, rhythm, balance, ends, frenzy, cull, auras, auraStates, marks, reactions, wear, rooms, structures, roofs, objects, passages };
+export const METRICS = { bodies, growth, sizes, tempos, ranks, strides, moves, beasts, rhythm, balance, ends, frenzy, cull, auras, auraStates, marks, reactions, wear, rooms, structures, roofs, objects, passages, traps };

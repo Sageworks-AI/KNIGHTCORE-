@@ -18,6 +18,8 @@
  * PLAN      in a dungeon after a plan (floors.js) each floor has the monsters its entry names, and they never leave it, whatever the dial says. Those of a pack go where
  *           its first one goes, and so do the knights of a set. A knight stays as long as the entry says, then goes down if a stair does. It goes back up only to a floor it left
  *           half an hour ago. One who falls comes back on the page where another of its set stands.
+ * TRAPS     (traps.js) go off where nobody fights too, and wound whoever is in them. Monsters know those of their floor and walk round them. A knight does once it has been in the room when one went off, and tells the others there.
+ *           In a fight nobody looks out for them.
  * GROWTH    a dungeon of pages (growth.js) has no end. When a knight reaches the room at the side of a page, the next page is there, and life with it.
  *           Knights who know every room next door go to the nearest one that no knight has seen.
  *           The home pages never sleep. Any other page does, unless a knight is on it or could step onto it: its rooms, monsters and marks stand still.
@@ -32,9 +34,11 @@ import { ELEMENTS, affinity } from './elements.js';
 import { CROWD, STAY as LONG, packsOf } from './floors.js';
 import { grow, reachPage } from './growth.js';
 import { createLayers } from './layers.js';
+import { furnish } from './objects.js';
 import { between, mkRng } from './rng.js';
-import { areaOf, doorAt, doorTo, innerRadius, onMap, onWay, wayBetween } from './room.js';
+import { doorAt, doorTo, innerRadius, lairOf, onMap, onWay, wayBetween } from './room.js';
 import { KNIGHTS, MONSTERS, SETS } from './roster.js';
+import { badSpot, bear, pastTraps, setOff, springs, trapsOn } from './traps.js';
 import { World } from './world.js';
 
 const FULL = 5,               // this many in a room is a crowd
@@ -81,8 +85,8 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   const say = (type, o) => { if (events.length < 200) events.push({ type, at:time, ...o }); };
   let time = 0, owed = 0; field.chaos ??= 0;
 
-  const start = 0, last = field.floors ? field.floors.length - 1 : 0, floorOf = def => Math.round((SETS[def.set].depth ?? 0) * last), deepest = rooms.filter(r => r.floor === last && r.id !== start && !r.stair);
-  const plan = field.plan || null, bands = monsters.map(m => m.pack ? m : { pack:[m] }), lair = bands.some(b => b.pack.some(id => defs[id].roam === 'keep')) && rooms.length > 2 && deepest.length ? deepest.sort((a, b) => areaOf(b) - areaOf(a) || b.outer - a.outer)[0].id : -1;
+  const start = 0, last = field.floors ? field.floors.length - 1 : 0, floorOf = def => Math.round((SETS[def.set].depth ?? 0) * last), deepest = lairOf(rooms.filter(r => r.floor === last));
+  const plan = field.plan || null, bands = monsters.map(m => m.pack ? m : { pack:[m] }), lair = bands.some(b => b.pack.some(id => defs[id].roam === 'keep')) && rooms.length > 2 && deepest ? deepest.id : -1;
 
   // ── everyone ──
   const known = new Set();                                               // rooms some knight has been in
@@ -90,7 +94,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   air.pageOf = b => b ? pages ? pages[b.actor.page] : field : {};
   function enlist(id, where, lead = null) {
     const i = actors.length, def = defs[id], side = def.cls ? 'knights' : 'monsters';
-    const a = { id:i, def, side, unit:null, room:null, from:null, to:null, t:0, stairs:false, floor:0, x:0, y:0, goal:null, wait:0, seen:new Map(), gaveUp:new Map(), floorAt:0, home:0, page:0, on:[], turn:0, cast:null, castAt:between(rng, 4, 14), left:0, backAt:0, fellAt:null, lead, pack:lead ? lead.pack : [] }; a.pack.push(a);
+    const a = { id:i, def, side, unit:null, room:null, from:null, to:null, t:0, stairs:false, floor:0, x:0, y:0, goal:null, wait:0, seen:new Map(), wary:new Set(), round:null, gaveUp:new Map(), floorAt:0, home:0, page:0, on:[], turn:0, cast:null, castAt:between(rng, 4, 14), left:0, backAt:0, fellAt:null, lead, pack:lead ? lead.pack : [] }; a.pack.push(a);
     a.body = { id:i, actor:a, side, on:false, el:def.el || def.els[0], x:0, y:0, vx:0, vy:0, hp:100, max:100, level:1, phase:0, wait:0, held:false, burn:0, burnBy:null, drench:0, cold:0, frozen:0, stagger:0, silence:0, root:0, drag:0, stats:null };
     a.home = lead ? lead.home : where ? pick(where).id : def.roam === 'keep' && lair >= 0 ? lair : side === 'knights' ? start : pick([r => r.floor === floorOf(def) && r.id !== start && r.id !== lair, () => true].map(ok => rooms.filter(ok)).find(L => L.length)).id;
     a.page = rooms[a.home].page ?? 0; actors.push(a); return a;
@@ -124,7 +128,7 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   /** On its feet again, whole, somewhere in this room. */
   function wake(a, id) {
     a.unit = nursery.add(a.def, a.side, 0, 0); a.unit.actor = a; nursery.units = []; a.fellAt = null; a.goal = null; a.wait = between(rng, 0.5, 4);
-    const r = innerRadius(rooms[id]) * 0.6; a.room = id; note(a, id); scenes[id].enter(a.unit, between(rng, -r, r), between(rng, -r, r)); check(id);
+    const r = innerRadius(rooms[id]) * 0.6; a.room = id; note(a, id); let p = { x:between(rng, -r, r), z:between(rng, -r, r) }; if (badSpot(rooms[id], p.x, p.z)) p = pastTraps(rooms[id], p, p).to; scenes[id].enter(a.unit, p.x, p.z); check(id);
   }
 
   // ── fights ──
@@ -223,12 +227,21 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   }
 
   // ── walking ──
+  const learn = (a, id) => { if (!a.wary.has(id)) { a.wary.add(id); a.round = null; } };
+  const knows = a => !!rooms[a.room].traps?.length && (a.side === 'monsters' || a.wary.has(a.room));
+  /** Where to walk next on the way to a goal: straight there, or round the traps somebody knows of. A place in the middle of one is changed for the nearest beside it. */
+  function ahead(a) {
+    const g = a.goal, room = rooms[a.room], { traps } = room; if (!knows(a)) return g; let r = a.round;
+    if (!r || r.traps !== traps || r.room !== a.room || Math.hypot(r.x - g.x, r.z - g.z) > 0.3) { r = a.round = { traps, room:a.room, x:g.x, z:g.z, ...pastTraps(room, a.unit, g) }; if (g.to === undefined) Object.assign(g, r.to, { x:r.x = r.to.x, z:r.z = r.to.z }); }
+    while (r.way.length && Math.hypot(r.way[0].x - a.unit.x, r.way[0].z - a.unit.z) < 0.3) r.way.shift(); return r.way[0] || g;
+  }
   function inRoom(a) {
-    const u = a.unit, go = free(a); u.moving = u.vx = u.vz = u.fwd = u.lat = 0; u.life = Math.min(u.max, u.life + u.max * 0.018 * TICK);
+    const u = a.unit, go = free(a) * (rooms[a.room].traps ? bear(u, TICK) : 1); u.moving = u.vx = u.vz = u.fwd = u.lat = 0; u.life = Math.min(u.max, u.life + u.max * 0.018 * TICK);
+    if (!a.goal && knows(a) && badSpot(rooms[a.room], u.x, u.z)) a.goal = { x:u.x, z:u.z };      // not a place to wait
     if (!a.goal) { if ((a.wait -= TICK * go) <= 0) { a.wait = between(rng, 1, 5) * (a.def.roam === 'orbit' ? 0.1 : 1); think(a); } return; }
     if (a.goal.to !== undefined) { const to = a.goal.to; leave(a, to); if (!a.goal) return; }  // the door may have moved, or the stair shut
-    const x = a.goal.x - u.x, z = a.goal.z - u.z, d = Math.hypot(x, z), v = pace(u.stats) * go, q = Math.atan2(z, x);
-    if (d < 0.3) { const to = a.goal.to; a.goal = null; if (to !== undefined) { scenes[a.room].depart(u); a.from = a.room; a.to = to; a.t = 0; a.stairs = rooms[a.from].stair?.to === to; a.room = null; } return; }
+    const next = ahead(a), x = next.x - u.x, z = next.z - u.z, d = Math.hypot(x, z), v = pace(u.stats) * go, q = Math.atan2(z, x);
+    if (d < 0.3 && next === a.goal) { const to = a.goal.to; a.goal = null; if (to !== undefined) { if (rooms[a.room].traps) Battle.calm(u); scenes[a.room].depart(u); a.from = a.room; a.to = to; a.t = 0; a.stairs = rooms[a.from].stair?.to === to; a.room = null; } return; }
     u.dir += Math.atan2(Math.sin(q - u.dir), Math.cos(q - u.dir)) * Math.min(1, TICK * 7); if (!v) return;
     u.vx = x / d * v; u.vz = z / d * v; u.moving = 0.8; u.fwd = 1; u.x += u.vx * TICK; u.z += u.vz * TICK;
   }
@@ -247,14 +260,15 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   }
 
   function tick() {
-    time += TICK; air.chaos = field.chaos; layers.step(TICK); for (const { type, ...e } of layers.events.splice(0)) say(type, e);
+    time += TICK; air.chaos = field.chaos; layers.step(TICK); for (const { type, ...e } of layers.events.splice(0)) { say(type, e); if (type === 'doors' && rooms[e.room].wish?.traps) furnish(rooms[e.room]); }      // a trap keeps out of the way of a door that has moved
     if (pages && Math.round(time / TICK) % 15 === 0) stir(); elements();
     for (const page of awake) for (const { id } of page.rooms) {
       const s = scenes[id]; if (s.hot) { fight(id); continue; }
-      s.settle(TICK); if (!s.units.length && !s.marks.length) continue; s.time += TICK; for (const m of s.marks) { m.t += TICK * LINGER; m.hot = 0; } s.marks = s.marks.filter(m => m.t < m.life);
+      s.settle(TICK); if (s.room.traps) springs(s, TICK); if (!s.units.length && !s.marks.length) continue; s.time += TICK; for (const m of s.marks) { m.t += TICK * LINGER; m.hot = 0; } s.marks = s.marks.filter(m => m.t < m.life);
       const L = s.units.filter(u => u.alive); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const p = L[i], q = L[j], x = q.x - p.x, z = q.z - p.z, d = Math.hypot(x, z) || 0.01, k = Math.min(TICK * 2, p.r + q.r + 0.5 - d) / d / 2; if (k > 0) { p.x -= x * k; p.z -= z * k; q.x += x * k; q.z += z * k; } }
       for (const u of L) Object.assign(u, s.keep(u.x, u.z, 0.3, u.r));
     }
+    for (const page of awake) for (const { id, traps } of page.rooms) if (traps && trapsOn(scenes[id]).some(q => q.is !== 'set')) for (const u of of(id, 'knights')) learn(u.actor, id);
     for (const a of up) {
       if (a.fellAt !== null) {
         if (a.room !== null && time - a.fellAt > LIES) { scenes[a.room].depart(a.unit); a.room = null; }
@@ -279,6 +293,8 @@ export function createLife(field, { knights = KNIGHTS.map(d => d.id), monsters =
   return {
     field, actors, scenes, air, events, lair, fighting, get time() { return time; }, get up() { return up; }, get awake() { return awake; },
     visit(id) { if (id === visitor) return; visitor = id; if (id !== null) reach(id); stir(); },
+    /** A visitor has stepped into trap n of a room. Whether it goes off: not while it rests. */
+    trip(id, n) { const s = trapsOn(scenes[id])[n]; if (!s || !setOff(s)) return false; scenes[id].say('trap', null, { trap:s.trap }); return true; },
     /** The page of a tile, made now if nobody has been there. */
     reveal(floor, px, py) { const p = reachPage(field, floor, px, py, open); stir(); return p; },
     /** Move on by dt seconds. */

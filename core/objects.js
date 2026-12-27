@@ -1,6 +1,6 @@
 /* A few objects in a room: one to four, most often two. A room has them only when somebody asks.
  *
- *   furnish(room, wish)     gives a room its roof (roofs.js, and what a wish is) and its objects, and returns it. After its doors have been hung afresh, call it again. Without a wish it takes room.wish, which a room has from the plan of its floor (floors.js)
+ *   furnish(room, wish)     gives a room its roof (roofs.js, and what a wish is) and its objects, and returns it. After its doors have been hung afresh, call it again, and its traps are looked at again too (traps.js). Without a wish it takes room.wish, which a room has from the plan of its floor (floors.js)
  *   objectsOf(room)         [{ kind, x, y, z, turn, size, on }], the same every time for the same room
  *
  * on      corner, wall, roof or floor          x, z    metres from the middle of the room
@@ -19,11 +19,12 @@ import { METRICS } from './metrics.js';
 import { between, mkRng } from './rng.js';
 import { clearSpot, cornersOf, fromWall, innerRadius, wallsOf } from './room.js';
 import { openAt, openingOf, ribAt, roofOf, topOfRoof } from './roofs.js';
+import { refit } from './traps.js';
 
 const HALF = Math.PI / 180 / 2, WELL = 1.5, DEEP = 1.3, POST = 0.28;       // metres kept from the middle of a stair, kept free before a door, half a corner post
 const wallAt = (w, x, z) => (x - w.a.x) * w.ex + (z - w.a.z) * w.ez;
 
-export function furnish(room, wish = room.wish || {}, M = METRICS) { room.roof = roofOf(room, wish, M.roofs); room.objects = objectsOf(room, M, wish.objects); return room; }
+export function furnish(room, wish = room.wish || {}, M = METRICS) { room.roof = roofOf(room, wish, M.roofs); room.objects = objectsOf(room, M, wish.objects); refit(room); return room; }
 
 /** What is left of a corner by a body that keeps its air: the widest round thing that stands there, and how far from the corner its middle is. */
 export function nookOf(room, M = METRICS) {

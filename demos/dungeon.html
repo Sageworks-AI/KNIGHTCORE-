@@ -404,6 +404,7 @@ import { createLife } from '../core/life.js';
 import { thoseIn } from '../core/passages.js';
 import { METRICS } from '../core/metrics.js';
 import { furnish, tellObjects } from '../core/objects.js';
+import { tellTraps } from '../core/traps.js';
 import { tellRoof } from '../core/roofs.js';
 import { GROUNDS, LIGHTS, MIX, PRESETS, WALLS, lookFor } from '../core/looks.js';
 import { createPassage } from '../view-3d/passage.js';
@@ -602,7 +603,7 @@ stage.sceneOf = id => life.scenes[id]; stage.roadIn = p => thoseIn(life, p);
 function walkOn(dt) {
   const on = (...k) => k.some(q => keys.has(q)) ? 1 : 0;
   you.step(dt, { ahead:on('w','arrowup')-on('s','arrowdown'), side:on('d')-on('a'), turn:on('q','arrowleft')-on('e','arrowright') }, life.scenes[you.room].units);
-  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
+  for (const e of you.events.splice(0)) { $('view-hint').textContent = ''; if (e.type==='trap') { if (e.room===null || moving && life.trip(e.room, e.n)) $('view-hint').textContent = `You have set off ${METRICS.traps.kinds[e.kind].says}. It does not hurt you.`; continue; } if (e.type!=='enter') continue; $('dark').textContent = dungeon.rooms[e.room].name; life.visit(e.room); hear(); model.active = e.room; arrive(); }
   jobs.shift()?.();
   if (you.going) $('dark').textContent = dungeon.rooms[you.going.to].name; $('dark').style.opacity = you.dark; mark.draw(you);
 }
@@ -632,7 +633,7 @@ function tellRoom() {
   $('s-ext').textContent   = nd.exterior.toFixed(1)+'°';
   $('s-scale').textContent = nd.scale.toFixed(2)+'×';
   $('s-type').textContent  = nd.feels;
-  $('about-room').textContent = `${tellRoof(nd)} In the room: ${tellObjects(nd)}.`;
+  $('about-room').textContent = `${tellRoof(nd)} In the room: ${tellObjects(nd)}.${nd.traps?.length ? ` Mind the trap: ${tellTraps(nd)}.` : ''}`;
 
   if (inside) watch.follow(life.scenes[model.active]); else room.build();
 }

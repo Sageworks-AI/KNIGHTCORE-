@@ -25,6 +25,7 @@
  * VERSION  battle({ ..., version:'v2' }) names the rules to fight by (versions.js). Without one they are the plain rules, or metrics if those are given.
  *          To play at any frame rate, or to save a fight, use play.js.
  * ROOM     a fight happens in any room of room.js: battle({ ..., room }). Without one it is the passage.
+ * TRAPS    a room may have traps (traps.js). They hurt whoever is in them, on either side. A room without any gives the fight it always gave.
  * Distances are metres, times are seconds, aura runs 0 to 100.
  */
 import { born, cull, decide, flee, hurt, isBeast, restAfter, spend, strikePace, tend, walkPace } from './beasts.js';
@@ -33,6 +34,7 @@ import { headOf, inSlice, riseTo } from './measure.js';
 import { mix, STEP } from './rng.js';
 import { fromWall, innerRadius, keepIn, makePassage, sizeOf, wallsOf } from './room.js';
 import { BASICS, CHAINS, FEEL, MARKS, STYLE, activesOf, basicOf, byId, cutsOf, statsOf, strikeOf } from './roster.js';
+import { smoulder, springs } from './traps.js';
 import { versionOf } from './versions.js';
 
 // ── the fight ──
@@ -474,7 +476,7 @@ export class Battle {
       if (u.wall) { if (u.frozen > 0 || u.root > 0 && u.wall.leg === 'run') u.wall = null; else this.scale(u, dt); } else { this.lift(u, dt); this.drift(u, dt); }
       for (const k of ['wallCool','hopCool','duck','brace','back','shift','opened','parry','skillWait','throat','slow','frozen','stagger','root','stain','off','haste','guard','surge','techCool','rest','rush']) u[k] = Math.max(0, u[k] - dt);
       for (const k in u.cool) u.cool[k] -= dt * (this.demo ? 9 : 1);
-      if (u.burn > 0) { u.burn -= dt; if (!this.demo) { u.life -= 4 * dt; if (u.life <= 0) this.wound(u.burnBy, u, 0.01, 'fire'); } if (!u.alive) continue; }
+      if (u.burn > 0) { u.burn -= dt; if (!this.demo) { if (!u.burnBy) smoulder(u, dt); else u.life -= 4 * dt; if (u.life <= 0) this.wound(u.burnBy, u, 0.01, 'fire'); } if (!u.alive) continue; }
       u.cold = Math.max(0, u.cold - dt * 0.25);
       if (u.def.cls) {
         u.aura = Math.min(100, u.aura + dt * (this.demo ? 40 : 1.9));
@@ -522,6 +524,7 @@ export class Battle {
       if (over > 0 && !this.demo) { const k = Math.min(over, dt * 4) / d / 2; a.x -= dx * k; a.z -= dz * k; b.x += dx * k; b.z += dz * k; }
     }
     for (const u of L) Object.assign(u, this.keep(u.x, u.z, 0.3, u.r, 1));
+    if (this.room.traps && !this.demo) springs(this, dt);
     if (!this.over && !this.demo) for (const side of ['knights', 'monsters']) if (!L.some(u => u.side === side)) {
       this.over = side === 'knights' ? 'monsters' : 'knights'; this.overAt = this.time; this.say('over', L[0] || this.units[0], { won:this.over }); }
   }

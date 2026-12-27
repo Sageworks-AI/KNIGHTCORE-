@@ -1797,5 +1797,58 @@
     "says": "a passage that goes round"
    }
   }
+ },
+ "traps": {
+  "rooms": 0.2,
+  "ways": 0.1,
+  "pass": 0.5,
+  "leave": 0.1,
+  "kinds": {
+   "spikes": {
+    "warn": 0.9,
+    "lasts": 0.8,
+    "every": 7,
+    "force": 12,
+    "passage": true,
+    "says": "a plate with spikes under it"
+   },
+   "blade": {
+    "warn": 1.1,
+    "lasts": 0.6,
+    "every": 8,
+    "force": 14,
+    "passage": true,
+    "says": "a blade that swings"
+   },
+   "falling": {
+    "warn": 1.2,
+    "lasts": 0.4,
+    "every": 10,
+    "force": 15,
+    "passage": true,
+    "says": "a loose stone in the roof"
+   },
+   "fire": {
+    "warn": 1,
+    "lasts": 1.2,
+    "every": 9,
+    "force": 8,
+    "says": "a spout of fire in the wall"
+   },
+   "frost": {
+    "warn": 0.9,
+    "lasts": 5,
+    "every": 8,
+    "force": 0,
+    "says": "a floor that freezes"
+   },
+   "gas": {
+    "warn": 1.2,
+    "lasts": 5,
+    "every": 10,
+    "force": 1.5,
+    "says": "gas in one corner"
+   }
+  }
  }
 }

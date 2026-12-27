@@ -72,7 +72,7 @@ On the map a knight is a round token and a monster a square one (`view-svg/life.
 
 ![One room of each of the ten floors](pictures/ten-floors.jpg)
 
-- *An entry* is `{ id, name, says, colour, sides, looks, roof, objects, passages, traps, lives, stay, crowd }`. The top of the file says what each part means. `passages` names the kinds of passage it has, `{ kind, wide }` for one that is wider than usual. `traps` are kept for later and do nothing yet.
+- *An entry* is `{ id, name, says, colour, sides, looks, roof, objects, passages, traps, trapsInRoom, lives, stay, crowd }`. The top of the file says what each part means. `passages` names the kinds of passage it has, `{ kind, wide }` for one that is wider than usual. `traps` names the kinds of trap it has, and `trapsInRoom` how many a room may have at most, 1 or 2.
 - *Your own plan* has 1 to 20 floors. `checkPlan(plan)` looks it over before it is used and says all that is wrong with it.
 - *Angles.* Anchors have only the numbers of sides their floor allows (`buildField(seed, sides)`), so rooms and corridors follow. New pages of a floor obey the same entry.
 - *Looks.* Three rooms out of four wear the floor's own look, and every fourth changes one part of it. Rooms after a plan have their roof and objects from the start. `room.wish` keeps what their floor asks for, so `furnish(room)` gives the same again when doors have been hung afresh.
@@ -82,9 +82,11 @@ On the map a knight is a round token and a monster a square one (`view-svg/life.
 
 | Seed | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|
-| 43 | 3.3 | 4.4 | 6.5 | 10.2 | 16.2 | 17.8 | 19.4 | 20.6 | 22.4 |
-| 5 | 2.1 | 3.9 | 7.3 | 11.5 | 13.0 | 19.8 | 30.7 | 34.5 | 35.9 |
-| 3 | 1.4 | 5.1 | 8.2 | 10.7 | 14.2 | 16.7 | 22.3 | 30.6 | 32.9 |
+| 43 | 3.3 | 4.3 | 6.5 | 10.8 | 16.4 | 18.4 | 20.4 | 24.3 | 26.9 |
+| 5 | 2.1 | 3.9 | 6.1 | 7.5 | 12.9 | 14.9 | 17.0 | 22.5 | 25.2 |
+| 3 | 1.5 | 3.5 | 4.2 | 5.0 | 7.4 | 9.4 | 14.6 | 18.9 | 20.4 |
+
+These are three lives and not a promise: any small change to a dungeon gives other ones. Of 24 seeds, 19 reached floor 10 within 40 minutes with traps (placed by another number), and 16 without.
 
 `data/golden-floors.json` holds the ten floors of four seeds.
 
@@ -123,6 +125,26 @@ In one hour the plain dungeon 43 grows from 50 rooms to 886. A minute costs no m
 - *A place in it* is a metre along the line and a metre across, and `spotAt` turns that into a point. A passage has no id among the rooms, and nobody fights in one.
 - *Those on the way* (`thoseIn`) are at the spot where the map has them. In a ring some go one way round and some the other.
 - *Drawing* (`view-3d/way.js`). The passages behind the nearest doors are built while you are still in the room, one in a frame, two at most, and let go when you leave.
+
+**Traps** (`core/traps.js`, numbers in `METRICS.traps`). A trap is data on a room: `room.traps` holds `{ kind, x, z, slice, reach, every, warn, lasts, force }`. `slice` is in degrees of the room and `reach` in metres, and what you see, what sets it off and what it hits all come from them.
+
+| Kind | What it does | From the angles |
+|---|---|---|
+| spikes | A plate goes down, and spikes come up through it | On the line from a corner to the middle |
+| blade | Swings round once, and pushes the way it swings | As wide as the outside angle of the room |
+| falling | A stone out of the roof, with its shadow first | Where a rib runs, or where they meet |
+| fire | A line of fire from a wall towards the middle. It burns on for a while | From a wall to the middle |
+| frost | A patch where feet slow down and slip | On the line from a corner to the middle |
+| gas | Fills a corner, then thins out. It slows, wounds a little at a time, and keeps a knight from its technique as corruption does | The inside angle of the corner |
+
+![Each kind while it warns, in a dark room and in a bright one](pictures/traps.jpg)
+
+- *Few.* At most one room in five on a page, and one passage in ten. One trap in a room, two at most on the last three floors. Never in the first room, in a room with a stair or in the lair, and none on floor 1.
+- *Fair.* Every trap warns for 0.9 to 1.2 seconds. The outline of what it will hit is drawn on the floor, pale on dark, and fills until it strikes. Then it rests for 7 to 10 seconds. There is a way round from every door to every other, which is checked again when doors are hung afresh. If no place fits, there is no trap.
+- *For everybody.* Whoever stands in it sets it off, and whoever is in it when it strikes is hurt, wherever a push came from. It never takes the last tenth of a life. Monsters know the traps of their floor and walk round them. A knight does once it has been in the room when one went off. In a fight nobody looks out for them.
+- *On foot* you set a trap off and are not hurt. `walk.js` says `{ type:'trap', room, kind, n }`, and `life.trip(room, n)` sets it off for everybody in the room.
+- *In passages* only stones, blades and spikes, at one wall, with room to walk past at the other. Those who live there pass them by.
+- *Kept apart.* Traps have random numbers of their own and are chosen last, so `data/golden-floors.json` holds without a change. A room without traps gives the fight it always gave.
 
 **On foot** (`core/walk.js`). **Step inside** puts you in the room on show, in first person. Walk through a door, along the passage and out at the other door. You may turn round anywhere. In the plain dungeon, and with reduced motion, a door leads straight to the next room through a moment of dark. So does a stair while it is open, and it holds you back while it is shut. You have to face a door or stair to use it, so walking past one does nothing. A sign over each door names the room behind it, with ✓ if you have been there and ⚔ if there is a fight. An arrow on the map shows where you are. Nobody in the dungeon sees you, and all you change is that new pages appear and wake where you go. So a link with a time does not bring back a dungeon you have walked far in. `dungeon.html?seed=43&room=5&view=fp` opens on foot. The view is `view-3d/passage.js`, so whoever lives in the room is there too.
 

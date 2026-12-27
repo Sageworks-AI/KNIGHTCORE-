@@ -2,12 +2,14 @@
  *   const people = lifeView(svg, life, page);  people.draw();      // after drawMap, and again on every frame
  *   token(def)      the same token as text, for a list
  *   youView(svg, dungeon, page).draw(you)      where you are and which way you face, while you walk (core/walk.js). Null hides it
- * It also draws what the elements do on the road, what fights left on the floors, and a ring round every room with a fight in it.
+ * It also draws what the elements do on the road, what fights left on the floors, traps that go off (an outline that fills while one gives its warning, and is full when it strikes), and a ring round every room with a fight in it.
  * It reads the life of the dungeon (core/life.js) and never changes it.
  */
 import { ELEMENTS } from '../core/elements.js';
 import { corridorOf, onMapOf, passageOf, roadOf } from '../core/passages.js';
 import { FLOOR, cornersOf, onMap } from '../core/room.js';
+import { along, partOf, trapsOn } from '../core/traps.js';
+import { sliceOf } from './room.js';
 
 const NS = 'http://www.w3.org/2000/svg', R = 6, f = v => v.toFixed(2), tint = el => (ELEMENTS[el] || { color:'#d8cfa8' }).color;
 /** How large a token is. With metrics a monster has a size: the area of the token goes with its height, so a small one can still be read. */
@@ -27,7 +29,7 @@ export function lifeView(svg, life, page = life.field) {
   const make = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
   const top = make('g', { class:'life', 'pointer-events':'none' }, svg), [ground, air, rings, bodies] = ['ground', 'air', 'rings', 'bodies'].map(() => make('g', {}, top));
   const pool = (box, tag, still = {}) => { const had = []; return n => { while (had.length < n) had.push(make(tag, still, box)); had.forEach((e, i) => e.setAttribute('visibility', i < n ? 'visible' : 'hidden')); return had; }; };
-  const spots = pool(ground, 'circle'), fields = pool(air, 'circle'), seeds = pool(air, 'circle', { r:1.6, fill:tint('nature') }), lines = pool(air, 'path', { fill:'none', 'stroke-linecap':'round' });
+  const spots = pool(ground, 'circle'), fields = pool(air, 'circle'), seeds = pool(air, 'circle', { r:1.6, fill:tint('nature') }), snares = pool(ground, 'path', { 'stroke-linejoin':'round' }), lines = pool(air, 'path', { fill:'none', 'stroke-linecap':'round' });
   const ring = rooms.map(r => { const g = make('g', { visibility:'hidden' }, rings), pts = cornersOf(r, r.outer / r.radius * 1.14).map(v => `${f(v.x)},${f(v.z)}`).join(' ');
     make('polygon', { points:pts, fill:'none', stroke:'#2a0806', 'stroke-width':4.5, 'stroke-linejoin':'round' }, g); make('polygon', { points:pts, fill:'none', stroke:'#ff6a48', 'stroke-width':2, 'stroke-linejoin':'round' }, g);
     make('path', { d:'M-5 -5L5 5M5 -5L-5 5M-5.6 2L-2 5.6M5.6 2L2 5.6', transform:`translate(0 ${f(-r.outer * 1.14 - 6)})`, stroke:'#ffd9b0', 'stroke-width':1.8, 'stroke-linecap':'round' }, g); return g; });
@@ -48,6 +50,8 @@ export function lifeView(svg, life, page = life.field) {
     rooms.forEach((r, i) => { const on = life.fighting(r.id); ring[i].setAttribute('visibility', on ? 'visible' : 'hidden'); if (on) ring[i].setAttribute('transform', `translate(${f(r.x)} ${f(r.y)})`); });
     const M = rooms.map(r => life.scenes[r.id]).flatMap(s => s.marks.filter(m => !m.wall).map(m => ({ m, r:s.room }))), S = spots(M.length);
     M.forEach(({ m, r }, i) => { const p = onMap(r, m.x, m.z), e = S[i]; e.setAttribute('cx', f(p.x)); e.setAttribute('cy', f(p.y)); e.setAttribute('r', f(m.size * r.outer * FLOOR / r.radius * (THIN.includes(m.kind) ? 0.35 : 0.8))); e.setAttribute('fill', MADE[m.kind] || (m.kind === 'slash' ? '#d8cfa8' : tint(m.kind))); e.setAttribute('fill-opacity', f(Math.max(0, 1 - m.t / m.life) * 0.42)); });
+    const T = rooms.flatMap(r => trapsOn(life.scenes[r.id]).filter(s => s.is === 'warn' || s.is === 'on').map(s => ({ s, r }))), N = snares(T.length * 3);
+    T.forEach(({ s, r }, i) => { const k = r.outer * FLOOR / r.radius, now = s.is === 'on', whole = sliceOf(s.trap, k), part = now ? partOf(s) : { slice:s.trap.slice, reach:s.trap.reach * along(s) }; [[whole, 'none', '#050408', 2.6], [whole, 'none', '#fff3d6', 1.2], [sliceOf(s.trap, k, part), '#fff3d6', 'none', 0]].forEach(([d, fill, stroke, w], j) => { const e = N[i * 3 + j]; for (const [a, v] of Object.entries({ d, fill, stroke, 'stroke-width':w, 'fill-opacity':now ? 0.8 : 0.45, transform:`translate(${f(r.x)} ${f(r.y)})` })) e.setAttribute(a, v); }); });
     const C = life.actors.filter(a => a.cast && here(a)), F = fields(C.length); C.forEach((a, i) => { const e = F[i], o = spot(a); e.setAttribute('cx', f(o.x)); e.setAttribute('cy', f(o.y)); e.setAttribute('r', f(a.body.stats.reach)); for (const k of ['fill', 'stroke']) e.setAttribute(k, tint(a.cast)); e.setAttribute('fill-opacity', '.13'); e.setAttribute('stroke-opacity', '.6'); });
     const near = life.air.seeds.filter(s => s.floor === floor), D = seeds(near.length); near.forEach((s, i) => { D[i].setAttribute('cx', f(s.x)); D[i].setAttribute('cy', f(s.y)); });
     const drawn = life.air.marks.filter(m => m.floor === floor), P = lines(drawn.length); drawn.forEach((m, i) => { P[i].setAttribute('d', m.d); P[i].setAttribute('stroke', tint(m.el)); P[i].setAttribute('stroke-width', m.width); P[i].setAttribute('opacity', f(Math.max(0, m.life / m.full))); });

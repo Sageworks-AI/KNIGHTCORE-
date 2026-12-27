@@ -127,4 +127,10 @@
 | Objects never touch a fight | Guess |
 | A room has a roof and objects of its own only when asked for. The dungeon page asks for every room | Guess |
 | One room opens with its roof off | Guess |
+| A few traps here and there | Yours |
+| The six kinds of trap, how hard each hits, and which floor has which | Guess |
+| At most one room in five and one passage in ten, two in a room only on the last three floors, none on floor 1, by a stair, in the first room or in the lair | Guess |
+| A trap warns for at least 0.8 seconds, leaves a way round, and never takes the last tenth of a life | Guess |
+| Traps hurt monsters as well. Monsters know those of their floor, knights learn them by seeing one go off, and nobody minds them in a fight | Guess |
+| A visitor sets traps off and is not hurt | Guess |
 | Fire and roots hurt or hold, ice slows, the rest only show | Guess. See `data/combat.json` |

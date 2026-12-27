@@ -1,6 +1,6 @@
 /* One room of the map, seen from straight above. It is built from the same blocks as the 3D room, so every look works in both.
  *   roomSvg(room)    // SVG text around (0, 0), room.outer map units from the middle to the corners
- * A furnished room shows its objects, and light on the floor where its roof is open. The roof itself is not drawn, as it would hide the room.
+ * A furnished room shows its objects, its traps with a sign for each kind, and light on the floor where its roof is open. The roof itself is not drawn, as it would hide the room.
  * Looking down into a room its walls lean outward, so each one shows its inner face as a band around the floor.
  */
 import { GROUNDS, MIX, WALLS, lightHex } from '../core/looks.js';
@@ -55,6 +55,18 @@ function thing(room, look, o, heap, k, walls) {
   return `<g class="object" data-kind="${o.kind}" stroke="#050408" stroke-opacity=".55" stroke-width=".35">${heap.svg()}${o.kind === 'bowl' ? pool(x, z, 7, '#ffb060', 0.8) : ''}</g>`;
 }
 
+/** The slice of a trap on the drawing, k units to a metre. part: another part of it than the whole. */
+export function sliceOf(trap, k, { slice:[a, b], reach } = trap) {
+  const x = trap.x * k, y = trap.z * k, r = reach * k, at = q => `${n(x + Math.cos(q * Math.PI / 180) * r)} ${n(y + Math.sin(q * Math.PI / 180) * r)}`; if (b - a >= 360) return `M${n(x - r)} ${n(y)}a${n(r)} ${n(r)} 0 1 1 ${n(r * 2)} 0a${n(r)} ${n(r)} 0 1 1 ${n(-r * 2)} 0Z`; return `M${n(x)} ${n(y)}L${at(a)}A${n(r)} ${n(r)} 0 ${+(b - a > 180)} 1 ${at(b)}Z`;
+}
+// a sign for each kind, one unit wide, drawn in its slice
+const SIGNS = { spikes:'M-.5 .35L-.33 -.4L-.16 .35L0 -.4L.16 .35L.33 -.4L.5 .35', blade:'M-.45 .4Q-.3 -.4 .5 -.35Q0 -.1 -.45 .4Z', falling:'M-.35 .4L.35 .4M-.3 -.1L-.1 -.45L.25 -.4L.35 -.05L0 .15Z', fire:'M0 -.5Q.45 0 .25 .35Q0 .55 -.25 .35Q-.4 .05 -.12 -.1Q0 -.2 0 -.5Z', frost:'M0 -.5V.5M-.43 -.25L.43 .25M-.43 .25L.43 -.25', gas:'M-.5 .2Q-.25 -.05 0 .2T.5 .2M-.5 -.2Q-.25 -.45 0 -.2T.5 -.2' };
+/** A trap at rest: its slice, dotted, and its sign. */
+function snare(t, k) {
+  const a = (t.slice[0] + t.slice[1]) / 2 * Math.PI / 180, far = t.slice[1] - t.slice[0] >= 360 ? 0 : t.reach * 0.6, s = Math.max(3.4, Math.min(6, t.reach * k * 0.9)), path = sliceOf(t, k), sign = `transform="translate(${n((t.x + Math.cos(a) * far) * k)} ${n((t.z + Math.sin(a) * far) * k)}) scale(${n(s)})" d="${SIGNS[t.kind]}" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+  return `<g class="trap" data-kind="${t.kind}"><path d="${path}" fill="#050408" fill-opacity=".3" stroke="#050408" stroke-width=".9"/><path d="${path}" fill="none" stroke="#fff3d6" stroke-width=".4" stroke-dasharray="1 1.2"/><path ${sign} stroke="#050408" stroke-width=".42"/><path ${sign} stroke="#fff3d6" stroke-width=".17"/></g>`;
+}
+
 let ids = 0;
 /** A soft pool of light. */
 const pool = (x, y, r, color, k) => { const id = 'pool' + ++ids; return `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${n(k)}"/><stop offset=".35" stop-color="${color}" stop-opacity="${n(k * 0.45)}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient><circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="url(#${id})"/>`; };
@@ -78,7 +90,7 @@ export function roomSvg(room, look = room.look) {
   }
 
   // ── what lies on the floor, and the light through a hole in the roof
-  const things = (room.objects || []).map(o => ({ o, heap:pile(under, bright, rng) })), draw = on => { for (const { o, heap } of things) if (on.includes(o.on)) out.push(thing(room, look, o, heap, k, walls)); }; draw(['floor']);
+  const things = (room.objects || []).map(o => ({ o, heap:pile(under, bright, rng) })), draw = on => { for (const { o, heap } of things) if (on.includes(o.on)) out.push(thing(room, look, o, heap, k, walls)); }; draw(['floor']); for (const t of room.traps || []) out.push(snare(t, k));
   const hole = openingOf(room); if (hole.length) { const m = hole.reduce((n, p) => [n[0] + p.x * k / hole.length, n[1] + p.z * k / hole.length], [0, 0]); out.push(`<path class="opening" fill="#c9d9f6" fill-opacity=".3" d="${d(hole.map(p => [p.x * k, p.z * k]))}"/>`, pool(m[0], m[1], floor * 0.5, '#c9d9f6', 0.55)); }
 
   // ── walls: along the wall, then up it, which from above is outward
