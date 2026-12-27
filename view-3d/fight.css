@@ -1,0 +1,19 @@
+/* What is written over a fight: name tags with their bars, shouts, speed lines, and the two corners of text.
+   Pages of their own have #stage, #lines, #say and #cap. A box of showFight (index.js) has the classes beside them, and brings its colours along. */
+.fight-view { --gold2:#f2c94c; --soft:#aba0c2; --life:#58c46a; --aura:#a98bff; position:relative; isolation:isolate; width:100%; height:100%; min-height:260px; overflow:hidden; background:#050408; color:#ded5b4; font:16px/1.4 'IM Fell English', Alegreya, Georgia, serif; touch-action:none; cursor:grab; }
+.fight-view.fixed { touch-action:auto; pointer-events:none; } .fight-canvas { position:absolute; inset:0; width:100%; height:100%; } .fight-none { position:absolute; inset:0; margin:0; display:grid; place-content:center; text-align:center; padding:24px; }
+.tag { position:absolute; left:0; top:0; width:92px; margin-left:-46px; pointer-events:none; text-align:center; white-space:nowrap; font:600 13px/1.2 'Cinzel', serif; text-shadow:0 0 4px #000, 0 0 3px #000, 0 1px 2px #000; }
+.tag u { display:block; height:5px; background:#000a; margin-top:2px; position:relative; border:1px solid #0008; } .tag u i { display:block; height:100%; }
+.tag u s { position:absolute; top:-1px; bottom:-1px; width:2px; background:#fff; }
+.shout { position:absolute; left:0; top:0; pointer-events:none; white-space:nowrap; font:700 21px 'Cinzel', serif; color:var(--gold2); text-shadow:0 0 12px #000, 0 0 5px #000, 0 2px 3px #000; }
+#lines, .fight-lines { position:absolute; inset:0; opacity:0; pointer-events:none; background:repeating-conic-gradient(from 3deg at var(--x,50%) var(--y,50%), #fff 0 .5deg, #fff0 .7deg 5deg, #fff 5.1deg 5.3deg, #fff0 5.6deg 8.7deg, #fffc 8.8deg 9.7deg, #fff0 10deg 13deg); -webkit-mask-image:radial-gradient(circle at var(--x,50%) var(--y,50%), #0000 24%, #000 62%); mask-image:radial-gradient(circle at var(--x,50%) var(--y,50%), #0000 24%, #000 62%); }
+:is(#stage, .fight-view) .small { font-size:15px; } :is(#cap, .fight-cap) i { color:var(--soft); }
+#say, .fight-say { position:absolute; left:14px; bottom:10px; right:14px; pointer-events:none; text-shadow:0 0 5px #000, 0 0 3px #000; line-height:1.3; } :is(#say, .fight-say) div:not(:last-child) { opacity:.72; }
+#cap, .fight-cap { position:absolute; left:14px; top:10px; max-width:70%; pointer-events:none; text-shadow:0 0 5px #000, 0 0 3px #000; } :is(#cap, .fight-cap) b { font-size:17px; color:var(--gold2); font-weight:600; }
+@media (max-width:860px) { .tag { width:72px; margin-left:-36px; } #cap, .fight-cap { font-size:15px; line-height:1.2; } :is(#cap, .fight-cap) div:nth-child(n+4) { display:none; } }
+/* over a door or a stair, for whoever walks */
+.sign { position:absolute; left:0; top:0; pointer-events:none; white-space:nowrap; padding:2px 7px; background:#0a0810c0; border:1px solid #4a3f66; font:400 12px/1.35 'Share Tech Mono', monospace; color:#e8dcae; }
+/* ?body: how long each part of a knight takes */
+.clocks { position:absolute; z-index:200000; right:14px; top:10px; pointer-events:none; border-collapse:collapse; background:#0a0810d0; border:1px solid #4a3f66; font:400 13px/1.35 'Share Tech Mono', monospace; color:#e8dcae; } .clocks caption { font-size:12px; color:#c9c2ae; background:#0a0810d0; }
+.clocks th, .clocks td { padding:1px 7px; text-align:right; font-weight:400; } .clocks th[scope=row] { text-align:left; } .clocks .now { color:#0a0810; background:var(--gold2); font-weight:700; }
+@media (max-width:860px) { .clocks { right:6px; top:84px; font-size:12px; } .clocks th, .clocks td { padding:0 4px; } }

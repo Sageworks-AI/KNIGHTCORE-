@@ -3,7 +3,7 @@
  *
  * Nothing here is known to the engine beforehand. A page or a test hands it in: battle({ packs:[mill], knights:['first-pack:wenna'], monsters:['first-pack:quern'] }).
  */
-import { definePack } from '../../core/packs.js';
+import { definePack } from '../../index.js';
 import { quern } from './quern.js';
 
 export default definePack({

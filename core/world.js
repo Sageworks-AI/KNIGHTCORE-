@@ -116,7 +116,7 @@ export class World {
       if (v > top) { b.vx *= top / v; b.vy *= top / v; }
       if (!b.held && b.root <= 0) { b.x += b.vx * t; b.y += b.vy * t; }
     }
-    // bodies push each other apart, like the drifting nodes of the AngleCore field
+    // bodies push each other apart, like the drifting rooms of a map
     for (let i = 0; i < this.bodies.length; i++) for (let j = i + 1; j < this.bodies.length; j++) {
       const a = this.bodies[i], b = this.bodies[j], d = dist(a, b) || 1, gap = 32 - d;
       if (gap <= 0) continue;

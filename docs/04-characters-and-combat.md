@@ -31,7 +31,7 @@ A version is one set of fight rules, listed in `core/versions.js`. `v1` is the p
 - Every version has its own record of seeded fights in `data/`, and `test/versions.test.js` plays them again: `golden.json` for `v1`, `golden-metrics.json` for `v2`, `golden-codex.json` for `v3`, `golden-movement.json` for `v4`, `golden-groups.json` for `v5`, `golden-ashmaw.json` for `v6`.
 
 ```js
-import { play, replay } from './core/play.js';
+import { play, replay } from './index.js';
 
 const run = play({ knights:['thorin','sigrid','kara'], monsters:['ashmaw'], seed:7, version:'v2' });
 run.advance(seconds);                          // on every frame, with the time it took

@@ -1,4 +1,4 @@
-/* The pages of the Nightcore codex, as text. Every line that resolve() returns names one of these by its id.
+/* The pages of the codex, as text. Every line that resolve() returns names one of these by its id.
  * if: when the page speaks. sum: what it works out. gives: what the game gains from having it. */
 const P = (law, id, name, when, sum, gives) => ({ law, id, name, if:when, sum, gives });
 export const PAGES = [

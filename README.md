@@ -1,99 +1,83 @@
-# KNIGHTCORE-
-Knight Basic Training Grimoire
+# Night Core
 
-## Night Core engine
+A free engine for the browser: dungeons made from angles, and knights and monsters who fight by sword rules you can read. Plain JavaScript modules, with nothing to install and nothing to build.
 
-A free core engine for a living dungeon: rooms made from angles, elements that each act by their own code, and knights and monsters that fight by readable sword rules. Plain JavaScript modules, no build step.
+![Three knights against a dragon, on the front page](docs/pictures/front-page.jpg)
 
-### See it
+The engine works out what happens. A seed goes in, and out comes where everybody is and what they have just done. You draw that yourself, or take the 3D view and the maps that come with it.
 
-Serve this folder with any static server, then open `/demos/`:
+## See it
 
 ```bash
+git clone https://github.com/Sageworks-AI/KNIGHTCORE-.git
+cd KNIGHTCORE-
 python3 -m http.server 8000
 ```
 
-- **Elements**: eight elements roaming a field, each with its own code effect and its own way of growing.
-- **Dungeon**: ten floors made from crossing angles, each with its own shapes, looks, roofs and monsters, and every room from inside. On foot, **T** opens the rooms that have been cleared, to travel back to. A switch goes back to three plain floors.
-- **Passage**: six knights against seven monsters and a dragon, with a sheet for every character. Monsters come in sizes, strike with their own limbs, go into a frenzy, hunt the weakest and can end a life. One switch picks the version of the rules, and a copied link plays the same fight again.
-- **Codex**: the rules for one blow meeting one knight. Feet, speed, angles and aura decide between a block, a parry, a dodge and a clash, and the page shows the sum.
+Any other static server will do as well. Open `http://localhost:8000/`: a fight starts by itself, and from there you get to the demos. They need no network.
 
-The demos load three.js r128 and two fonts from the internet.
+- **The dungeon**: ten floors of drifting rooms, from above and on foot. Knights explore them, monsters roam them.
+- **Knights and monsters**: choose who fights and by which rules. A copied link plays the same fight again.
+- **The codex**: the rules for one blow meeting one knight, worked out line by line.
+- **The elements**: eight of them in a field, each with its own few lines of code.
+- **The Drowned Mill**: an example of a knight, a monster and two floors added from outside.
 
-### Use it
+## Use it
 
-```js
-import { play } from './core/play.js';
+Save this as `my-fight.html` in the same folder, and open `http://localhost:8000/my-fight.html`:
 
-const run = play({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7, version:'v2' }), { fight } = run;
-// version v1 is the plain rules: one size, no limbs, no frenzy. v3 adds the codex, v4 places, charges and walls, v5 debuffs by distance, webs and groups, v6 a new Ashmaw. core/versions.js lists them all
-// add room:buildField(43).rooms[5] to fight in a room of a dungeon, in place of the passage
-run.advance(1 / 60);         // the time since the last frame. Any frame rate gives the same fight
-fight.units; fight.marks;    // state to draw
-fight.events.splice(0);      // what happened since last time
-run.record();                // plain JSON. replay(record), from the same file, plays it again
+```html
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My fight</title>
+<body style="margin:0">
+<div id="box" style="height:100vh"></div>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<script type="module">
+  import { showFight } from './view-3d/index.js';
+  showFight(document.querySelector('#box'), { knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7, version:'v6' });
+</script>
+</html>
 ```
 
-A dungeon, with everybody who lives in it:
+Without a page, in Node:
 
 ```js
-import { FLOORS } from './core/floors.js';
-import { buildDungeon } from './core/layers.js';
-import { createLife } from './core/life.js';
+import { play } from './index.js';
 
-const dungeon = buildDungeon(43, FLOORS), life = createLife(dungeon);
-// FLOORS is a list of ten entries. Write your own, of 1 to 20. Without it there are three plain floors
-life.step(1 / 60);
-life.actors; dungeon.rooms;  // state to draw
+const run = play({ knights:['thorin', 'sigrid', 'kara'], monsters:['loom', 'coil'], seed:7, version:'v6' });
+while (!run.fight.over && run.fight.time < 300) run.advance(1 / 60);
+console.log(`The ${run.fight.over} win after ${Math.round(run.fight.time)} seconds.`);
 ```
 
-Walk through it, and travel back to rooms that the knights have cleared:
+**[The guide](docs/guide.md)** goes on from here: drawing it yourself, a dungeon of ten floors, a plan of your own, travelling back to cleared rooms, saving a fight, adding a fighter, and which version of the rules to take.
 
-```js
-import { createWalk } from './core/walk.js';
-import { createWaypoints } from './core/waypoints.js';
+`index.js` is the way in. [What stays as it is](docs/stable.md) says what you can build on. Everything else is internal.
 
-const you = createWalk(dungeon), ways = createWaypoints(life);      // before life moves on
-you.step(1 / 60, { ahead:1 });
-ways.cleared;                // [{ id, floor, at }], in the order they were won
-ways.travel(you, 5);         // { yes:true }, or { yes:false, why }
-ways.save();                 // plain JSON. ways.load(saved) takes it back in a fresh dungeon of the same seed
-```
-
-### Add your own
-
-Knights, monsters, looks and floors of your own go into a pack, which is handed in. Nothing in `core` has to change:
-
-```js
-import { definePack } from './core/packs.js';
-
-const mine = definePack({ id:'mine', name:'Mine', version:'1.0.0',
-  knights:[{ id:'rowan', name:'Rowan', el:'nature', weapon:'Greatsword' }],
-  monsters:[{ id:'bell', name:'The Bell', like:'cairn' }] });
-play({ packs:[mine], knights:['mine:rowan'], monsters:['mine:bell'], seed:7, version:'v6' });
-```
-
-What is left out gets a sensible value, and a mistake is told in plain words. `examples/first-pack` is a whole one, with a page (`/examples/first-pack/`). `docs/14-packs.md` lists every word.
-
-![A knight and a monster from the example pack](docs/pictures/first-pack.jpg)
-
-### What is where
+## What is where
 
 | Folder | What it holds |
 |---|---|
-| `core` | Everything that decides. No page, no three.js, no clock. A seed goes in, state and events come out. |
-| `view-svg` | The dungeon and the elements, drawn from outside. |
-| `view-3d` | A window into one room, and the fighters, in three.js. |
-| `data` | The content as JSON, and the golden files, the records that seeded fights, maps and floors are checked against. |
-| `demos` | One page for each part. |
-| `examples` | A pack to copy: a knight, a monster and two floors, made without touching the engine. |
-| `docs` | What was decided, how the rules work, and the phases ahead. |
-| `tools` | Export the data, count who wins over many fights, and set the times of the rules beside those of a body. |
+| `index.js` | What you import |
+| `core` | Everything that decides. No page, no three.js, no clock |
+| `view-3d` | Fights and rooms in three.js |
+| `view-svg` | The dungeon and the elements from above |
+| `demos`, `examples` | Pages to look at, and a pack to copy |
+| `docs` | [Guide](docs/guide.md), [packs](docs/14-packs.md), [dungeon](docs/03-dungeon.md), [fighters and rules](docs/04-characters-and-combat.md), [decisions](docs/01-decisions.md), [roadmap](docs/roadmap.md) |
+| `data` | The content as JSON, and the records that seeded fights and maps are checked against |
+| `tools` | Export the data, and count who wins over many fights |
+| `vendor` | Copies of three.js and the fonts, each with its licence |
 
-### Check it
+## Check it
 
-With Node 22 or later, and nothing to install:
+With Node 22 or later:
 
 ```bash
 node --test
 ```
+
+## Licence
+
+Apache 2.0, in `LICENSE`. What is in `vendor` has [licences of its own](vendor/README.md).

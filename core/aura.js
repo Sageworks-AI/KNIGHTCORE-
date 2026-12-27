@@ -1,4 +1,4 @@
-/* Nightcore aura codex: how aura looks, where it goes, and how well it is held.
+/* The aura codex: how aura looks, where it goes, and how well it is held.
  *
  *   const a = fighter('sigrid', { aura: 80 });          // or { nature:'ki', essence:'fire', aura:60, mastery:0.4 }
  *   layers(a);                                           // the shells that are open round the sword and round the body

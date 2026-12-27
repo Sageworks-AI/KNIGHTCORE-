@@ -104,9 +104,9 @@ Low mastery breaks the mark into pieces. Absolute mastery leaves one thin line.
 - **Layers** on the blade show the stage. The two winding strands stay, thin and faint.
 - **Fire, ice and the rest on a knight’s attack** are now aura that behaves that way. Burning, freezing and the marks on the floor still work as before.
 
-## Yours, and guessed
+## The owner's, and guessed
 
-**Yours:** waste as lack of mastery, and mastery as aura that keeps its shape. Water and soil. Effects drawn from meaning. Skin first, then a wider circle as the fighter rises, sword and body in one sequence. Hidden angles for aura that move with the attack angles. Everything is aura, whatever the element.
+**The owner's:** waste as lack of mastery, and mastery as aura that keeps its shape. Water and soil. Effects drawn from meaning. Skin first, then a wider circle as the fighter rises, sword and body in one sequence. Hidden angles for aura that move with the attack angles. Everything is aura, whatever the element.
 
 **Guessed:** the numbers, the five names for mastery, one blade layer for each stage, what earth, lightning, ice, nature, void and the five kinds mean, the four patterns, aura that trails behind, and each knight’s mastery.
 

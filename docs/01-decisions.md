@@ -1,79 +1,79 @@
 # What is decided, and what is still a guess
 
-**Yours** means you said it. **Guess** means it was filled in so the work could go on, and you have not confirmed it.
+**Owner** means the owner of this repo said it. **Guess** means it was filled in so the work could go on, and the owner has not confirmed it. **From the owner's request** means the owner asked for it, and the wording is not theirs.
 
 ## The project
 | | |
 |---|---|
-| Dungeon first, skill tree later | Yours |
-| One complete dungeon matters more than endless variation | Yours |
-| The core engine is free first. Lore and the game come after | Yours |
-| May be posted on itch. Blender only later, light version for now | Yours |
+| Dungeon first, skill tree later | Owner |
+| One complete dungeon matters more than endless variation | Owner |
+| The core engine is free first. Lore and the game come after | Owner |
+| May be posted on itch. Blender only later, light version for now | Owner |
 | SVG is the dungeon, three.js is a window into one room | Guess. First person needs 3D |
-| The seven phases | Guess, not approved line by line |
-| The licence is Apache 2.0 | Yours |
+| The seven steps the engine was first built in | Guess, not approved line by line |
+| The licence is Apache 2.0 | Owner |
 | Repo name | Open |
 
 ## Elements
 | | |
 |---|---|
-| Every element has a code effect and a scaling effect of its own | Yours |
-| Which effect belongs to which element | Guess. You called the result splendid |
-| The eight elements, what beats what, the seven gates | From your codex |
+| Every element has a code effect and a scaling effect of its own | Owner |
+| Which effect belongs to which element | Guess. The owner called the result splendid |
+| The eight elements, what beats what, the seven gates | Owner |
 
 ## Knights
 | | |
 |---|---|
-| One element, an ether core (life force that heals or is burnt) and an element core, both with passives and actives | Yours |
-| Swordsmen are split by weapon only: heavy, middle, light | Yours |
-| Light is fastest and deals least. Middle is a slow or a speedy build. Heavy is slow and hits hardest | Yours |
-| Techniques are Easter eggs: three skills in a pattern, gated by aura, mostly not ended by a miss. The kill skill stops only if the knight's internal system is changed | Yours |
-| Heavy fights at mid range, balanced at sub-mid and mid, swift up close | Yours. The metres are a guess |
-| The range circle closes to where the sword is going, and ends with the arc | Yours |
-| The sword is the point, and the body follows | Yours |
-| Full plate for everyone, weight by class. Pale arcs | Yours |
-| Only swift knights climb walls | Yours |
-| Fights are mostly basic sword work, skills are used sparingly, pauses are filled with sword motion | Yours |
-| The eight guards, eleven basics, and which knight prefers which | Guess, built from the ideas in your pictures |
-| Parry, step back and go under, then answer | Guess, from the same pictures |
+| One element, an ether core (life force that heals or is burnt) and an element core, both with passives and actives | Owner |
+| Swordsmen are split by weapon only: heavy, middle, light | Owner |
+| Light is fastest and deals least. Middle is a slow or a speedy build. Heavy is slow and hits hardest | Owner |
+| Techniques are Easter eggs: three skills in a pattern, gated by aura, mostly not ended by a miss. The kill skill stops only if the knight's internal system is changed | Owner |
+| Heavy fights at mid range, balanced at sub-mid and mid, swift up close | Owner. The metres are a guess |
+| The range circle closes to where the sword is going, and ends with the arc | Owner |
+| The sword is the point, and the body follows | Owner |
+| Full plate for everyone, weight by class. Pale arcs | Owner |
+| Only swift knights climb walls | Owner |
+| Fights are mostly basic sword work, skills are used sparingly, pauses are filled with sword motion | Owner |
+| The eight guards, eleven basics, and which knight prefers which | Guess, built from ideas of the owner |
+| Parry, step back and go under, then answer | Guess, from the same ideas |
 | Two sets of three knights | Guess |
 
 ## Monsters
 | | |
 |---|---|
-| Pure offence, two elements, and a core that makes each different | Yours |
-| Floating monsters that rain attacks | Yours |
-| Grave Leech as a regular attacker. It gains a plate whenever it attacks | Yours, from your card |
-| A fire-breathing dragon as a real boss, with scorches on walls and floor | Yours |
+| Pure offence, two elements, and a core that makes each different | Owner |
+| Floating monsters that rain attacks | Owner |
+| Grave Leech as a regular attacker. It gains a plate whenever it attacks | Owner |
+| A fire-breathing dragon as a real boss, with scorches on walls and floor | Owner |
 | The name Ashmaw, its open throat after breathing, and its two roars | Guess |
 | What the cores do | Guess |
 
 ## Metrics
 | | |
 |---|---|
-| Monsters differ in height, spiders most of all, and bosses are much bigger | Yours. The metres are a guess |
-| Clean arcs for monsters, from the angle area round each leg, at close, mid and far | Yours |
+| Monsters differ in height, spiders most of all, and bosses are much bigger | Owner. The metres are a guess |
+| Clean arcs for monsters, from the angle area round each leg, at close, mid and far | Owner |
 | Reaching further keeps the area and closes the angle | Guess |
-| Basic attacks, more skills, and an aura of its own for every monster | Yours. Names, numbers and forms are a guess |
-| Frenzy when overloaded, above all the boss | Yours. The meter, the sequence and the tiredness after it are a guess |
-| Monsters go for the weakest | Yours. How weakness is counted, and two hunters at most, are a guess |
-| Monsters differ in speed and force, and the stronger ones are faster | Yours |
-| Instant kills with a long wait | Yours. That they can be broken or stepped out of is a guess |
-| Tall rooms that show how small people are, driven by the angles, taller for bigger monsters | Yours. Half the outside angle is a guess |
+| Basic attacks, more skills, and an aura of its own for every monster | Owner. Names, numbers and forms are a guess |
+| Frenzy when overloaded, above all the boss | Owner. The meter, the sequence and the tiredness after it are a guess |
+| Monsters go for the weakest | Owner. How weakness is counted, and two hunters at most, are a guess |
+| Monsters differ in speed and force, and the stronger ones are faster | Owner |
+| Instant kills with a long wait | Owner. That they can be broken or stepped out of is a guess |
+| Tall rooms that show how small people are, driven by the angles, taller for bigger monsters | Owner. Half the outside angle is a guess |
 | Marks that react with each other and wear the room down | Guess, from "more effects to the environment" |
 
 ## Codex
 | | |
 |---|---|
-| Pages with conditions, whose equation gives the outcome. Weight class first and aura last. Every page says what the engine gains | Yours |
-| The foot in front and its angle decide how strong the sword is | Yours |
-| A blocked blow moves the feet: stumble, long back, lock forward, shield bash | Yours |
-| Aura let out in costly bursts for attack, block, parry, debuffs and motion, or held open by high-level knights until it is gone | Yours |
+| Pages with conditions, whose equation gives the outcome. Weight class first and aura last. Every page says what the engine gains | Owner |
+| The foot in front and its angle decide how strong the sword is | Owner |
+| A blocked blow moves the feet: stumble, long back, lock forward, shield bash | Owner |
+| Aura let out in costly bursts for attack, block, parry, debuffs and motion, or held open by high-level knights until it is gone | Owner |
 | The six names of the laws, the word radiance, and nearly all the numbers (`TUNE`, `LEVELS` and `BUILD` in `core/codex.js`) | Guess |
-| Waste is lack of mastery, and mastery is aura that keeps its shape, like ground that takes water | Yours |
-| Effects drawn from what an element means, and everything is aura, whatever the element | Yours |
-| Skin first, then a wider circle as the fighter rises, sword and body in one sequence | Yours |
-| Hidden angles for aura that move with the angles of the attack | Yours |
+| Waste is lack of mastery, and mastery is aura that keeps its shape, like ground that takes water | Owner |
+| Effects drawn from what an element means, and everything is aura, whatever the element | Owner |
+| Skin first, then a wider circle as the fighter rises, sword and body in one sequence | Owner |
+| Hidden angles for aura that move with the angles of the attack | Owner |
 | The numbers, the five names for mastery, one blade layer for each stage, the four patterns, aura that trails behind, and each knight's mastery | Guess |
 | What earth, lightning, ice, nature, void and the five kinds of aura mean | Guess |
 | What the codex keeps on a knight is put down between fights, a held radiance too | Guess |
@@ -82,9 +82,9 @@
 ## The connected body
 | | |
 |---|---|
-| A body is one system: when one part moves, the parts joined to it answer | Yours |
-| It is made from human measures, weights, joints and the centre of gravity, and covers jumping back and folding the legs | Yours |
-| Every part has its own clock | Yours |
+| A body is one system: when one part moves, the parts joined to it answer | Owner |
+| It is made from human measures, weights, joints and the centre of gravity, and covers jumping back and folding the legs | Owner |
+| Every part has its own clock | Owner |
 | It changes how a move looks from `v3` on, and how long it takes from `v4` on | Guess |
 | What each knight, armour and weapon weighs, and that everybody is as strong for their size | Guess |
 | How a sweep is shared out between hips, arm and blade | Guess |
@@ -95,13 +95,13 @@
 ## Movement
 | | |
 |---|---|
-| Every joint has an area it can move in, under the rules of mechanics, and a move that asks for more is slower | Yours |
-| Stepping away in two steps, and pauses to charge | Yours |
-| Heavy knights block. A shield blocks and bashes | Yours |
-| Blows from afar and from the middle distance, each different | Yours |
-| Heavy in front, swift behind and beside, middle in between | Yours |
-| Under the foe and over it as well | Yours. Built in `v6` for Ashmaw, by swift knights. Not for other monsters |
-| A taunt for heavy knights | Yours |
+| Every joint has an area it can move in, under the rules of mechanics, and a move that asks for more is slower | Owner |
+| Stepping away in two steps, and pauses to charge | Owner |
+| Heavy knights block. A shield blocks and bashes | Owner |
+| Blows from afar and from the middle distance, each different | Owner |
+| Heavy in front, swift behind and beside, middle in between | Owner |
+| Under the foe and over it as well | Owner. Built in `v6` for Ashmaw, by swift knights. Not for other monsters |
+| A taunt for heavy knights | Owner |
 | Every number at the top of `core/movement.js` that is not worked out from a body | Guess |
 | The degrees of each place, and that nobody waits longer than 2.2 seconds for the foe to begin | Guess |
 | When a heavy knight calls, that it stands planted, and what its guard then takes off | Guess |
@@ -115,11 +115,11 @@
 ## Groups
 | | |
 |---|---|
-| Burning that grows the closer you stand | Yours |
-| Stuns, and debuffs that are different for every monster | Yours |
-| A web that holds with 3, 4 or 9 strings, by the build of the knight, and has a life bar. Friends cut it open | Yours |
-| Triple attacks | Yours |
-| The monsters there are fight in groups | Yours |
+| Burning that grows the closer you stand | Owner |
+| Stuns, and debuffs that are different for every monster | Owner |
+| A web that holds with 3, 4 or 9 strings, by the build of the knight, and has a life bar. Friends cut it open | Owner |
+| Triple attacks | Owner |
+| The monsters there are fight in groups | Owner |
 | Every number at the top of `core/groups.js` | Guess |
 | How a debuff fades: `(1 - d / R)` squared, from skin to skin. Two at most, never the same one twice, six seconds between two stuns | Guess |
 | Which monster gives which debuff, and what ends it: water ends burn, Sigrid's life field ends rot, an open aura keeps all of them off | Guess |
@@ -134,9 +134,9 @@
 ## Ashmaw
 | | |
 |---|---|
-| A crouching breath that aims, with its aura rising before it, and short bursts | Yours |
-| Rings of fire from above, and the dome | Yours |
-| Burning that grows the closer you stand | Yours |
+| A crouching breath that aims, with its aura rising before it, and short bursts | Owner |
+| Rings of fire from above, and the dome | Owner |
+| Burning that grows the closer you stand | Owner |
 | Every big move has a posture you can read and an opening after it. The dome is made of plates, and a badly hurt leg makes it kneel | Guess |
 | The dome reaches 6.5 metres from its middle, and less where the room is narrow: 3.8 in the passage | Guess |
 | Never the same big move twice in a row, and plain blows between them | Guess |
@@ -149,7 +149,7 @@
 ## Living in the dungeon
 | | |
 |---|---|
-| Monsters roam (drift, chase, orbit), knights explore (seek a door, avoid a crowd), Ashmaw keeps one large room | From your prompt |
+| Monsters roam (drift, chase, orbit), knights explore (seek a door, avoid a crowd), Ashmaw keeps one large room | From the owner's request |
 | Which monster roams in which way | Guess |
 | Knights rest when hurt, and go to help a fight next door | Guess |
 | The fallen come back after a while | Guess |
@@ -159,8 +159,8 @@
 ## Floors and the dial
 | | |
 |---|---|
-| Several floors, each with its own speed and direction. Stairs open only while two floors line up. One dial | From your prompt |
-| Ten floors, each much more particular | Yours |
+| Several floors, each with its own speed and direction. Stairs open only while two floors line up. One dial | From the owner's request |
+| Ten floors, each much more particular | Owner |
 | What makes them so: the angles, look, roof, passages, trap and monsters of each, and their names (`core/floors.js`) | Guess |
 | The plain dungeon of three floors stays beside them, as it was | Guess |
 | How fast floors turn, up to four stairs between two | Guess |
@@ -178,18 +178,18 @@
 ## Without end
 | | |
 |---|---|
-| New rooms appear as explorers reach the edge, and far ones go to sleep | From your prompt |
-| Floors grow sideways, a page of rooms at a time, without end. There are ten, and three in the plain dungeon | Yours. The plain one is a guess |
-| Stairs and Ashmaw stay on the home pages, which never sleep | Yours, confirmed |
-| Knights seek rooms no knight has seen, and half of those who fall far out come back there | Yours, confirmed |
-| One monster for every eight rooms on a new page. With one for every five, knights lost two fights in three | Yours, confirmed |
-| Your walking makes the dungeon grow too | Yours, confirmed |
+| New rooms appear as explorers reach the edge, and far ones go to sleep | From the owner's request |
+| Floors grow sideways, a page of rooms at a time, without end. There are ten, and three in the plain dungeon | Owner. The plain one is a guess |
+| Stairs and Ashmaw stay on the home pages, which never sleep | Owner, confirmed |
+| Knights seek rooms no knight has seen, and half of those who fall far out come back there | Owner, confirmed |
+| One monster for every eight rooms on a new page. With one for every five, knights lost two fights in three | Owner, confirmed |
+| The visitor's walking makes the dungeon grow too | Owner, confirmed |
 
 ## On foot
 | | |
 |---|---|
-| Open any room from the map and walk through its doors to the next, in first person | From your prompt |
-| The dungeon has different passages, and you walk through them | Yours |
+| Open any room from the map and walk through its doors to the next, in first person | From the owner's request |
+| The dungeon has different passages, and you walk through them | Owner |
 | Seven kinds: straight, bent, narrow, sloping, gallery, broken, ring. Each takes its shape from the angles of the rooms it joins | Guess |
 | A passage follows its corridor on the map, but takes 5 to 18 m on foot | Guess, at 0.16 m to a unit of the map |
 | How wide, high and deep each kind is (`METRICS.passages`), and how much narrower a side way is (0.82) | Guess |
@@ -199,7 +199,7 @@
 | The map draws a corridor in the shape of its passage, where a dungeon has a plan | Guess |
 | You are a visitor: nobody sees you, fights you or is stopped by you | Guess |
 | Stairs keep their rule for you too: only while open | Guess, from the rule for floors |
-| Every room that has been cleared can be teleported to again | Yours |
+| Every room that has been cleared can be teleported to again | Owner |
 | A room is cleared when a fight in it ends and the knights stand, whoever they are, and it stays so | Guess |
 | You can travel from anywhere, also out of a passage or while a stair takes you | Guess |
 | The mark on the floor: the polygon of the room, its sides running on past the corners so that the outside angle shows | Guess. Turned by its outside angle, a regular polygon covers itself |
@@ -209,15 +209,15 @@
 ## The room
 | | |
 |---|---|
-| Skills leave marks on the dungeon | Yours |
-| Dungeon rooms are about three times as wide as the prototype's, triangles twice | Yours |
-| The angle logic on the rooms and their design, a few objects here and there in each, and much more variety in the roofs, for each and every room | Yours |
+| Skills leave marks on the dungeon | Owner |
+| Dungeon rooms are about three times as wide as the prototype's, triangles twice | Owner |
+| The angle logic on the rooms and their design, a few objects here and there in each, and much more variety in the roofs, for each and every room | Owner |
 | The nine shapes, how far a roof leans, twists and rises, and one in six open | Guess |
 | The eight kinds of object, one to four in a room, and where they are | Guess |
 | Objects never touch a fight | Guess |
 | A room has a roof and objects of its own only when asked for. The dungeon page asks for every room | Guess |
 | One room opens with its roof off | Guess |
-| A few traps here and there | Yours |
+| A few traps here and there | Owner |
 | The six kinds of trap, how hard each hits, and which floor has which | Guess |
 | At most one room in five and one passage in ten, two in a room only on the last three floors, none on floor 1, by a stair, in the first room or in the lair | Guess |
 | A trap warns for at least 0.8 seconds, leaves a way round, and never takes the last tenth of a life | Guess |
@@ -236,3 +236,15 @@
 | Reach is checked: 2 m for swift knights, 5.5 m for the others, and with a dash 5.5 m for all | Guess. The numbers are those of the roster |
 | Everybody in a pack who names no set walks together as one | Guess |
 | The example: Wenna the ferry keeper, the Quern, and the two floors of the Drowned Mill | Guess |
+
+## For people who use it
+| | |
+|---|---|
+| The name is Night Core everywhere. The repo keeps its own | Guess |
+| `index.js` is the way in, with seventeen names. Drawing has two of its own, `view-3d/index.js` and `view-svg/index.js`, so that whoever needs only the rules loads no three.js | Guess |
+| What is named in [stable.md](stable.md) stays until a new major version, and the promise begins with `1.0.0` | Guess |
+| Without a version a fight goes by `v1`, and that stays | Guess |
+| three.js and the fonts are copies in `vendor/`. Two of the fonts are whole and unchanged, as their licences keep their names for the original | Guess |
+| The front page shows three knights against Ashmaw, nine seconds in. For whoever asked for less motion it stands still until told | Guess |
+| Names that would lie over each other in a fight stand in a pile. On a small screen three pairs are named at the top, not all six | Guess |
+| The pictures under Variations on the dungeon page are drawn when that tab is opened, not before | Guess |

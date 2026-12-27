@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Core</title>
+<meta name="description" content="A free engine for the browser: dungeons made from angles, and knights and monsters who fight by sword rules you can read.">
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<style>
+:root { color-scheme:dark; --ink:#06050a; --panel:#0c0a13; --line:#2c2440; --text:#ded5b4; --soft:#aba0c2; --gold:#f2c94c; }
+* { box-sizing:border-box; min-width:0; }
+body { margin:0; background:var(--ink); color:var(--text); font:18px/1.5 'IM Fell English', Alegreya, Georgia, serif; }
+h1, h2, h3, button { font-family:'Cinzel', Georgia, serif; font-weight:600; } h1, h2, h3, p { margin:0; }
+header, .bar, main { max-width:1180px; margin:0 auto; padding:0 24px; }
+header { padding-block:26px 18px; } h1 { font-size:clamp(34px, 5vw, 54px); line-height:1.05; color:var(--gold); } header p { font-size:clamp(19px, 2vw, 23px); line-height:1.4; max-width:34em; margin-top:8px; text-wrap:pretty; }
+#fight { height:min(60vh, 600px); min-height:300px; background:#050408; border-block:1px solid var(--line); }
+.bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; padding-block:12px; } .bar p { flex:1 1 20em; color:var(--soft); font-size:17px; line-height:1.35; }
+button { font-size:15px; min-height:44px; padding:0 18px; color:var(--gold); background:#1c1508; border:1px solid #c8941a; cursor:pointer; } button + button { color:var(--text); background:var(--panel); border-color:var(--line); } button:hover { border-color:var(--gold); }
+main { padding-block:26px 56px; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:34px 48px; } h2 { font-size:22px; color:var(--gold); margin-bottom:6px; }
+main a { display:block; padding:12px 0; border-top:1px solid var(--line); color:inherit; text-decoration:none; } h3 { font-size:18px; } main a p { color:var(--soft); font-size:17px; line-height:1.35; } main a:hover h3 { text-decoration:underline; text-underline-offset:4px; }
+:focus-visible { outline:2px solid var(--gold); outline-offset:3px; }
+@media (max-width:700px) { header, .bar, main { padding-inline:16px; } header { padding-block:18px 14px; } #fight { height:44vh; } main { grid-template-columns:minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Night Core</h1>
+  <p>A free engine for the browser: dungeons made from angles, and knights and monsters who fight by sword rules you can read.</p>
+</header>
+<div id="fight"></div>
+<div class="bar"><button id="play">Pause</button><button id="next">Another fight</button><p>Nobody steers this fight. Under each name is a line for life. A knight has a second one for aura, the force that skills are paid with.</p></div>
+<main>
+  <section><h2>Look around</h2>
+    <a href="demos/dungeon.html"><h3>The dungeon</h3><p>Ten floors to watch from above or to walk through. They grow as they are explored.</p></a>
+    <a href="demos/passage.html"><h3>Knights and monsters</h3><p>Choose who fights, by which rules, and see every skill by itself.</p></a>
+    <a href="demos/codex.html"><h3>The codex</h3><p>One blow against one knight, worked out line by line.</p></a>
+    <a href="demos/elements.html"><h3>The elements</h3><p>Eight of them in a field. Each acts by its own few lines of code.</p></a>
+    <a href="examples/first-pack/index.html"><h3>The Drowned Mill</h3><p>A knight, a monster and two floors that somebody could have added from outside.</p></a>
+  </section>
+  <section><h2>Build with it</h2>
+    <a href="https://github.com/Sageworks-AI/KNIGHTCORE-/blob/main/docs/guide.md"><h3>The guide</h3><p>From a first fight in ten lines to a dungeon after your own plan.</p></a>
+    <a href="https://github.com/Sageworks-AI/KNIGHTCORE-"><h3>The code</h3><p>Plain JavaScript modules. Nothing to install and nothing to build. Apache 2.0.</p></a>
+  </section>
+</main>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<script type="module">
+import { showFight } from './view-3d/index.js';
+
+// the same few lines are in the guide. It stands still until it is asked to move for whoever wants less motion, and a page can be scrolled over it
+const show = showFight(document.querySelector('#fight'), { knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7, version:'v6' }, { from:9, turn:false });
+const play = document.querySelector('#play'), tell = () => { play.textContent = show.paused ? 'Let them fight' : 'Pause'; };
+play.onclick = () => { if (show.paused) show.play(); else show.pause(); tell(); };
+document.querySelector('#next').onclick = () => { show.next(); show.play(); tell(); };
+tell(); if (!show.ready) document.querySelectorAll('.bar button').forEach(b => { b.hidden = true; });
+</script>
+</body>
+</html>

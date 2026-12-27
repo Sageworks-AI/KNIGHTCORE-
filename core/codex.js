@@ -1,4 +1,4 @@
-/* The Nightcore codex: pages that take the numbers of a blow and work out what happens.
+/* The codex: pages that take the numbers of a blow and work out what happens.
  *
  *   const r = resolve(attacker, defender, { gap: 1.8 });   // r.outcome, r.harm, r.push, and r.lines: every page that spoke
  *   const c = choose(attacker, defender, { gap: 1.8 });    // the best answer the defender's body and aura allow

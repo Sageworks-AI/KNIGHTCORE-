@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Nightcore codex</title>
+<html lang="en"><head><meta charset="utf-8"><title>Night Core: the codex</title>
 <meta name="description" content="Set up one blow between two knights and read what the codex says will happen.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;1,400&family=Cinzel:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
 <style>
 :root{color-scheme:dark;--bg:#151519;--up:#202026;--ink:#efece6;--mut:#b5b1aa;--line:#3b3b44;--stance:#d9b35c;--motion:#7fe0d6;--blade:#dfe6ec;--aura:#ff8a4c;--meeting:#7fb8ff;--recoil:#8fce86}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:16px}
@@ -28,7 +28,7 @@ table{border-collapse:collapse;width:100%;margin-top:14px}th,td{text-align:left;
 @media(max-width:860px){.calc,.two{grid-template-columns:minmax(0,1fr)}.pg{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.sides{grid-template-columns:minmax(0,1fr)}.ln{grid-template-columns:minmax(0,1fr) auto}.ln span{grid-column:1/-1;grid-row:2}#arena{height:300px}}
 </style></head><body>
-<header><div class="top"><h1>Nightcore codex</h1><p>Set up one sword blow between two knights. The codex reads its pages in order and works out what happens, down to where the feet land.</p></div>
+<header><div class="top"><h1>Night Core: the codex</h1><p>Set up one sword blow between two knights. The codex reads its pages in order and works out what happens, down to where the feet land.</p></div>
 <div id="arena"><canvas id="ca" role="img" aria-label="The attacking knight"></canvas><canvas id="cb" role="img" aria-label="The defending knight"></canvas><div id="res" aria-live="polite"></div></div>
 <div class="sides"><div><h2>Attacker</h2><div class="f" id="fa"></div></div><div><h2>Defender</h2><div class="f" id="fd"></div></div></div>
 <div class="bar"><button id="best">Let the defender choose</button><button id="spar">Play a sparring bout</button><button id="ang" aria-pressed="false">Show hidden angles</button><button id="mov" aria-pressed="true">Moving</button></div><div id="bout"></div>

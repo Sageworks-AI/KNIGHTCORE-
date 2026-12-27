@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Knights and monsters</title>
+<title>Night Core: knights and monsters</title>
 <meta name="description" content="Knights and monsters fight by readable sword rules in a dungeon passage. Night Core engine demo.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=IM+Fell+English:ital@0;1&display=swap">
-<link rel="stylesheet" href="fight.css">
+<link rel="stylesheet" href="../vendor/fonts/fonts.css">
+<link rel="stylesheet" href="../view-3d/fight.css">
 <style>
 :root { color-scheme:dark; --ink:#06050a; --panel:#0c0a13; --line:#2c2440; --text:#ded5b4; --soft:#aba0c2; --gold:#d6a02a; --gold2:#f2c94c; --life:#58c46a; --aura:#a98bff; --ether:#6cc4ff; }
 * { box-sizing:border-box; min-width:0; }
-html, body { margin:0; height:100%; background:var(--ink); color:var(--text); font:17px/1.45 'IM Fell English', Georgia, serif; }
+html, body { margin:0; height:100%; background:var(--ink); color:var(--text); font:17px/1.45 'IM Fell English', Alegreya, Georgia, serif; }
 h1, h2, h3, b, button { font-family:'Cinzel', Georgia, serif; }
 h1, h2, h3, p { margin:0; }
 button { color:inherit; background:#120f1b; border:1px solid var(--line); font-size:14px; min-height:36px; padding:0 12px; cursor:pointer; }
@@ -35,12 +35,12 @@ h1 { font-size:21px; font-weight:600; color:var(--gold2); margin-right:auto; }
 .trio { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
 .trio button { padding:0 0 7px; text-align:left; display:block; overflow:hidden; background:linear-gradient(#1a1526,#0b0911); }
 .trio canvas { width:100%; display:block; aspect-ratio:1; }
-.trio b, .trio span { display:block; padding:0 8px; } .trio b { font-size:14px; line-height:1.25; } .trio span { font:15px/1.25 'IM Fell English', Georgia, serif; color:var(--soft); }
+.trio b, .trio span { display:block; padding:0 8px; } .trio b { font-size:14px; line-height:1.25; } .trio span { font:15px/1.25 'IM Fell English', Alegreya, Georgia, serif; color:var(--soft); }
 
 #sheet h2 { font-size:30px; line-height:1.1; color:var(--c); margin-top:12px; } #sheet .what { font-size:18px; margin:3px 0 10px; }
 .core { margin-top:20px; } .core h3 { font-size:18px; font-weight:600; display:flex; align-items:center; gap:9px; color:var(--k); }
 .core h3 i { width:12px; height:12px; transform:rotate(45deg); background:var(--k); box-shadow:0 0 9px var(--k); flex:none; } .core > p { color:var(--soft); margin:3px 0 9px; }
-.sk { display:block; width:100%; text-align:left; padding:9px 12px; margin-bottom:7px; border:1px solid var(--line); background:#110e1a; min-height:0; font:16px/1.35 'IM Fell English', Georgia, serif; }
+.sk { display:block; width:100%; text-align:left; padding:9px 12px; margin-bottom:7px; border:1px solid var(--line); background:#110e1a; min-height:0; font:16px/1.35 'IM Fell English', Alegreya, Georgia, serif; }
 .sk b { font-size:15px; font-weight:600; color:var(--text); } .sk em { font-style:normal; color:var(--k); float:right; margin-left:10px; } .sk small { display:block; font-size:16px; color:#c6bda6; }
 div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { background:#1a1420; border-color:var(--k); }
 .reach { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; margin-top:5px; color:var(--soft); font-size:15px; }
@@ -64,7 +64,7 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
 </head>
 <body>
 <div id="app">
-  <header style="order:0"><h1>Knights and monsters</h1>
+  <header style="order:0"><h1>Night Core: knights and monsters</h1>
     <button id="to-duel" aria-pressed="true">The passage</button><button id="to-solo" aria-pressed="false">One character</button><a id="to-map" hidden>Back to the dungeon</a></header>
   <section id="view" style="order:2">
     <div id="stage" aria-label="3D dungeon passage"><canvas id="gl"></canvas><div id="lines" aria-hidden="true"></div><div id="tags"></div><div id="cap"></div><div id="say" role="log"></div>
@@ -81,7 +81,7 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
   </section>
   <section id="side" style="order:1"><div id="sets"></div><div id="sheet" hidden></div></section>
 </div>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "../vendor/three/three.module.js" } }</script>
 <script type="module">
 import { battle } from '../core/battle.js';
 import { ELEMENTS as ELS, affinity } from '../core/elements.js';

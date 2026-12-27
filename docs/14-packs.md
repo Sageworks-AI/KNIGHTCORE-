@@ -9,7 +9,7 @@ A pack is one object with everything you add: knights, monsters, looks, roofs, o
 ## The shortest one
 
 ```js
-import { definePack } from '../../core/packs.js';
+import { definePack } from '../../index.js';
 
 export default definePack({
   id:'mine', name:'My pack', version:'1.0.0',

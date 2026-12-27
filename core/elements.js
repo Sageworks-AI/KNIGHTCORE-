@@ -23,8 +23,8 @@ export function affinity(a, d) {
   return 1;
 }
 
-// The five core stats and their starting values (CoreKnight constellation). Each scaling effect
-// borrows one of that file's weighted skill formulas: scale.skill names it, scale.draws holds the weights.
+// The five core stats and their starting values. Each scaling effect
+// has a weighted sum of them: scale.skill names it, scale.draws holds the weights.
 export const STATS = { STR: 45, AGI: 50, VIT: 42, AUR: 55, INT: 48 };
 /** How fast this body grows: 1 at the starting stats, 2 if the stats its element draws on are doubled. */
 export function aptitude(b) {

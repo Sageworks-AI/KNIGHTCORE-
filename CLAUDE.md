@@ -24,6 +24,8 @@ A living dungeon engine: angle-made rooms, elements with code effects, and fight
 - Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json`, `data/golden-metrics.json`, `data/golden-codex.json`, `data/golden-movement.json`, `data/golden-groups.json`, `data/golden-ashmaw.json` and `data/golden-floors.json`. Do not regenerate them to make them pass. If behaviour must change, say why in the pull request.
 - After changing combat numbers, run the match-up simulation (`node tools/simulate.js --version v6`) and put the win rates in the pull request.
 - `data/*.json` is a copy of `core`. After changing content run `node tools/export-data.js`. It never writes a golden file.
+- `index.js` is the way in for others, and `docs/stable.md` lists what may not change without a new major version. Everything else is internal.
+- Pages load nothing from another host: three.js and the fonts are in `vendor/`, each with its licence.
 - No bundler and no new runtime packages. Must work at 390 px, by keyboard, and with reduced motion.
 - The licence is Apache 2.0, chosen by the owner. The text is in `LICENSE`. Do not change it.
 - `docs/01-decisions.md` marks which rules are the owner's. Ask before changing those.
