@@ -100,7 +100,7 @@
 | Heavy knights block. A shield blocks and bashes | Yours |
 | Blows from afar and from the middle distance, each different | Yours |
 | Heavy in front, swift behind and beside, middle in between | Yours |
-| Under the foe and over it as well | Yours. Not built yet |
+| Under the foe and over it as well | Yours. Built in `v6` for Ashmaw, by swift knights. Not for other monsters |
 | A taunt for heavy knights | Yours |
 | Every number at the top of `core/movement.js` that is not worked out from a body | Guess |
 | The degrees of each place, and that nobody waits longer than 2.2 seconds for the foe to begin | Guess |
@@ -129,7 +129,22 @@
 | Who is in which group, that the largest leads, and what each group does in a round | Guess |
 | The ones in a group hit for less each, share aura within 4 m, and scatter for two seconds when the leader falls | Guess |
 | On a floor, monsters of one group look for each other about two times in three | Guess |
-| Ashmaw has no debuff, no chain of three and no group here | Guess. He is left for later |
+| Ashmaw has no debuff, no chain of three and no group here | Guess. `v6` gives it big moves of its own |
+
+## Ashmaw
+| | |
+|---|---|
+| A crouching breath that aims, with its aura rising before it, and short bursts | Yours |
+| Rings of fire from above, and the dome | Yours |
+| Burning that grows the closer you stand | Yours |
+| Every big move has a posture you can read and an opening after it. The dome is made of plates, and a badly hurt leg makes it kneel | Guess |
+| The dome reaches 6.5 metres from its middle, and less where the room is narrow: 3.8 in the passage | Guess |
+| Never the same big move twice in a row, and plain blows between them | Guess |
+| A crowd in front draws the breath, a crowd all round the crown, hard and fast blows the dome | Guess |
+| All numbers in `core/ashmaw.js`: seconds, metres, harm, how many plates and holes | Guess |
+| Which build breaks which row of plates | Guess |
+| Only swift knights fit under it, and only they climb it | Guess, from their height and its belly |
+| It hits harder than in `v5`, and has less life against six | Guess, for 30% to 70% wins for three knights and shorter fights for six |
 
 ## Living in the dungeon
 | | |

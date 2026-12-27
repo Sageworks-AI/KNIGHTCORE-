@@ -106,6 +106,6 @@ New events: `ill`, `cured`, `stunned`, `chain`, `link`, `chainbroken`, `chainend
 
 ## Still open
 
-- Ashmaw has none of this yet.
+- Ashmaw has none of this. In `v6` it has [big moves of its own](13-ashmaw.md).
 - A monster shown alone on its page lists its three blows, but does not play them there.
 - The map does not show which monsters are a group.

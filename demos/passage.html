@@ -86,6 +86,7 @@ div.sk { background:none; border-style:dashed; } button.sk[aria-pressed=true] { 
 import { battle } from '../core/battle.js';
 import { ELEMENTS as ELS, affinity } from '../core/elements.js';
 import { GROUPS } from '../core/groups.js';
+import { ASHMAW } from '../core/ashmaw.js';
 import { reachPage } from '../core/growth.js';
 import { FLOORS } from '../core/floors.js';
 import { buildDungeon, createLayers } from '../core/layers.js';
@@ -107,7 +108,7 @@ const VIEWS = { side:'From the side', duel:'One duel', top:'From above', back:'B
 const state = { mode:'duel', who:'thorin', knights:'ember', monsters:'deep', look:'keep', view:'side', speed:1, paused:false, seed:12, open:{}, circles:true, rules:VERSIONS.at(-1).id, size:'born' };
 const RULES = Object.fromEntries(VERSIONS.map(v => [v.id, v])), SIZES = { born:0, small:0.7, common:1, great:1.4, giant:1.9 };                 // to look at any monster in any size. The seed only makes the sizes in METRICS.bodies
 const M_OF = Object.fromEntries(VERSIONS.map(v => [v.id, battle({ version:v.id }).M])), metrics = () => M_OF[state.rules];                      // the metrics of these rules, or null
-const ALONE = { v3:'v2', v4:'v2', v5:'v2' };                                   // the codex and the places are about two who fight, so somebody on their own is shown by the rules below them
+const ALONE = { v3:'v2', v4:'v2', v5:'v2', v6:'v2' };                                   // the codex and the places are about two who fight, so somebody on their own is shown by the rules below them
 const sizeFor = id => { const v = METRICS.bodies[id].vary, k = SIZES[state.size]; return !v || !k ? undefined : byId[id].boss ? v[1] : k; };          // the boss has one size
 const alone = d => battle({ demo:true, seed:5, metrics:METRICS }).add(d, 'monsters', 0, 0, sizeFor(d.id) || (d.boss ? undefined : 1));             // one of them, to read its numbers from
 
@@ -238,10 +239,17 @@ function paintBeast(d, box, back) {
     <div class="core" style="--k:var(--c)"><h3><i></i>With its elements</h3><p>One of these after every two plain blows.</p>${[...u.attacks, ...u.skills].map(card).join('')}</div>
     ${B.end ? `<div class="core" style="--k:#ff5a5e"><h3><i></i>A blow that kills</h3><p>The only red on the floor. Get out of it before it fills, or hurt ${d.name} enough to break it off.</p>${u.end ? skill(u.end, `${m1(u.end.wind)} s to fill`) : `<div class="sk"><em>Not at this size</em><b>${B.end.name}</b><small>${B.end.says}</small></div>`}</div>` : ''}
     <div class="core" style="--k:var(--gold2)"><h3><i></i>Frenzy</h3><p>Hurt it too fast and it works through this without a pause. Then it is spent for ${METRICS.frenzy.spent} seconds, and stands open.</p><button class="sk" data-sk="frenzy" aria-pressed="false"><em>${m1(d.boss ? METRICS.frenzy.lastsBoss : METRICS.frenzy.lasts)} s</em><b>See its frenzy</b><small>${B.frenzy.map(name).join(', then ').toLowerCase().replace(/^./, c => c.toUpperCase())}.</small></button></div>
-    ${chainCard(d)}
+    ${chainCard(d)}${bigCard(d)}
     <div class="core" style="--k:var(--c)"><h3><i></i>Aura: ${A.form}</h3><p>${A.says} It swells when it winds up, beats in a frenzy, and is gone when it is spent.</p></div>
     <div class="core" style="--k:var(--gold2)"><h3><i></i>${K.name}</h3><p>${K.says}</p><p>Below 40% life the shell cracks and the core shows: it takes 35% more from every blow. Void cuts switch it off for a moment.</p></div>
     <div class="core" style="--k:#c9c2ae"><h3><i></i>What overcomes it</h3><p>${weak.map(elName).join(', ')}.</p></div>`;
+}
+/** The few big moves of Ashmaw, what gives each away and what it leaves open, where the chosen rules have them. */
+function bigCard(d) {
+  if (!d.boss || !battle({ version:state.rules }).starts) return ''; const A = ASHMAW, say = (name, sec, text) => `<p><b>${name}.</b> ${text} ${sec ? `Open for ${m1(sec)} s after it.` : ''}</p>`;
+  return `<div class="core" style="--k:var(--c)"><h3><i></i>Its big moves</h3><p>Never the same one twice running, and plain blows between them.</p>
+    ${say('Furnace breath', A.breath.open, `A crowd in front draws it. It goes down on its front knees and aims, and stands still for ${A.breath.still} s before the fire. Behind a raised shield it is safe.`)}${say('Three short breaths', A.bursts.open, 'The neck draws back. Out of the way is near.')}${say('Crown of fire', A.crown.open, 'A crowd all round draws it. It looks up and rings show on the floor. The second ones fall where it was safe the first time.')}${say('Dome', A.dome.open, `Being hit hard and fast draws it. Its plates break: the lowest under heavy knights, the middle ones under the others, the highest under swift knights and out of a jump. ${A.dome.holes} holes, or ${A.dome.lasts} s, and it falls.`)}</div>
+    <div class="core" style="--k:var(--gold2)"><h3><i></i>Under it and over it</h3><p>Hurt one leg enough and it kneels for ${A.legs.kneel} s. Swift knights run under its belly, and climb it by the tail while it kneels or lies open.</p></div>`;
 }
 /** Its three blows in a row, and the groups it fights in, where the chosen rules have them. */
 function chainCard(d) {

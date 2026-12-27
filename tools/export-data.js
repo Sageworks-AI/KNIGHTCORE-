@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { ELEMENTS, GATES, LEVELS, METRE, STATS, affinity } from '../core/elements.js';
 import { FLOORS, PASSAGES, TRAPS } from '../core/floors.js';
 import { distortionLabel, distortionScale, intAngle } from '../core/geometry.js';
+import { ASHMAW } from '../core/ashmaw.js';
 import { GROUPS } from '../core/groups.js';
 import { GROUNDS, LIGHTS, PRESETS, WALLS } from '../core/looks.js';
 import { METRICS } from '../core/metrics.js';
@@ -21,6 +22,7 @@ export const tables = {
   'metrics.json': METRICS,
   'movement.json': MOVEMENT,
   'groups.json': GROUPS,
+  'ashmaw.json': ASHMAW,
   'floors.json': { passages:PASSAGES, traps:TRAPS, floors:FLOORS },
   'elements.json': { levels:LEVELS, gates:GATES, stats:STATS, metre:METRE,
     elements:each(ELEMENTS, e => ({ name:e.name, color:e.color, glyph:e.glyph, code:{ name:e.code.name, every:e.code.every, says:e.code.says }, scale:plain(e.scale) })),

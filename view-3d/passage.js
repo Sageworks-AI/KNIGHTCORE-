@@ -38,6 +38,7 @@ import { cutMark, knightAura } from './knight-aura.js';
 import { stand } from './objects.js';
 import { lay } from './traps.js';
 import { createMarks } from './marks.js';
+import { createFurnace, poseOf } from './ashmaw.js';
 import { createSigns } from './groups.js';
 import { createMoves } from './moves.js';
 import { stairwell } from './stairs.js';
@@ -82,7 +83,7 @@ const strip = (len, w) => new THREE.PlaneGeometry(len, w).rotateX(-Math.PI / 2).
 
 export function createPassage({ stage, canvas, lines, tags, caption, log, state, onStep = () => {}, onTechnique = () => {} }) {
   let clock2 = 0, shake = 0, ghostly = 0, waves = new Map(), focus = null, focusTill = 0, starTex, streakTex, signTex, duelText = '';
-  let bones = null, marks, moves, omens, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, things = null, snares = null, tall = 0, metric = null, bits, bitList = [], fx = [], run = null, late = 0, fight, figs = new Map(), live = true, follows = false, hung = null, well = null, veils = [], lit = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
+  let bones = null, marks, moves, omens, blaze, fireLight, gl, scene, cam3, sun, ambient, hall, walls = [], flames = [], lamps = [], upper = null, things = null, snares = null, tall = 0, metric = null, bits, bitList = [], fx = [], run = null, late = 0, fight, figs = new Map(), live = true, follows = false, hung = null, well = null, veils = [], lit = null, dealt = new WeakMap(), lids = [], signs = [], clock = 0, room = makePassage(), INSIDE = [];   // INSIDE: marks and circles stop at the walls
   const look = { yaw:0.12, pitch:0.24, zoom:1, x:0, d:14, turn:0 };
 
   // ── the passage ──
@@ -168,7 +169,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     makeTextures();
     starTex = makeTexture((g,s) => { g.translate(s/2,s/2); const spikes = (k,c) => { g.fillStyle = c; g.beginPath(); for (let i=0;i<28;i++) { const a = i/28*6.283, q = (i%2 ? 0.17 : 0.3 + ((i*37)%11)/11*0.18)*s*k; g.lineTo(Math.cos(a)*q, Math.sin(a)*q); } g.closePath(); g.fill(); }; spikes(1.04,'#08040c'); spikes(0.84,'#ffffff'); }, 256);
     streakTex = makeTexture((g,s) => { const d = (h,c) => { g.fillStyle = c; g.beginPath(); g.moveTo(0,s/2); g.lineTo(s*0.6,s/2-h); g.lineTo(s,s/2); g.lineTo(s*0.6,s/2+h); g.fill(); }; d(s*0.07,'#08040c'); d(s*0.04,'#ffffff'); }, 256);
-    fireLight = new THREE.PointLight(0xff7a2a, 0, 14, 1.6); scene.add(fireLight); marks = createMarks({ scene, walls:() => walls, inside:() => INSIDE, bit }); omens = createSigns({ scene, inside:() => INSIDE, flash, flatRing, burst, bit, note, shout, tell }); moves = createMoves({ scene, inside:() => INSIDE, flash, flatRing, burst, bit, sprite, note, shout, tell, star:starTex, streak:streakTex, kick:k => { if (!calm) shake = Math.max(shake, k); } });
+    fireLight = new THREE.PointLight(0xff7a2a, 0, 14, 1.6); scene.add(fireLight); marks = createMarks({ scene, walls:() => walls, inside:() => INSIDE, bit }); blaze = createFurnace({ scene, inside:() => INSIDE, flash, flatRing, burst, bit, note, shout, tell, kick:k => { if (!calm) shake = Math.max(shake, k); } }); omens = createSigns({ scene, inside:() => INSIDE, flash, flatRing, burst, bit, note, shout, tell }); moves = createMoves({ scene, inside:() => INSIDE, flash, flatRing, burst, bit, sprite, note, shout, tell, star:starTex, streak:streakTex, kick:k => { if (!calm) shake = Math.max(shake, k); } });
     bits = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color:0xffffff }), 420); bits.frustumCulled = false; bits.setColorAt(0, new THREE.Color('#fff')); bits.count = 0; scene.add(bits);
     buildHall();
   }
@@ -177,7 +178,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   /** A knight as tall as the metrics make it, a monster as large as it was born. */
   const sized = u => u.def.cls ? { tall:fight.M?.bodies[u.def.id]?.tall } : { size:u.size };
   function drop(u) { const f = figs.get(u); scene.remove(f.root); if (f.zone) dropGroup(f.zone.g); if (f.aura) { scene.remove(f.aura.m); f.aura.m.geometry.dispose(); f.aura.m.material.dispose(); } f.beast?.end(); f.shells?.end(); f.kill?.end(); f.root.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); f.tag?.remove(); figs.delete(u); }
-  function clearFigures() { for (const u of [...figs.keys()]) drop(u); { const old = fx; fx = []; old.forEach(e => e.end()); fx = []; } for (const m of waves.values()) m.end(); waves.clear(); for (const s of prey.values()) s.end(); prey.clear(); for (const m of rainFx.values()) m.end(); rainFx.clear(); marks?.clear(); moves?.clear(); omens?.clear(); if (fireLight) fireLight.intensity = 0; focus = null; duelText = ''; bitList = []; tags.innerHTML = ''; }
+  function clearFigures() { for (const u of [...figs.keys()]) drop(u); { const old = fx; fx = []; old.forEach(e => e.end()); fx = []; } for (const m of waves.values()) m.end(); waves.clear(); for (const s of prey.values()) s.end(); prey.clear(); for (const m of rainFx.values()) m.end(); rainFx.clear(); marks?.clear(); moves?.clear(); omens?.clear(); blaze?.clear(); if (fireLight) fireLight.intensity = 0; focus = null; duelText = ''; bitList = []; tags.innerHTML = ''; }
   function bring(u) {
     const D = u.def, f = gl ? make(D, sized(u)) : { root:null, pose() {}, height:2, k:1 }; if (u.top) f.height = u.top; if (gl) scene.add(f.root);
     if (state.mode === 'duel') { const t = document.createElement('div'); t.className = 'tag'; t.textContent = D.name;
@@ -350,7 +351,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   // ── the breath: gouts of fire from the open mouth, bent back where they meet the wall ──
   const mouth = new THREE.Vector3(), FLAME = ['#fff3c4', '#ffd45a', '#ff9a2a', '#ff5a14', '#b3260c'];
   function drawBreath(dt) {
-    let lit = 0; for (const u of fight.units) if (u.breath && u.alive) { const f = figs.get(u), b = u.breath, far = b.far || 8; f.root.updateMatrixWorld(true); f.tip.getWorldPosition(mouth); lit = 1; const a = b.a ?? u.dir, c = Math.cos(a), s = Math.sin(a), near = Math.hypot(mouth.x - u.x, mouth.z - u.z); fireLight.position.set(u.x + c * (near + 2.2), 1.6, u.z + s * (near + 2.2));
+    let lit = 0; for (const u of fight.units) if (u.breath && u.alive && !u.breath.cone) { const f = figs.get(u), b = u.breath, far = b.far || 8; f.root.updateMatrixWorld(true); f.tip.getWorldPosition(mouth); lit = 1; const a = b.a ?? u.dir, c = Math.cos(a), s = Math.sin(a), near = Math.hypot(mouth.x - u.x, mouth.z - u.z); fireLight.position.set(u.x + c * (near + 2.2), 1.6, u.z + s * (near + 2.2));
       for (let i = dt ? 7 : 0; i > 0; i--) { const v = 0.8 + Math.random() * 0.4, end = Math.max(1.5, far - near), life = 0.42 * v, sp = (Math.random() - 0.5) * 0.24, m = new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTex, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, toneMapped:false })), x = mouth.x, y = mouth.y, z = mouth.z, cc = Math.cos(a + sp), ss = Math.sin(a + sp), lift = Math.random() * 0.9, col = FLAME.map(q => new THREE.Color(q)); scene.add(m);
         fx.push({ t:0, life, step(k) { const d = end * Math.min(1, k * 1.25), over = Math.max(0, k * 1.25 - 1), q = Math.min(3.99, k * 4); m.position.set(x + cc * d * (1 - over * 0.4), y + (0.35 - y) * Math.min(1, k * 1.5) + lift * k + over * 3, z + ss * d * (1 - over * 0.4)); m.scale.setScalar(0.5 + k * 2.3); m.material.color.copy(col[q | 0]).lerp(col[(q | 0) + 1], q % 1); m.material.opacity = 0.55 * (1 - k * k); }, end() { scene.remove(m); m.material.dispose(); } }); } }
     if (fireLight) fireLight.intensity += ((lit ? 3 + Math.sin(clock * 40) * 0.5 : 0) - fireLight.intensity) * Math.min(1, dt * 14);
@@ -424,10 +425,10 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   }
   function bolt(a, b, color) { let p = a; for (let i = 1; i <= 5; i++) { const k = i / 5, q = i === 5 ? b : new THREE.Vector3().lerpVectors(a, b, k).add(new THREE.Vector3((Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.5)); const s = p, len = s.distanceTo(q); flash(new THREE.BoxGeometry(0.05, 0.05, len), color, 0.25, 1, null, m => { m.position.lerpVectors(s, q, 0.5); m.lookAt(q); }); p = q; } }
   function note(u, text, color) { const e = document.createElement('div'); e.className = 'shout small'; e.textContent = text; e.style.color = color; tags.append(e); const x = u.x + 0.5, z = u.z, up = 1.5 + 0.28 * fx.filter(q => q.note === u && q.t < 0.45).length; fx.push({ t:0, life:0.75, note:u, step(k) { place(e, x, up + k * 0.6, z, true); e.style.opacity = k > 0.6 ? (1 - k) / 0.4 : 1; }, end() { e.remove(); } }); }
-  function shout(u, text, color) { const lane = fx.filter(e => e.shout && e.t < 1.1).length % 3; const e = document.createElement('div'); e.className = 'shout'; e.textContent = text; if (color) e.style.color = color; tags.append(e); fx.push({ t:0, life:1.7, shout:1, step(k) { const f = figs.get(u); if (f) place(e, f.seen.x, Math.max(f.height, 2) + 0.8 + lane * 0.42 + k * 0.25, f.seen.z, true); e.style.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; }, end() { e.remove(); } }); }
+  function shout(u, text, color) { const lane = fx.filter(e => e.shout && e.t < 1.1).length % 3; const e = document.createElement('div'); e.className = 'shout'; e.textContent = text; e.style.marginTop = -lane * 1.25 + 'em'; if (color) e.style.color = color; tags.append(e); fx.push({ t:0, life:1.7, shout:1, step(k) { const f = figs.get(u); if (f) place(e, f.seen.x, Math.max(f.height, 2) + 0.8 + k * 0.25, f.seen.z, true); e.style.opacity = k > 0.7 ? (1 - k) / 0.3 : 1; }, end() { e.remove(); } }); }
   function tell(html) { const s = log; s.insertAdjacentHTML('beforeend', `<div>${html}</div>`); while (s.children.length > 3) s.firstChild.remove(); }
 
-  const WHY = { aura:'the aura ran out', stain:'the element core was stained', miss:'a strict technique ends on a miss' };
+  const WHY = { aura:'the aura ran out', stain:'the element core was stained', miss:'a strict technique ends on a miss', end:'there is something on the floor to get out of', web:'hanging in a web' };
   /** A trap goes off (trap), strikes (sprung), or has somebody in it (caught). */
   function snapped({ type, u, trap }) {
     const says = METRICS.traps.kinds[trap.kind].says, a = (trap.slice[0] + trap.slice[1]) / 2 * Math.PI / 180, half = trap.slice[1] - trap.slice[0] < 360 ? trap.reach * 0.6 : 0, x = trap.x + Math.cos(a) * half, z = trap.z + Math.sin(a) * half;
@@ -438,7 +439,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
   function react(e) {
     if (e.type === 'trap' || e.type === 'sprung' || e.type === 'caught') { if (gl) snapped(e); return; } if (!e.u) return;                        // marks can meet where nobody is
     const u = e.u, f = figs.get(u), n = u.def.name, y = f ? f.height * 0.55 : 1; if (!f || !gl && e.type !== 'technique') return;
-    if (gl && (moves.react(e, calm) || omens.react(e, calm))) return;
+    if (gl && (moves.react(e, calm) || omens.react(e, calm) || blaze.react(e, calm))) return;
     switch (e.type) {
       case 'contact': { const late = (FEEL[e.by.def.id] || {}).late || 0; if (late) fx.push({ t:0, life:late, step() {}, end() { if (figs.has(u)) impact(e); } }); else impact(e); if (e.kill || e.last && e.weight > 1) bigHit(e); break; }
       case 'cut': swordPath(u, e.cut, e.sk, e.hit); break;
@@ -504,6 +505,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       return hold <= 0;
     });
   }
+  const mouthOf = (u, v) => { const f = figs.get(u); return f ? f.tip.getWorldPosition(v) : v.set(u.x, 2, u.z); };
   /** The effect of an attack, once, when it lands. */
   function landing(u) { const act = u.act; if (gl && act && act.done && dealt.get(u) !== act && !act.sk.limb && act.sk.shape !== 'self' && act.sk.shape !== 'ally' && act.sk.shape !== 'far') skillFx(u, act.sk); dealt.set(u, act && act.done ? act : null); }
   /** What has happened in the room since the last look, when the battle is moved on by somebody else. Returns the seconds that passed. */
@@ -527,7 +529,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
       const held = u.stop > 0, S = u.slide, sv = S ? 2 * S.t / S.over * Math.hypot(S.x, S.z) : 0, fast = S && S.fast ? clamp(S.t / S.over * 1.4, 0, 1) : 0, sa = S ? S.a - u.dir : 0, sk = u.act && u.act.sk, winds = sk && !u.act.done && (sk.leap ? u.act.t < sk.leap.from + 0.02 : sk.dash || sk.step < 0);
       const W = u.wall, onWall = W && W.leg === 'climb'; f.root.rotation.z = 0; if (onWall) { f.root.rotation.order = 'YXZ'; f.root.rotation.y = Math.atan2(W.on.nz, -W.on.nx); f.root.rotation.z = 1.2; }
       f.roar = Math.max(0, (f.roar || 0) - dt); f.look = Math.max(0, (f.look || 0) - dt);
-      if (!held) f.pose({ guard:u.guardAt, feet:u.feet, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0, dash:Math.cos(sa) > 0 ? fast : 0, crouch:u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, ...(linked() && u.def.cls ? { joined:true, slide:S ? { left:S.t, far:Math.hypot(S.x, S.z) * S.over, fast:!!S.fast } : null, flight:u.hop ? u.hop.air || 0.5 : sk && sk.leap ? sk.leap.to - sk.leap.from : 0 } : null), hurt:f.hurt, fallen:u.alive ? 0 : Math.max(0, fight.time - late - u.fell) * 1.7, open:fight.open(u) || u.spent > 0, frenzy:!!u.frenzy, spent:u.spent > 0, look:f.look > 0, calm, ends:!!(sk && sk.execute && !u.act.done), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
+      if (!held) f.pose({ ...(u.paws !== undefined ? { drake:poseOf(u, u, calm) } : null), guard:u.guardAt, feet:u.feet, shell:u.shell, throat:u.throat > 0, breath:!!u.breath, turn:u.paws !== undefined ? 0 : u.turn, roar:f.roar > 0 ? 1 : 0, rage:u.phase, time:clock + (u.def.name || '').length, moving:u.moving, v:W && (W.leg === 'run' || W.leg === 'beneath' || onWall) ? 7 : W ? 0 : S ? Math.min(sv, 6) : Math.hypot(u.vx || 0, u.vz || 0), fwd:W ? 1 : S ? Math.cos(sa) : u.fwd, lat:W ? 0 : S ? Math.sin(sa) : u.lat, y:onWall ? 0 : u.y, brace:u.brace > 0 || !!u.wards, dash:Math.cos(sa) > 0 ? fast : 0, crouch:W && W.leg === 'beneath' || u.load || u.duck > 0 || winds || u.hop && u.hop.t < 0.1 ? 1 : 0, ...(linked() && u.def.cls ? { joined:true, slide:S ? { left:S.t, far:Math.hypot(S.x, S.z) * S.over, fast:!!S.fast } : null, flight:u.hop ? u.hop.air || 0.5 : sk && sk.leap ? sk.leap.to - sk.leap.from : 0 } : null), hurt:f.hurt, fallen:u.alive ? 0 : Math.max(0, fight.time - late - u.fell) * 1.7, open:fight.open(u) || u.spent > 0, frenzy:!!u.frenzy, spent:u.spent > 0, look:f.look > 0, calm, ends:!!(sk && sk.execute && !u.act.done), coreOff:u.off > 0, tech:!!u.tech, stain:u.stain > 0, burnlife:f.ether > 0,
         act:u.act && u.alive && u.frozen <= 0 ? { id:u.act.sk.id, low:u.act.sk.low, move:u.act.sk.move, p:clamp(u.act.t / u.act.sk.time, 0, 1), wind:u.act.sk.wind / u.act.sk.time, cuts:u.act.cuts, limbs:u.act.sk.limb && u.bands ? limbsOf(u, u.act.sk) : null, R:u.bands ? Math.min(u.act.sk.range[1], u.bands.mid) : 0, t:u.act.t, windT:u.act.sk.wind, time:u.act.sk.time } : null }, u.frozen > 0 ? 0 : Math.min(dt, 0.1));
       if (dt && u.alive && u.burn > 0 && Math.random() < dt * 22) bit(u.x + (Math.random() - 0.5) * 0.6, 0.4 + Math.random() * 1.1, u.z + (Math.random() - 0.5) * 0.6, 0, 1.5, 0, 0.06, 0.5, GLOW.fire, 0);
       if (dt && u.alive && u.frozen > 0 && Math.random() < dt * 20) bit(u.x + (Math.random() - 0.5), Math.random() * 1.8, u.z + (Math.random() - 0.5), 0, 0.1, 0, 0.09, 0.5, '#dfe6ff', 0);
@@ -536,7 +538,7 @@ export function createPassage({ stage, canvas, lines, tags, caption, log, state,
     for (const f of figs.values()) { const u = f.seen; f.root.visible = true; if (f.onRoad) { if (f.aura) f.aura.m.visible = false; if (f.beast) f.beast.mesh.visible = false; if (f.shells) f.shells.mesh.visible = false; if (f.zone) f.zone.g.visible = false; continue; } if (f.zone) f.zone.g.visible = true; drawCircle(u, f, dt); drawAura(u, f, dt); if (u.bands) drawKill(u, f); f.root.visible = !state.bare || !!u.def.cls; } drawPrey(real); drawGloom(real);
     if (BODY) { if (!bones) scene.add((bones = bodyView(stage)).mesh); bones.draw([...figs].filter(([u, f]) => BODIES[u.def.id] && u.alive && !f.onRoad).map(([u, f]) => ({ name:u.def.name, id:u.def.id, f, act:f.seen.act }))); }
     for (const e of fx) { e.t += dt; e.step(Math.min(1, e.t / e.life)); } { const done = fx.filter(e => e.t >= e.life); fx = fx.filter(e => e.t < e.life); done.forEach(e => e.end()); }
-    drawWaves(); moves.draw(fight, { dt, clock, late, calm, seen }); omens.draw(fight, { clock, late, calm, seen, eye:cam3 }); drawDrops(); marks.draw(fight, dt); if (snares && snares.traps === room.traps) snares.draw(trapsOn(fight), tall); for (const [q, w] of ways) w.snares?.draw(state.walker.trapsOf(q)); drawBreath(dt);
+    drawWaves(); moves.draw(fight, { dt, clock, late, calm, seen }); omens.draw(fight, { clock, late, calm, seen, eye:cam3 }); blaze.draw(fight, { dt, clock, calm, seen, mouthOf }); drawDrops(); marks.draw(fight, dt); if (snares && snares.traps === room.traps) snares.draw(trapsOn(fight), tall); for (const [q, w] of ways) w.snares?.draw(state.walker.trapsOf(q)); drawBreath(dt);
     const o = draw.o || (draw.o = new THREE.Object3D()); bitList = bitList.filter(b => (b.life -= dt) > 0);
     bitList.forEach((b, i) => { b.vy -= b.fall * dt; b.x += b.vx * dt; b.y = Math.max(0.03, b.y + b.vy * dt); b.z += b.vz * dt; o.position.set(b.x, b.y, b.z); o.rotation.set(b.life * 5, b.life * 7, 0); o.scale.setScalar(b.size * Math.min(1, b.life / b.full * 1.6)); o.updateMatrix(); bits.setMatrixAt(i, o.matrix); bits.setColorAt(i, b.c); });
     bits.count = bitList.length; bits.instanceMatrix.needsUpdate = bits.instanceColor.needsUpdate = true;

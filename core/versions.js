@@ -7,6 +7,7 @@
  * battle.js reads this file. Nothing here, and no layer named here, may import battle.js: that is why start is handed make.
  * Every version has a record of seeded fights in data/, and test/versions.test.js fails for one that has none.
  */
+import { ASHMAW, burning } from './ashmaw.js';
 import { attach } from './codex.js';
 import { GROUPS, ailing, grouping } from './groups.js';
 import { METRICS } from './metrics.js';
@@ -22,7 +23,9 @@ export const VERSIONS = [
   { id:'v4', name:'Movement', says:'Adds where fighters stand and when they commit: places round a foe, a taunt, blows that are held and grow, walls that stop swings and bodies, blows that travel, and the time each body really needs.',
     start:(setup, make) => moving(versionOf('v3').start(setup, s => make({ ...s, metrics:{ ...s.metrics, balance:MOVEMENT.balance } }))) },
   { id:'v5', name:'Groups', says:'Adds monsters that fight as monsters: debuffs by distance, three blows in a row with three limbs, webs that friends cut open, and groups that take turns and fall apart when their leader falls.',
-    start:(setup, make) => grouping(versionOf('v4').start(setup, s => ailing(make({ ...s, metrics:{ ...s.metrics, balance:GROUPS.balance } })))) }
+    start:(setup, make) => grouping(versionOf('v4').start(setup, s => ailing(make({ ...s, metrics:{ ...s.metrics, balance:GROUPS.balance } })))) },
+  { id:'v6', name:'Ashmaw', says:'Adds a dragon with a few big moves that can be read, each with its opening: a crouching breath, short bursts, two waves of falling rings and a dome of plates. It walks on feet that hurt, kneels, and burns by distance in a frenzy. Swift knights go under it and over it.',
+    start:(setup, make) => burning(versionOf('v5').start(setup, s => make({ ...s, metrics:{ ...s.metrics, balance:ASHMAW.balance } }))) }
 ];
 
 export function versionOf(id) {

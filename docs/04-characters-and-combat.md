@@ -4,6 +4,7 @@
 - `core/metrics.js`: sizes, limbs, tempo, frenzy and the rest, for a battle given `metrics:METRICS`. The rules are in `core/measure.js` and `core/beasts.js`, and [07-metrics.md](07-metrics.md) explains them. The dungeon and the passage use them.
 - `core/movement.js`: places round a foe, the taunt, blows that are held or travel, and walls, for fights of `v4`. `view-3d/moves.js` draws them. See [11-movement.md](11-movement.md).
 - `core/groups.js`: debuffs by distance, three blows in a row, webs, and monsters in groups, for fights of `v5`. `view-3d/groups.js` draws them. See [12-groups.md](12-groups.md).
+- `core/ashmaw.js`: the big moves of Ashmaw, its legs, and knights under and over it, for fights of `v6`. `view-3d/ashmaw.js` draws them. See [13-ashmaw.md](13-ashmaw.md).
 - `core/versions.js`: the versions of the fight. `core/play.js`: a fight on a fixed step, saved and played again. See [Versions and replays](#versions-and-replays).
 - `view-3d/figures.js`: the bodies, built from simple shapes, and how they pose. A limb is put on the same point of the cut as the arc (`pointOf`).
 - `view-3d/aura.js`: the auras of monsters, one way of moving for each. `view-3d/knight-aura.js`: those of the knights, by the rules in `core/aura.js` ([09-aura.md](09-aura.md)).
@@ -23,10 +24,10 @@ fight.events.splice(0);      // what happened, for effects and sound
 ```
 
 ## Versions and replays
-A version is one set of fight rules, listed in `core/versions.js`. `v1` is the plain rules, `v2` adds the metrics, `v3` adds [the codex](08-codex.md), `v4` adds [movement](11-movement.md), `v5` adds [groups](12-groups.md). A later version is a layer over the one before.
+A version is one set of fight rules, listed in `core/versions.js`. `v1` is the plain rules, `v2` adds the metrics, `v3` adds [the codex](08-codex.md), `v4` adds [movement](11-movement.md), `v5` adds [groups](12-groups.md), `v6` adds [Ashmaw](13-ashmaw.md). A later version is a layer over the one before.
 
 - A released version never changes its fights. New rules are a new version.
-- Every version has its own record of seeded fights in `data/`, and `test/versions.test.js` plays them again: `golden.json` for `v1`, `golden-metrics.json` for `v2`, `golden-codex.json` for `v3`, `golden-movement.json` for `v4`, `golden-groups.json` for `v5`.
+- Every version has its own record of seeded fights in `data/`, and `test/versions.test.js` plays them again: `golden.json` for `v1`, `golden-metrics.json` for `v2`, `golden-codex.json` for `v3`, `golden-movement.json` for `v4`, `golden-groups.json` for `v5`, `golden-ashmaw.json` for `v6`.
 
 ```js
 import { play, replay } from './core/play.js';
@@ -63,7 +64,7 @@ A room of a dungeon is saved whole. Its seed and age bring it back only if nobod
 | Cinder Coil | fire and wind | **Pressure core.** The more it is hurt, the harder it hits, up to 70% harder. | Fire lance, Tail lash, Firestorm |
 | The Unblinking | void and lightning | **Corruption core.** Its hits can stain a knight's element core. That is the only thing that stops a technique once its last skill has begun. | Long gaze, Closing lids, Second sight |
 | Grave Leech | void and nature | **Husk core.** Every time it attacks it grows a plate of bone, up to three. Each plate swallows most of one blow, then breaks. | Grave rake, Latch, Exhume |
-| Ashmaw | fire and earth | **Furnace core.** After it breathes fire its throat stays open for three seconds and takes 60% more. At two thirds and one third of its life it roars, and everyone is thrown back. | Claw, Fire breath, Tail sweep, Falling embers |
+| Ashmaw | fire and earth | **Furnace core.** After it breathes fire its throat stays open for three seconds and takes 60% more. At two thirds and one third of its life it roars, and everyone is thrown back. | Claw, Fire breath, Tail sweep, Falling embers. In `v6` [its big moves](13-ashmaw.md) take the place of the breath |
 
 With metrics these are only part of it. Two plain blows with a limb come between them, and each monster has more:
 
@@ -142,7 +143,7 @@ Skills leave a patch for their element on the floor, and on the wall when they r
 A battle asks its room for traps (`room.traps`, see [the dungeon](03-dungeon.md)). They hurt both sides, and a knight can push a foe into one. Damage is a share of a whole life: spikes 12%, blade 14%, stone 15%, fire 8% and a short burn, gas 1.5% every half second, frost none. Stone and spikes stagger, but not a boss and not somebody inside a technique. In 200 fights in rooms with a trap, a set of three knights against what lives on that floor, the winning side changed in 5. With evenly matched sets it changed in 51, where another seed alone changes 80. A room without traps gives the same fight as before, so there is no new version of the rules.
 
 ## Balance
-100 seeded fights each. For `v3` see [the codex](08-codex.md#what-it-does-to-a-fight), and for `v4`, where every pairing is between 30% and 90%, [movement](11-movement.md#who-wins). `v5` keeps every pairing in the same range, the six groups too: [groups](12-groups.md#who-wins). The numbers moved a little when the simulation went from 30 steps a second to the 60 that the game uses. The rules did not change.
+100 seeded fights each. For `v3` see [the codex](08-codex.md#what-it-does-to-a-fight), and for `v4`, where every pairing is between 30% and 90%, [movement](11-movement.md#who-wins). `v5` keeps every pairing in the same range, the six groups too: [groups](12-groups.md#who-wins). `v6` changes only the fights with Ashmaw: 67%, 38% and 83% ([Ashmaw](13-ashmaw.md#who-wins)). The numbers moved a little when the simulation went from 30 steps a second to the 60 that the game uses. The rules did not change.
 
 With metrics (`node tools/simulate.js --version v2`), how often the knights win:
 

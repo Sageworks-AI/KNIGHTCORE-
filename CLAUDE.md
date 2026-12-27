@@ -18,9 +18,10 @@ A living dungeon engine: angle-made rooms, elements with code effects, and fight
 - How a knight answers a blow is decided in `core/codex.js` (version `v3`), and how a knight's aura looks is described in `core/aura.js`. Views only draw what these say. Whatever the codex keeps on a knight is put down by `fight.forget(u)` between fights.
 - Where fighters stand, when they commit and what walls do is decided in `core/movement.js` (version `v4`), in the times of the bodies in `core/knight-bodies.js`. `view-3d/joined.js` only corrects how a pose is drawn.
 - What a monster's aura does by distance, its three blows in a row, webs and groups are in `core/groups.js` (version `v5`). An element of a monster reaches a knight only through `b.element`, so that the codex can ward it off. Monsters look for their group only in `toKin` of `core/life.js`.
+- The big moves of Ashmaw, its legs, and who goes under or over it are in `core/ashmaw.js` (version `v6`). `poseOf` in `view-3d/ashmaw.js` passes them to the body in `view-3d/figures.js`, whose feet stand where the rules put them.
 - Pages play fights through `core/play.js`, on a fixed step of 1/60. Never step a battle by the time a frame took.
-- Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json`, `data/golden-metrics.json`, `data/golden-codex.json`, `data/golden-movement.json`, `data/golden-groups.json` and `data/golden-floors.json`. Do not regenerate them to make them pass. If behaviour must change, say why in the pull request.
-- After changing combat numbers, run the match-up simulation (`node tools/simulate.js --version v5`) and put the win rates in the pull request.
+- Tests: `node --test`. The golden check compares seeded fights and maps with `data/golden.json`, `data/golden-metrics.json`, `data/golden-codex.json`, `data/golden-movement.json`, `data/golden-groups.json`, `data/golden-ashmaw.json` and `data/golden-floors.json`. Do not regenerate them to make them pass. If behaviour must change, say why in the pull request.
+- After changing combat numbers, run the match-up simulation (`node tools/simulate.js --version v6`) and put the win rates in the pull request.
 - `data/*.json` is a copy of `core`. After changing content run `node tools/export-data.js`. It never writes a golden file.
 - No bundler and no new runtime packages. Must work at 390 px, by keyboard, and with reduced motion.
 - The licence is Apache 2.0, chosen by the owner. The text is in `LICENSE`. Do not change it.

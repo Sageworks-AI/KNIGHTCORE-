@@ -26,7 +26,7 @@ The demos load three.js r128 and two fonts from the internet.
 import { play } from './core/play.js';
 
 const run = play({ knights:['thorin', 'sigrid', 'kara'], monsters:['ashmaw'], seed:7, version:'v2' }), { fight } = run;
-// version v1 is the plain rules: one size, no limbs, no frenzy. v3 adds the codex, v4 places, charges and walls, v5 debuffs by distance, webs and groups. core/versions.js lists them all
+// version v1 is the plain rules: one size, no limbs, no frenzy. v3 adds the codex, v4 places, charges and walls, v5 debuffs by distance, webs and groups, v6 a new Ashmaw. core/versions.js lists them all
 // add room:buildField(43).rooms[5] to fight in a room of a dungeon, in place of the passage
 run.advance(1 / 60);         // the time since the last frame. Any frame rate gives the same fight
 fight.units; fight.marks;    // state to draw

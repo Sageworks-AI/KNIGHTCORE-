@@ -44,7 +44,7 @@ export class Quaternion {
 class Euler {
   constructor(q) { Object.assign(this, { q, a:0, b:0, c:0, kind:'XYZ' }); q.changed = () => this.read(); }
   get x() { return this.a; } get y() { return this.b; } get z() { return this.c; } get order() { return this.kind; } set x(v) { this.a = v; this.write(); } set y(v) { this.b = v; this.write(); } set z(v) { this.c = v; this.write(); } set order(v) { this.kind = v; this.write(); }
-  set(x, y, z) { this.a = x; this.b = y; this.c = z; this.write(); return this; } clone() { return { x:this.a, y:this.b, z:this.c }; }
+  set(x, y, z) { this.a = x; this.b = y; this.c = z; this.write(); return this; } copy({ x, y, z }) { return this.set(x, y, z); } clone() { return { x:this.a, y:this.b, z:this.c }; }
   write() { const at = { X:this.a, Y:this.b, Z:this.c }, q = [...this.kind].map(n => half[n](at[n])).reduce(times); Object.assign(this.q, q); }
   read() { if (this.kind !== 'XYZ') return; const e = new Matrix4().compose(new Vector3(), this.q, new Vector3(1, 1, 1)).elements, y = Math.asin(Math.max(-1, Math.min(1, e[8]))), flat = Math.abs(e[8]) < 0.9999999; this.b = y; this.a = flat ? Math.atan2(-e[9], e[10]) : Math.atan2(e[6], e[5]); this.c = flat ? Math.atan2(-e[4], e[0]) : 0; }
 }
@@ -53,19 +53,23 @@ export class Matrix4 {
   compose(p, { x, y, z, w }, s) { this.elements = [(1 - 2 * (y * y + z * z)) * s.x, 2 * (x * y + w * z) * s.x, 2 * (x * z - w * y) * s.x, 0, 2 * (x * y - w * z) * s.y, (1 - 2 * (x * x + z * z)) * s.y, 2 * (y * z + w * x) * s.y, 0, 2 * (x * z + w * y) * s.z, 2 * (y * z - w * x) * s.z, (1 - 2 * (x * x + y * y)) * s.z, 0, p.x, p.y, p.z, 1]; return this; }
   makeBasis(a, b, c) { this.elements = [a.x, a.y, a.z, 0, b.x, b.y, b.z, 0, c.x, c.y, c.z, 0, 0, 0, 0, 1]; return this; }
   multiplyMatrices({ elements:a }, { elements:b }) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]; this.elements = o; return this; }
+  copy({ elements }) { this.elements = [...elements]; return this; }
+  /** Only for what joints make: turns, sizes and places. The last row stays 0 0 0 1. */
+  invert() { const [a, b, c, , d, e, f, , g, h, i, , x, y, z] = this.elements, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, k = 1 / (a * A + b * B + c * C), m = [A, c * h - b * i, b * f - c * e, B, a * i - c * g, c * d - a * f, C, b * g - a * h, a * e - b * d].map(v => v * k); this.elements = [m[0], m[1], m[2], 0, m[3], m[4], m[5], 0, m[6], m[7], m[8], 0, -(m[0] * x + m[3] * y + m[6] * z), -(m[1] * x + m[4] * y + m[7] * z), -(m[2] * x + m[5] * y + m[8] * z), 1]; return this; }
 }
 export class Object3D {
   constructor() { this.position = new Vector3(); this.quaternion = new Quaternion(); this.rotation = new Euler(this.quaternion); this.scale = new Vector3(1, 1, 1); this.matrix = new Matrix4(); this.matrixWorld = new Matrix4(); this.children = []; this.userData = {}; this.parent = null; }
   add(...all) { for (const o of all) { o.parent?.remove(o); o.parent = this; this.children.push(o); } return this; } remove(...all) { for (const o of all) { this.children = this.children.filter(c => c !== o); o.parent = null; } return this; }
   traverse(f) { f(this); for (const c of this.children) c.traverse(f); } updateMatrix() { this.matrix.compose(this.position, this.quaternion, this.scale); }
   updateMatrixWorld() { this.updateMatrix(); if (this.parent) this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); else this.matrixWorld = this.matrix; for (const c of this.children) c.updateMatrixWorld(); }
+  worldToLocal(v) { this.updateWorldMatrix(); return v.applyMatrix4(new Matrix4().copy(this.matrixWorld).invert()); }
   getWorldPosition(v) { this.updateWorldMatrix(); return v.setFromMatrixPosition(this.matrixWorld); } updateWorldMatrix() { this.parent?.updateWorldMatrix(); this.updateMatrix(); this.matrixWorld = this.parent ? new Matrix4().multiplyMatrices(this.parent.matrixWorld, this.matrix) : this.matrix; }
 }
 export class Group extends Object3D { constructor() { super(); this.isGroup = true; } }
 export class Mesh extends Object3D { constructor(geometry, material) { super(); Object.assign(this, { geometry, material, isMesh:true }); } }
 
 // shapes and paint, with nothing in them
-export class BufferGeometry { constructor() { const none = { array:[], count:0 }; this.attributes = { position:none, normal:none }; } setAttribute() { return this; } translate() { return this; } computeVertexNormals() {} clone() { return this; } applyMatrix4() { return this; } dispose() {} }
+export class BufferGeometry { constructor() { const none = { array:[], count:0 }; this.attributes = { position:none, normal:none }; } setAttribute() { return this; } translate() { return this; } rotateZ() { return this; } computeVertexNormals() {} clone() { return this; } applyMatrix4() { return this; } dispose() {} }
 export { BufferGeometry as ExtrudeGeometry, BufferGeometry as CylinderGeometry, BufferGeometry as ConeGeometry, BufferGeometry as IcosahedronGeometry, BufferGeometry as OctahedronGeometry, BufferGeometry as DodecahedronGeometry, BufferGeometry as SphereGeometry, BufferGeometry as TorusGeometry };
 export class Float32BufferAttribute {}
 export class Shape { moveTo() {} lineTo() {} }
